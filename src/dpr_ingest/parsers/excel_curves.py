@@ -1,0 +1,75 @@
+"""Curve Reports workbook -> h_curve (HCR Data) and v_curve (VCR DATA) facts.
+
+Civil 3D layout: one element per row. 'Curve' rows are simple arcs. 'Spiral-Curve-Spiral' elements
+take three sub-rows numbered n.1 (spiral in), n.2 (circular arc, with Radius), n.3 (spiral out).
+Column 'Length' is the element's length (arc length or spiral length), not a radius."""
+from __future__ import annotations
+
+from ..inventory import FileInfo
+from ..models import ChainageSystem, Fact
+from ..normalize import parse_chainage, parse_quantity
+from .excel_util import cell_fact, get_sheet, open_wb, rows
+
+DESIGN = ChainageSystem.design
+
+# header text -> (field, kind) ; kind: ch = chainage, q = number with unit, t = text
+HCR_FIELDS = {
+    "Start Station": ("start_km", "ch"), "End Station": ("end_km", "ch"),
+    "Radius": ("radius_m", "q"), "Minimum Radius": ("min_radius_m", "q"),
+    "Minimum Radius Table": ("min_radius_ref", "t"), "Design Speed": ("design_speed_kmph", "q"),
+    "Length": ("curve_length_m", "q"),
+}
+SPIRAL_IN = {"Start Station": ("start_km", "ch"), "Length": ("ls_in_m", "q"),
+             "Minimum Spiral Length": ("min_ls_m", "q"), "Transition Length Table": ("transition_table", "t")}
+SPIRAL_OUT = {"End Station": ("end_km", "ch"), "Length": ("ls_out_m", "q")}
+ARC = {k: v for k, v in HCR_FIELDS.items() if k not in ("Start Station", "End Station")}
+VCR_FIELDS = {
+    "PVI Station": ("pvi_km", "ch"), "Profile Curve Type": ("type", "t"),
+    "Profile Curve Length": ("length_m", "q"), "K Value": ("k_value", "q"),
+    "Design Speed": ("design_speed_kmph", "q"), "Minimum K for Stopping": ("min_k_stopping", "q"),
+    "Grade In": ("grade_in", "q"), "Grade Out": ("grade_out", "q"), "Curve Radius": ("curve_radius_m", "q"),
+}
+
+
+def _row_facts(fi, ws, row: dict, fields: dict, record_type: str, key: str) -> list[Fact]:
+    out = []
+    for header, (field, kind) in fields.items():
+        cell = row.get(header)
+        if cell is None or cell.empty:
+            continue
+        if kind == "ch":
+            norm, unit, system = parse_chainage(cell.value), "km", DESIGN
+        elif kind == "q":
+            norm, unit = parse_quantity(cell.value); system = None
+        else:
+            norm, unit, system = str(cell.value).strip(), None, None
+        out.append(cell_fact(fi, ws, cell, record_type=record_type, record_key=key, field=field,
+                             value_norm=norm, unit=unit, header=header, chainage_system=system))
+    return out
+
+
+def parse_curve_report(fi: FileInfo) -> list[Fact]:
+    wb = open_wb(fi)
+    facts: list[Fact] = []
+    try:
+        ws = get_sheet(wb, "HCR Data")
+        for _, row in rows(ws, header_row=1):
+            typ = str(row["Type"].value).strip() if "Type" in row and not row["Type"].empty else ""
+            number = row["Number"].value if "Number" in row else None
+            if typ == "Curve":
+                facts += _row_facts(fi, ws, row, HCR_FIELDS, "h_curve", f"curve_report:HC#{number}")
+            elif typ == "Spiral-Curve-Spiral":
+                part = round((float(row["No."].value) * 10) % 10)  # 8.1 -> 1, 8.2 -> 2, 8.3 -> 3
+                fields = {1: SPIRAL_IN, 2: ARC, 3: SPIRAL_OUT}.get(part)
+                if fields:
+                    facts += _row_facts(fi, ws, row, fields, "h_curve", f"curve_report:HC#{number}")
+        ws = get_sheet(wb, "VCR DATA")
+        for _, row in rows(ws, header_row=1):
+            t = row.get("Profile Curve Type")
+            if t is None or str(t.value).strip() not in ("Crest", "Sag"):
+                continue
+            key = f"curve_report:VC#{row['No.'].value}"
+            facts += _row_facts(fi, ws, row, VCR_FIELDS, "v_curve", key)
+    finally:
+        wb.close()
+    return facts
