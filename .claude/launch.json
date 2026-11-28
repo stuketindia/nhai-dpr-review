@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dpr-viewer",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "python", "-m", "dpr_ingest", "view", "--db", "out/nh753b.db", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}
