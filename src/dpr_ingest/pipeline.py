@@ -19,7 +19,7 @@ from .parsers.pdf_text import chunks
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "1"
+CACHE_VERSION = "2"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: parse_curve_report,
     DocType.cost_estimate: parse_cost_estimate,

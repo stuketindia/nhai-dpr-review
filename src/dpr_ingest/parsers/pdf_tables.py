@@ -43,7 +43,18 @@ LABEL_RULES: list[tuple[str, str | None, str]] = [
     ("width_m", None, r"width"),
 ]
 TEXT_FIELDS = {"remarks", "description", "structure_name", "tcs_code", "crossing_type", "status", "provision"}
-CH_FIELDS = {"ch_km", "from_km", "to_km"}
+CH_FIELDS = {"ch_km", "from_km", "to_km", "ch_km_alt"}
+_CH_PREFIX = re.compile(r"^(existing|design)\s*ch(ainage)?\.?\s*", re.I)
+_CH_SIDE = re.compile(r"\s*\((lhs|rhs|lhs\s*/\s*rhs|both\s*sides?)\)\s*$", re.I)
+
+
+def _chainage(raw: str, system: str | None) -> tuple[float | None, str | None]:
+    """The cell's own words override the column: 'Existing Ch 150+250 (LHS)' is an existing chainage."""
+    m = _CH_PREFIX.match(raw)
+    if m:
+        system = m.group(1).lower()
+    core = _CH_SIDE.sub("", _CH_PREFIX.sub("", raw))
+    return parse_chainage(core), system
 _SR = re.compile(r"^\d+\.?$")
 _HEADING = re.compile(r"^\d+(\.\d+){0,3}\.?\s+[A-Za-z(*]")
 
@@ -88,6 +99,8 @@ class RawTable:
     section: str = ""
     table_id: str = ""
     header_key: str = ""
+    section_page: int | None = None  # where the heading line is (may be an earlier page)
+    section_bbox: tuple | None = None
 
     def label_for(self, cell: TCell) -> str:
         cx = (cell.bbox[0] + cell.bbox[2]) / 2
@@ -101,6 +114,8 @@ class _Doc:
     fi: FileInfo
     doc: pymupdf.Document
     section: str = ""
+    section_page: int | None = None
+    section_bbox: tuple | None = None
     last: RawTable | None = None
     keys: dict[str, int] = field(default_factory=dict)
 
@@ -109,7 +124,7 @@ def _first_text(row: list) -> str:
     return next((_norm(c) for c in row if c not in (None, "") and _norm(c)), "")
 
 
-def _headings(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple[float, str]]:
+def _headings(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple[float, str, tuple]]:
     out = []
     for b in page.get_text("dict")["blocks"]:
         for ln in b.get("lines", []):
@@ -118,7 +133,7 @@ def _headings(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple
                 continue
             text = _norm("".join(s["text"] for s in ln["spans"]))
             if _HEADING.match(text) and len(text) < 140:
-                out.append((r.y0, text))
+                out.append((r.y0, text, tuple(round(v, 2) for v in r)))
     return sorted(out)
 
 
@@ -137,19 +152,23 @@ def extract_tables(st: _Doc, page_no: int) -> list[RawTable]:
                   if boxes[i][j] is not None and _norm(texts[i][j])]
         rows = [[TCell(_norm(texts[i][j]), boxes[i][j]) for j in range(len(texts[i]))
                  if boxes[i][j] is not None and _norm(texts[i][j])] for i in range(first_data, len(texts))]
-        above = [h for y, h in heads if y < t.bbox[1]]
+        above = [(h, b) for y, h, b in heads if y < t.bbox[1]]
         rt = RawTable(page=page_no, bbox=tuple(t.bbox), header=header, rows=[r for r in rows if r],
                       table_id=f"p{page_no}_t{n + 1}")
         rt.header_key = re.sub(r"\W+", "", " ".join(h.text for h in header).lower())
+        carried = (st.section, st.section_page, st.section_bbox)
         if not header and st.last is not None:  # continuation without a repeated header (same x layout)
-            rt.header, rt.header_key, rt.section = st.last.header, st.last.header_key, st.last.section
+            rt.header, rt.header_key = st.last.header, st.last.header_key
+            rt.section, rt.section_page, rt.section_bbox = st.last.section, st.last.section_page, st.last.section_bbox
         elif above:
-            rt.section = above[-1]
-        elif st.last is not None and rt.header_key == st.last.header_key:
-            rt.section = st.last.section  # same table continued on the next page
+            rt.section, rt.section_page, rt.section_bbox = above[-1][0], page_no, above[-1][1]
+        elif st.last is not None and rt.header_key == st.last.header_key:  # same table continued on the next page
+            rt.section, rt.section_page, rt.section_bbox = st.last.section, st.last.section_page, st.last.section_bbox
         else:
-            rt.section = st.section
-        st.section, st.last = rt.section or st.section, rt
+            rt.section, rt.section_page, rt.section_bbox = carried
+        if rt.section:
+            st.section, st.section_page, st.section_bbox = rt.section, rt.section_page, rt.section_bbox
+        st.last = rt
         out.append(rt)
     return out
 
@@ -162,12 +181,18 @@ def _row_fields(t: RawTable, row: list[TCell]) -> dict[str, tuple[str, tuple, st
     """field -> (joined raw text, union bbox, chainage system)"""
     acc: dict[str, list[TCell]] = {}
     systems: dict[str, str | None] = {}
+    labels: dict[str, str] = {}
     for c in sorted(row, key=lambda c: c.bbox[0]):
-        m = map_label(t.label_for(c))
+        label = t.label_for(c)
+        m = map_label(label)
         if not m:
             continue
-        acc.setdefault(m[0], []).append(c)
-        systems[m[0]] = m[1]
+        fld = m[0]
+        if fld in CH_FIELDS and fld in labels and labels[fld] != label:
+            fld = f"{fld}_alt"  # a second chainage column (e.g. existing vs design) is kept apart, never joined
+        labels.setdefault(fld, label)
+        acc.setdefault(fld, []).append(c)
+        systems.setdefault(fld, m[1])
     return {f: (" ".join(c.text for c in cs), _union([c.bbox for c in cs]), systems[f]) for f, cs in acc.items()}
 
 
@@ -187,7 +212,8 @@ def _value_facts(st, t, key, rtype, fields: dict) -> list[Fact]:
         if fld == "sr" or is_nil(raw):
             continue
         if fld in CH_FIELDS:
-            out.append(_fact(st, t, key, rtype, fld, raw, bbox, parse_chainage(raw), "km", system))
+            norm, system = _chainage(raw, system)
+            out.append(_fact(st, t, key, rtype, fld, raw, bbox, norm, "km", system))
         elif fld == "span_arrangement":
             out.append(_fact(st, t, key, rtype, fld, raw, bbox, raw))
             sp = parse_spans(raw)
@@ -256,11 +282,14 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
                 facts.append(_fact(st, t, key, "structure", "structure_type", fields["structure_name"][0],
                                    fields["structure_name"][1], stype.value))
             else:
+                # cite the heading line itself, so the verifier checks it like any other value
                 facts.append(Fact(record_type="structure", record_key=key, field="structure_type",
                                   value_raw=t.section, value_norm=stype.value,
                                   sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type,
-                                                  page=t.page, section=t.section, table_id=t.table_id,
+                                                  page=t.section_page or t.page, bbox=t.section_bbox,
+                                                  section=t.section, table_id=t.table_id,
                                                   text_snippet=t.section[:200])],
-                                  method=Method.table_parse, extractor_ver=EXTRACTOR_VER))
+                                  method=Method.table_parse, reason="type_from_heading",
+                                  extractor_ver=EXTRACTOR_VER))
             out += facts
     return out

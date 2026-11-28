@@ -96,3 +96,20 @@ def test_all_pdf_table_facts_verify(tcs, schb, scha):
         bad = [(v.record_key, v.field, v.value_raw, v.reason) for v in out if v.verification == V.failed]
         assert res[V.verified] / len(out) >= 0.98, (fi.name, res, bad[:10])
         assert not bad, bad[:10]
+
+
+def test_heading_derived_type_cites_and_verifies_the_heading(schb):
+    fi, facts = schb
+    ctx = VerifyContext(paths={fi.file_id: fi.path})
+    types = [f for f in facts if f.field == "structure_type"]
+    assert types and all(f.sources[0].bbox for f in types)
+    assert {verify(f, ctx).verification for f in types} == {V.verified}
+
+
+def test_existing_chainages_marked_existing_and_never_joined(schb):
+    import re
+    chs = [f for f in schb[1] if f.field in ("ch_km", "ch_km_alt")]
+    for f in chs:
+        if "existing" in f.value_raw.lower():
+            assert f.chainage_system.value == "existing", f.value_raw
+        assert len(re.findall(r"\d{2,3}\+\d{3}", f.value_raw)) <= 1, f.value_raw
