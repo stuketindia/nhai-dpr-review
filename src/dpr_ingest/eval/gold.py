@@ -35,9 +35,11 @@ SETS = [
      "CAST(substr(f.record_key, instr(f.record_key,'#')+1) AS INTEGER) BETWEEN 1 AND 30) OR "
      "(s.sheet LIKE 'RECAP (HAM)%' AND f.field='amount_inr'))"),
 ]
+ABSENT = "absent"
 HELP = ("Fill 'correct_value' by reading the source yourself (open the file at page/cell). Copy exactly what is "
-        "printed; do not correct it. Leave blank if the value is not in the source. If the pages contain an item "
-        "that is not listed, add a row for it (set, file, page_or_cell, field, correct_value).")
+        "printed; do not correct it. If the value is NOT in the source, write ABSENT. Leave a cell blank only if you "
+        "have not labelled that row yet (blank rows are ignored). If the pages contain an item that is not listed, "
+        "add a row for it (set, file, page_or_cell, field, correct_value).")
 
 
 def make_template(out: Path, db: Path) -> Path:
@@ -92,7 +94,13 @@ def score(gold: Path, db: Path, out: Path) -> dict:
         facts = st.query("SELECT * FROM facts WHERE record_key=? AND field=? AND superseded_by IS NULL",
                          (r.get("record_key_hint") or "", r["field"]))
         fact = Store._fact_row(facts[0]) if facts else None
-        if fact is None:
+        is_absent = str(r["correct_value"]).strip().lower() == ABSENT
+        if is_absent:
+            outcome = "correct" if fact is None else "wrong"  # we must NOT have extracted anything
+            if fact is not None:
+                wrong_list.append({"key": r.get("record_key_hint"), "field": r["field"], "gold": "ABSENT",
+                                   "extracted": fact["value_raw"], "verification": fact["verification"]})
+        elif fact is None:
             outcome = "missed"
         elif _same(r["field"], r["correct_value"], fact):
             outcome = "correct"

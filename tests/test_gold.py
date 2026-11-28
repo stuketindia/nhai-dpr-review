@@ -60,3 +60,18 @@ def test_template_has_four_blank_sets(sample, tmp_path):
     ci = COLUMNS.index("correct_value")
     assert all(r[ci] in (None, "") for r in rows)
     assert len(rows) >= 150
+
+
+def test_absent_marker_counts_false_positives(tmp_path):
+    st = _db(tmp_path)
+    g = tmp_path / "gold.xlsx"
+    _gold(g, [
+        # labeller says: this value is not in the source at all, but we extracted one -> wrong
+        {"set": "1", "record_key_hint": "schedule_b:VUP@130+250", "field": "clearance_m", "correct_value": "ABSENT"},
+        # not in the source and we extracted nothing -> correct
+        {"set": "1", "record_key_hint": "schedule_b:VUP@130+250", "field": "skew_deg", "correct_value": "absent"},
+        # blank = not labelled yet -> ignored
+        {"set": "1", "record_key_hint": "schedule_b:VUP@130+250", "field": "ch_km", "correct_value": None},
+    ])
+    s = score(g, st.path, tmp_path)["overall"]
+    assert (s["labelled"], s["correct"], s["wrong"], s["missed"]) == (2, 1, 1, 0)
