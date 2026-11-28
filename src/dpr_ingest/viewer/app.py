@@ -151,7 +151,8 @@ def create_app(db: Path) -> FastAPI:
                      + (f"<div class='card'><b>Same item in other documents</b><ul>{lk}</ul></div>" if lk else ""))
 
     @app.get("/render")
-    def render(source_id: int, pad: float = 110, dpi: int = 150, full: bool = False):
+    def render(source_id: int, pad: float = Query(110, ge=0, le=600), dpi: int = Query(150, ge=36, le=300),
+               full: bool = False):
         rows = store.query("SELECT * FROM sources WHERE id=?", (source_id,))
         if not rows or not rows[0]["page"]:
             raise HTTPException(404)
@@ -170,7 +171,7 @@ def create_app(db: Path) -> FastAPI:
                 big = page.rect.width * page.rect.height > 700_000  # A3 drawings: crop around the value
                 if big and not full:
                     clip = (r + (-pad, -pad, pad, pad)) & page.rect
-                    dpi = max(dpi, 260)  # drawing labels are tiny: zoom in
+                    dpi = max(dpi, 260)  # drawing labels are tiny: zoom in (still <= 300)
             mat = pymupdf.Matrix(dpi / 72, dpi / 72).prerotate(rot)
             png = page.get_pixmap(matrix=mat, clip=clip, annots=True).tobytes("png")
         finally:

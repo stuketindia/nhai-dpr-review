@@ -58,3 +58,10 @@ def test_compare(client):
     a, b = fid(st, "schedule_b:VUP@130+250", "ch_km"), fid(st, "cost:TCS#1", "from_km")
     r = c.get("/compare", params={"a": a, "b": b})
     assert r.status_code == 200 and r.text.count("<section") == 2
+
+
+def test_render_rejects_huge_dpi_and_pad(client):
+    c, st = client
+    src = st.sources(fid(st, "schedule_b:VUP@130+250", "ch_km"))[0]
+    assert c.get("/render", params={"source_id": src["id"], "dpi": 5000}).status_code == 422
+    assert c.get("/render", params={"source_id": src["id"], "pad": 1e6}).status_code == 422
