@@ -77,3 +77,13 @@ def test_unparseable_number_is_not_verified(sample):
     c = ctx_for(sample, B="Schedule B (NH-753B).pdf")
     out = verify(pdf_fact("130+250", norm=None), c)  # e.g. parse_chainage failed
     assert out.verification == V.needs_check and out.reason == "unparseable"
+
+
+def test_text_match_respects_token_boundaries():
+    from dpr_ingest.verify import text_found
+    assert not text_found("130+2500", "130+250")
+    assert not text_found("100 km/h", "10")
+    assert not text_found("5.50", "5.5")
+    assert text_found("1 x 20 m", "1 x 20")
+    assert text_found("R = 360.000 m", "R = 360.000 m")
+    assert text_found("1x20", "1 x 20")

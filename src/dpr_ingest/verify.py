@@ -70,9 +70,20 @@ def words_in(page: pymupdf.Page, bbox, pad: float) -> str:
     return " ".join(w[4] for w in out)
 
 
+def _token_in(h: str, n: str) -> bool:
+    """n occurs in h as whole tokens: '130+250' is not in '130+2500', '10' is not in '100', '5.5' not in '5.50'."""
+    rx = rf"(?<![\w+])(?<!\d\.){re.escape(n)}(?![\w+])(?!\.\d)"
+    return re.search(rx, h) is not None
+
+
 def text_found(haystack: str, needle: str) -> bool:
     h, n = _collapse(haystack), _collapse(needle)
-    return bool(n) and (n in h or n.replace(" ", "") in h.replace(" ", ""))
+    return bool(n) and (_token_in(h, n) or _token_in(h.replace(" ", ""), n.replace(" ", "")))
+
+
+def exact_hits(page: pymupdf.Page, raw: str, clip=None) -> list[pymupdf.Rect]:
+    """page.search_for, minus hits that are only part of a longer token (e.g. '10' inside '100')."""
+    return [h for h in page.search_for(raw, clip=clip) if text_found(words_in(page, h, 1.5), raw)]
 
 
 def _check_pdf(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:

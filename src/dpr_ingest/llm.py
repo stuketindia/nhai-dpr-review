@@ -16,6 +16,7 @@ import pymupdf
 from .inventory import FileInfo
 from .models import Chunk, Fact, Method, Source, Verification
 from .normalize import parse_quantity
+from .verify import exact_hits
 
 EXTRACTOR_VER = "llm-0.1"
 ALLOWED_FIELDS = {"design_speed_kmph", "lane_width_m", "carriageway_width_m", "paved_shoulder_m",
@@ -101,7 +102,7 @@ def claims_to_facts(chunk: Chunk, claims: list[dict], fi: FileInfo) -> tuple[lis
             base = {"field": fld, "value_raw": raw, "page": chunk.page, "claim": c}
             if fld not in ALLOWED_FIELDS:
                 rejected.append({**base, "reason": "field_not_allowed"}); continue
-            hits = page.search_for(raw, clip=clip) if raw else []
+            hits = exact_hits(page, raw, clip) if raw else []
             if not hits:
                 rejected.append({**base, "reason": "claim_not_in_source"}); continue
             num, unit = parse_quantity(raw)

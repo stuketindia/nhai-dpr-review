@@ -62,3 +62,14 @@ def test_ocr_double_read(sample):
     assert same.method.value == "vision" and same.verification.value == "verified"
     diff = L.ocr_scanned_page(fi, 7, FakeLLM(ocr_texts=["Table 3: CBR 8%", "Table 3: CBR 6%"]))
     assert diff.verification.value == "needs_check"
+
+
+def test_claim_digits_inside_a_longer_number_rejected(main_report):
+    import re
+    fi, ch = main_report
+    longer = next(m.group(0) for m in re.finditer(r"\b\d{3,}\b", ch.text))
+    part = longer[:-1]  # e.g. '10' inside '100'
+    if re.search(rf"(?<![\w.+]){re.escape(part)}(?![\w.+])", ch.text):
+        pytest.skip("the shorter number also appears on its own in this chunk")
+    facts, rejected = L.claims_to_facts(ch, [{"field": "design_speed_kmph", "value_raw": part}], fi)
+    assert facts == [] and rejected[0]["reason"] == "claim_not_in_source"

@@ -8,7 +8,7 @@ import pymupdf
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from ..models import Method, Source
-from ..verify import VerifyContext
+from ..verify import VerifyContext, exact_hits
 from .tickets import Ticket
 
 
@@ -52,7 +52,7 @@ class Toolbox:
             return []
         page = self.ctx.pdf(s.file_id)[s.page - 1]
         area = pymupdf.Rect(s.bbox) + (-pad, -pad, pad, pad)
-        hits = page.search_for(self.ticket.fact.value_raw, clip=area)
+        hits = exact_hits(page, self.ticket.fact.value_raw, area)
         if hits:
             return [self._add(self.ticket.fact.value_raw, self._src(bbox=tuple(round(v, 2) for v in h)),
                               Method.text_layer, f"exact text found within {pad} pt") for h in hits]
@@ -85,7 +85,7 @@ class Toolbox:
         out = []
         for p in (s.page - 1, s.page + 1):
             if 1 <= p <= len(doc):
-                for h in doc[p - 1].search_for(self.ticket.fact.value_raw)[:3]:
+                for h in exact_hits(doc[p - 1], self.ticket.fact.value_raw)[:3]:
                     out.append(self._add(self.ticket.fact.value_raw,
                                          self._src(page=p, bbox=tuple(round(v, 2) for v in h)),
                                          Method.text_layer, f"same text on neighbouring page {p}"))
