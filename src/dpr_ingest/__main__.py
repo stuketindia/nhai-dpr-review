@@ -2,7 +2,7 @@
 
   uv run python -m dpr_ingest run data/extracted --db out/nh753b.db [--no-llm] [--no-agent]
   uv run python -m dpr_ingest view --db out/nh753b.db [--port 8765]
-  uv run python -m dpr_ingest gold-template
+  uv run python -m dpr_ingest gold-template --db out/nh753b.db
   uv run python -m dpr_ingest score out/gold_filled.xlsx --db out/nh753b.db
 """
 from __future__ import annotations
@@ -19,7 +19,7 @@ def main() -> None:
     r.add_argument("--out", default="out"); r.add_argument("--no-llm", action="store_true")
     r.add_argument("--no-agent", action="store_true")
     v = sub.add_parser("view"); v.add_argument("--db", default="out/nh753b.db"); v.add_argument("--port", type=int, default=8765)
-    sub.add_parser("gold-template").add_argument("--out", default="out")
+    g = sub.add_parser("gold-template"); g.add_argument("--out", default="out"); g.add_argument("--db", default="out/nh753b.db")
     s = sub.add_parser("score"); s.add_argument("gold"); s.add_argument("--db", default="out/nh753b.db")
     s.add_argument("--out", default="out")
     a = ap.parse_args()
@@ -42,7 +42,7 @@ def main() -> None:
         uvicorn.run(create_app(Path(a.db)), host="127.0.0.1", port=a.port)
     elif a.cmd == "gold-template":
         from .eval.gold import make_template
-        print(make_template(Path(a.out)))
+        print(make_template(Path(a.out), Path(a.db)))
     elif a.cmd == "score":
         from .eval.gold import score
         print(json.dumps(score(Path(a.gold), Path(a.db), Path(a.out)), indent=2))
