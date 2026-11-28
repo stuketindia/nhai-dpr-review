@@ -1,0 +1,158 @@
+"""Re-check every value against its source before it is stored.
+
+verified    = the raw value is really at the cited place and passes sanity limits
+needs_check = probably a reading problem (near-miss, single OCR read) or an implausible value
+failed      = the value is not where we say it is -> never stored as a fact
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import openpyxl
+import pymupdf
+
+from .models import ChainageSystem, Fact, Method, Source, Verification as V
+
+CHAINAGE_FIELDS = {"ch_km", "from_km", "to_km", "hip_km", "start_km", "end_km", "pvi_km",
+                   "applies_from_km", "applies_to_km"}
+RANGES = {"total_span_m": (1, 200), "clearance_m": (2, 10), "radius_m": (15, 20000)}
+DESIGN_SPEEDS = {20, 30, 40, 50, 60, 65, 80, 100, 120}
+NEAR_PAD = 20.0
+
+
+@dataclass
+class VerifyContext:
+    paths: dict[str, Path]  # file_id -> path
+    limits: tuple[float, float] = (116.670, 172.900)
+    input_status: dict[str, V] = field(default_factory=dict)  # "record_key|field" -> status
+    _pdfs: dict = field(default_factory=dict, repr=False)
+    _wbs: dict = field(default_factory=dict, repr=False)
+
+    def pdf(self, file_id: str) -> pymupdf.Document:
+        if file_id not in self._pdfs:
+            self._pdfs[file_id] = pymupdf.open(self.paths[file_id])
+        return self._pdfs[file_id]
+
+    def xlsx(self, file_id: str):
+        if file_id not in self._wbs:
+            self._wbs[file_id] = openpyxl.load_workbook(self.paths[file_id], data_only=True)
+        return self._wbs[file_id]
+
+    def close(self) -> None:
+        for d in self._pdfs.values():
+            d.close()
+        self._pdfs.clear(); self._wbs.clear()
+
+
+def _collapse(s: str) -> str:
+    return re.sub(r"\s+", " ", str(s)).strip()
+
+
+MIN_INSIDE = 0.6  # a word counts as "in the box" only if >= 60% of its area is inside
+
+
+def words_in(page: pymupdf.Page, bbox, pad: float) -> str:
+    """Text of the words that lie (mostly) inside bbox+pad, in reading order.
+
+    PyMuPDF's clip= keeps any word that merely touches the rectangle, which would let a
+    badly placed box pass. We require most of each word to be inside instead."""
+    r = pymupdf.Rect(bbox) + (-pad, -pad, pad, pad)
+    out = []
+    for w in page.get_text("words", clip=r):
+        wr = pymupdf.Rect(w[:4])
+        area = wr.get_area()
+        if area <= 0 or (wr & r).get_area() / area >= MIN_INSIDE:
+            out.append(w)
+    out.sort(key=lambda w: (w[5], w[6], w[7]))  # block, line, word order
+    return " ".join(w[4] for w in out)
+
+
+def text_found(haystack: str, needle: str) -> bool:
+    h, n = _collapse(haystack), _collapse(needle)
+    return bool(n) and (n in h or n.replace(" ", "") in h.replace(" ", ""))
+
+
+def _check_pdf(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    page = ctx.pdf(src.file_id)[src.page - 1]
+    if text_found(words_in(page, src.bbox, 2.0), raw):
+        return None
+    if text_found(words_in(page, src.bbox, NEAR_PAD), raw):
+        return (V.needs_check, "text_not_in_bbox_near")
+    return (V.failed, "text_not_in_bbox")
+
+
+def cell_matches(value, raw: str) -> bool:
+    if value is None:
+        return raw.strip() == ""
+    if str(value).strip() == raw.strip():
+        return True
+    try:
+        return abs(float(value) - float(raw)) <= 1e-9 * max(1.0, abs(float(value)))
+    except (TypeError, ValueError):
+        return False
+
+
+def _check_excel(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    wb = ctx.xlsx(src.file_id)
+    names = {n.strip().lower(): n for n in wb.sheetnames}
+    ws = wb[names[src.sheet.strip().lower()]]
+    return None if cell_matches(ws[src.cell].value, raw) else (V.failed, "cell_mismatch")
+
+
+def _check_source(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    if src.sheet and src.cell:
+        return _check_excel(src, raw, ctx)
+    if src.page and src.bbox:
+        return _check_pdf(src, raw, ctx)
+    return None  # pptx/kmz/whole-page sources: nothing finer to check
+
+
+def _plausibility(f: Fact, ctx: VerifyContext) -> tuple[V, str] | None:
+    v = f.value_norm
+    if not isinstance(v, (int, float)) or isinstance(v, bool):
+        return None
+    if f.field in CHAINAGE_FIELDS:
+        if f.chainage_system == ChainageSystem.design and not (ctx.limits[0] <= v <= ctx.limits[1]):
+            return (V.needs_check, "out_of_project_limits")
+        return None
+    if f.field in RANGES:
+        lo, hi = RANGES[f.field]
+        if not (lo <= v <= hi):
+            return (V.needs_check, f"implausible_{f.field}")
+    if f.field == "design_speed_kmph" and int(v) not in DESIGN_SPEEDS:
+        return (V.needs_check, "implausible_design_speed_kmph")
+    return None
+
+
+def verify(f: Fact, ctx: VerifyContext) -> Fact:
+    out = f.model_copy(deep=True)
+
+    def done(status: V, reason: str = "") -> Fact:
+        out.verification, out.reason = status, reason
+        return out
+
+    if f.method == Method.derived:
+        statuses = [ctx.input_status.get(ref, V.needs_check) for ref in f.inputs]
+        if not statuses or any(s != V.verified for s in statuses):
+            return done(V.needs_check, "derived_from_unverified")
+    elif f.method == Method.joined:
+        parts = f.value_raw.split(" | ")
+        if len(parts) != len(f.sources):
+            return done(V.failed, "joined_parts_mismatch")
+        for part, src in zip(parts, f.sources):
+            r = _check_source(src, part, ctx)
+            if r:
+                return done(*r)
+    else:
+        r = _check_source(f.sources[0], f.value_raw, ctx)
+        if r:
+            return done(*r)
+
+    r = _plausibility(f, ctx)
+    if r:
+        return done(*r)
+    if f.method in (Method.ocr, Method.vision) and "double_read" not in f.reason:
+        return done(V.needs_check, "single_read")
+    return done(V.verified, f.reason if "double_read" in f.reason else "")
