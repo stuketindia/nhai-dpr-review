@@ -36,13 +36,20 @@ td.hl{background:var(--hl);font-weight:700;outline:2px solid #e0a800}.muted{colo
 def _page(title: str, body: str) -> HTMLResponse:
     return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8"><title>{e(title)}</title>
 <style>{CSS}</style></head><body><header><a href="/">DPR Facts</a>
-{''.join(f'<a href="/table/{t}">{t}</a>' for t in FLAT_TABLES)}
+{''.join(f'<a href="/table/{t}">{t}</a>' for t in FLAT_TABLES)}<a href="/tickets">tickets</a>
 <form action="/search"><input name="q" placeholder="Search all documents, e.g. 130+250"></form></header>
 <main>{body}</main></body></html>""")
 
 
 def _badge(v: str) -> str:
     return f'<span class="badge {e(v or "")}">{e((v or "").replace("_", " "))}</span>'
+
+
+def _cands_html(candidates_json: str) -> str:
+    out = []
+    for c in json.loads(candidates_json or "[]"):
+        out.append(f"<div><b>{e(c['cand_id'])}</b> {e(str(c['value']))} <span class='muted'>{e(c['where'])}</span></div>")
+    return "".join(out)
 
 
 @lru_cache(maxsize=8)
@@ -149,6 +156,37 @@ def create_app(db: Path) -> FastAPI:
                      f"</li>" for l in links)
         return _page(f["record_key"], f"<h1>{e(f['record_key'])}</h1><p>{sib}</p>{fact_card(f)}"
                      + (f"<div class='card'><b>Same item in other documents</b><ul>{lk}</ul></div>" if lk else ""))
+
+    @app.get("/tickets", response_class=HTMLResponse)
+    def tickets():
+        rows = store.query("SELECT * FROM tickets ORDER BY id")
+        body = "".join(f"<tr><td><a href='/ticket/{t['id']}'>#{t['id']}</a></td><td>{e(t['field'])}</td>"
+                       f"<td><code>{e(t['value_raw'])}</code></td><td>{e(t['reason'])}</td><td>{e(t['status'])}</td></tr>"
+                       for t in rows)
+        return _page("tickets", f"<h1>Re-read tickets <span class='muted'>({len(rows)})</span></h1>"
+                     f"<p class='muted'>Values we may have read wrongly. The agent re-reads them; it can only pick "
+                     f"values it found in the source.</p><table><tr><th>Ticket</th><th>Field</th><th>Value read</th>"
+                     f"<th>Problem</th><th>Outcome</th></tr>{body}</table>")
+
+    @app.get("/ticket/{ticket_id}", response_class=HTMLResponse)
+    def ticket(ticket_id: int):
+        t = store.query("SELECT * FROM tickets WHERE id=?", (ticket_id,))
+        if not t:
+            raise HTTPException(404)
+        t = t[0]
+        steps = "".join(
+            f"<tr><td>{a['n']}</td><td>{e(a['tool'])}</td><td><code>{e(a['args_json'])}</code></td>"
+            f"<td>{_cands_html(a['candidates_json'])}</td>"
+            f"<td>{e(a['note'] or '')}</td></tr>"
+            for a in store.query("SELECT * FROM ticket_attempts WHERE ticket_id=? ORDER BY n", (ticket_id,)))
+        orig = store.fact(t["fact_id"]) if t["fact_id"] else None
+        new = store.fact(t["resolution_fact_id"]) if t["resolution_fact_id"] else None
+        return _page(f"ticket {ticket_id}", f"<h1>Ticket #{ticket_id}: {e(t['status'])}</h1>"
+                     f"<p>Problem: <b>{e(t['reason'])}</b> on <code>{e(t['value_raw'])}</code></p>"
+                     f"<h2>Attempts</h2><table><tr><th>#</th><th>Tool</th><th>Args</th><th>Candidates found</th>"
+                     f"<th>Note</th></tr>{steps}</table><div class='cmp'>"
+                     + (f"<div><h2>As first read</h2>{fact_card(orig)}</div>" if orig else "")
+                     + (f"<div><h2>After re-read</h2>{fact_card(new)}</div>" if new else "") + "</div>")
 
     @app.get("/render")
     def render(source_id: int, pad: float = Query(110, ge=0, le=600), dpi: int = Query(150, ge=36, le=300),

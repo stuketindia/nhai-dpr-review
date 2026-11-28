@@ -39,6 +39,7 @@ OCR_PROMPT = ("Transcribe all text on this page exactly as printed, including ta
 class LLM(Protocol):
     def extract_claims(self, text: str, schema_hint: str) -> list[dict]: ...
     def ocr_page(self, png: bytes) -> str: ...
+    def agent_step(self, prompt: str, history: list[dict]) -> dict: ...
 
 
 class GeminiLLM:
@@ -69,14 +70,14 @@ class GeminiLLM:
             contents=[types.Part.from_bytes(data=png, mime_type="image/png"), OCR_PROMPT])
         return resp.text or ""
 
-    # used by the exception agent (Task 15)
-    def chat_tools(self, contents, tools):
-        from google.genai import types
-        return self.client.models.generate_content(
-            model=self.model, contents=contents,
-            config=types.GenerateContentConfig(temperature=0, tools=tools,
-                                               automatic_function_calling=types.AutomaticFunctionCallingConfig(
-                                                   disable=True)))
+    def agent_step(self, prompt: str, history: list[dict]) -> dict:
+        """One decision for the exception agent, as JSON {tool, args, reason}. The runner enforces the rules."""
+        resp = self.client.models.generate_content(model=self.model, contents=prompt, config=self._cfg(True))
+        try:
+            data = json.loads(resp.text or "{}")
+        except json.JSONDecodeError:
+            return {"tool": "give_up", "args": {}, "reason": "unparseable model reply"}
+        return data if isinstance(data, dict) else {"tool": "give_up", "args": {}, "reason": "bad reply shape"}
 
 
 def get_llm() -> LLM | None:
