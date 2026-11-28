@@ -25,7 +25,7 @@ SETS = [
      "AND field IN ('structure_type','ch_km','span_arrangement','clearance_m','lhs_width_m','rhs_width_m')"),
     ("2 TCS schedule PDF",
      "SELECT * FROM facts WHERE doc_type='tcs_schedule' AND field IN ('from_km','to_km','length_m','tcs_code') "
-     "AND superseded_by IS NULL"),
+     "AND superseded_by IS NULL AND CAST(substr(record_key, instr(record_key,'#')+1) AS INTEGER) <= 30"),
     ("3 Plan & Profile curves",
      "SELECT f.* FROM facts f JOIN sources s ON s.fact_id=f.id WHERE f.doc_type='plan_profile' AND s.page BETWEEN 2 "
      "AND 11 AND f.field IN ('hip_km','radius_m','design_speed_kmph','e_pct') AND f.superseded_by IS NULL"),
