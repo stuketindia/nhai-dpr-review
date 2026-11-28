@@ -94,6 +94,9 @@ def claims_to_facts(chunk: Chunk, claims: list[dict], fi: FileInfo) -> tuple[lis
         page = doc[chunk.page - 1]
         clip = pymupdf.Rect(chunk.bbox) + (-2, -2, 2, 2) if chunk.bbox else page.rect
         for n, c in enumerate(claims):
+            if not isinstance(c, dict):
+                rejected.append({"field": "", "value_raw": str(c)[:100], "page": chunk.page, "claim": str(c)[:200],
+                                 "reason": "bad_claim_shape"}); continue
             fld, raw = str(c.get("field", "")), str(c.get("value_raw", "")).strip()
             base = {"field": fld, "value_raw": raw, "page": chunk.page, "claim": c}
             if fld not in ALLOWED_FIELDS:

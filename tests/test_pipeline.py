@@ -49,3 +49,38 @@ def test_rerun_uses_cache(sample, result):
     t = time.time()
     run(sample, out / "nh2.db", out_dir=out, use_llm=False)
     assert time.time() - t < 60
+
+
+class BrokenLLM:
+    """Simulates Gemini failing mid-run (429/500) and returning junk."""
+    def extract_claims(self, text, hint):
+        raise RuntimeError("429 RESOURCE_EXHAUSTED")
+
+    def ocr_page(self, png):
+        raise RuntimeError("500 INTERNAL")
+
+    def agent_step(self, prompt, history):
+        raise RuntimeError("503 UNAVAILABLE")
+
+
+def test_llm_errors_do_not_break_the_run(sample, tmp_path_factory, monkeypatch):
+    import dpr_ingest.pipeline as P
+    from dpr_ingest.agent.runner import run_agent
+    monkeypatch.setattr(P.L, "get_llm", lambda: BrokenLLM())
+    out = tmp_path_factory.getbasetemp() / "run0"  # reuse the parse cache from the first run
+    cov = run(sample, out / "broken.db", out_dir=out, agent=run_agent)
+    assert cov["llm"] == "partial_error"
+    st = Store(out / "broken.db")
+    assert count(st, "structures") >= 3 and (out / "coverage.md").exists()
+    assert st.query("SELECT COUNT(*) n FROM run_log WHERE step='llm' AND status='error'")[0]["n"] >= 1
+
+
+def test_non_dict_claims_are_rejected(sample):
+    from conftest import find
+    from dpr_ingest import llm as L
+    from dpr_ingest.inventory import inspect
+    from dpr_ingest.parsers.pdf_text import chunks
+    fi = inspect(find(sample, "*Main Report*.pdf"))
+    ch = next(chunks(fi))
+    facts, rej = L.claims_to_facts(ch, ["just a string", 42], fi)
+    assert facts == [] and [r["reason"] for r in rej] == ["bad_claim_shape", "bad_claim_shape"]

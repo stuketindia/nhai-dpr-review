@@ -83,6 +83,13 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
     llm_status = "used" if llm else ("skipped_no_key" if use_llm else "disabled")
     st.log("llm", llm_status)
 
+    llm_errors = 0
+
+    def llm_failed(where: str, exc: Exception) -> None:
+        nonlocal llm_errors
+        llm_errors += 1
+        st.log("llm", "error", f"{where}: {type(exc).__name__}: {str(exc)[:200]}")
+
     files = scan(folder)
     ctx = VerifyContext(paths={f.file_id: f.path for f in files})
     unreadable: list[dict] = []
@@ -105,8 +112,12 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         if llm and fi.doc_type == DocType.main_report:
             for c in chs:
                 if c.section and L.PROSE_SECTIONS.search(c.section):
-                    facts, rejected = L.claims_to_facts(
-                        c, llm.extract_claims(c.text, ", ".join(sorted(L.ALLOWED_FIELDS))), fi)
+                    try:
+                        claims = llm.extract_claims(c.text, ", ".join(sorted(L.ALLOWED_FIELDS)))
+                    except Exception as exc:  # API down / quota: keep going without this chunk's claims
+                        llm_failed(f"claims {fi.name} p{c.page}", exc)
+                        continue
+                    facts, rejected = L.claims_to_facts(c, claims if isinstance(claims, list) else [], fi)
                     for f in verify_all(facts, ctx):
                         (st.add_fact(f) if f.verification != Verification.failed
                          else st.reject(fi.file_id, f.field, f.value_raw, f.reason, {}))
@@ -114,14 +125,23 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
                         st.reject(fi.file_id, r["field"], r["value_raw"], r["reason"], r)
         for p in fi.scanned_pages:
             if llm:
-                st.add_chunk(L.ocr_scanned_page(fi, p, llm))
-            else:
-                unreadable.append({"file": fi.name, "page": p})
+                try:
+                    st.add_chunk(L.ocr_scanned_page(fi, p, llm))
+                    continue
+                except Exception as exc:
+                    llm_failed(f"ocr {fi.name} p{p}", exc)
+            unreadable.append({"file": fi.name, "page": p})
         st.log("file", "done", fi.name)
 
     extra = {}
     if agent is not None:  # exception-handling agent (Task 15) works on reading problems before tables are built
-        extra["tickets"] = agent(st, ctx, llm)
+        try:
+            extra["tickets"] = agent(st, ctx, llm)
+        except Exception as exc:
+            llm_failed("agent", exc)
+    if llm and llm_errors:
+        llm_status = "partial_error"
+        extra["llm_errors"] = llm_errors
     st.build_flat_tables()
     link_all(st)
     ctx.close()

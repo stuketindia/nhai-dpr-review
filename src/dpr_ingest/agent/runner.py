@@ -120,7 +120,12 @@ def resolve(t: Ticket, st: Store, ctx: VerifyContext, llm=None, max_attempts: in
 
     history: list[dict] = []
     for n in range(1, max_attempts + 1):
-        step = llm.agent_step(_prompt(t, box, history), history) or {}
+        try:
+            step = llm.agent_step(_prompt(t, box, history), history) or {}
+        except Exception as exc:  # model unavailable: hand the ticket to the officer
+            _log(st, t, n, "model_error", {}, [], f"{type(exc).__name__}: {str(exc)[:150]}")
+            st.log("llm", "error", f"agent ticket {t.id}: {exc}")
+            return _finish(st, t, Resolution("unresolved", note="model error"))
         tool, args, why = step.get("tool"), step.get("args") or {}, step.get("reason", "")
         if tool == "give_up":
             _log(st, t, n, tool, args, [], f"model gave up: {why}")
