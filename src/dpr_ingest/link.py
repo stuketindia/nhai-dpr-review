@@ -30,7 +30,8 @@ def _best(a: dict, cands: list[tuple[float, dict]]) -> list[tuple[float, dict, s
 
 
 def _structures(st: Store, tol: float) -> int:
-    rows = st.query("SELECT doc_type, record_key, type, ch_km, chainage_system FROM structures WHERE ch_km IS NOT NULL")
+    rows = st.query("SELECT doc_type, record_key, type, ch_km, chainage_system FROM structures "
+                    "WHERE typeof(ch_km) IN ('real','integer')")
     skipped = [r for r in rows if r["chainage_system"] not in LINKABLE]
     if skipped:
         st.log("link", "skipped", f"{len(skipped)} structures with existing chainages are not linked by distance")
@@ -49,7 +50,7 @@ def _structures(st: Store, tol: float) -> int:
 
 def _tcs(st: Store) -> int:
     rows = st.query("SELECT doc_type, record_key, from_km, to_km FROM tcs_segments "
-                    "WHERE from_km IS NOT NULL AND to_km IS NOT NULL")
+                    "WHERE typeof(from_km) IN ('real','integer') AND typeof(to_km) IN ('real','integer')")
     docs = _by_doc(rows)
     n = 0
     for da, db in combinations(sorted(docs), 2):
@@ -69,8 +70,9 @@ def _tcs(st: Store) -> int:
 
 def _curves(st: Store, tol: float) -> int:
     rows = st.query("SELECT doc_type, record_key, hip_km, start_km, end_km FROM h_curves")
-    spans = [r for r in rows if r["start_km"] is not None and r["end_km"] is not None]
-    hips = [r for r in rows if r["hip_km"] is not None]
+    num = lambda v: isinstance(v, (int, float))
+    spans = [r for r in rows if num(r["start_km"]) and num(r["end_km"])]
+    hips = [r for r in rows if num(r["hip_km"])]
     n = 0
     for h in hips:
         cands = [(abs(h["hip_km"] - (s["start_km"] + s["end_km"]) / 2), s) for s in spans

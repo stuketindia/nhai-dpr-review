@@ -60,3 +60,19 @@ def test_is_nil():
     for v in ("Nil", "NIL", "-", "N.A.", "Deleted", " nil "):
         assert is_nil(v)
     assert not is_nil("130+250")
+
+
+@pytest.mark.parametrize("raw", ["130+2500", "130+250 to 131+000", "Existing Ch 150+250", 999, "999", "12,450"])
+def test_chainage_rejects_ambiguous(raw):
+    assert parse_chainage(raw) is None
+
+
+def test_quantity_rejects_trailing_numbers():
+    assert parse_quantity("7.0 + 7.0") == (None, None)  # two values: don't silently keep the first
+    assert parse_quantity("12°") == (12.0, "°")
+
+
+def test_numeric_fields():
+    from dpr_ingest.normalize import is_numeric_field
+    assert is_numeric_field("ch_km") and is_numeric_field("clearance_m") and is_numeric_field("amount")
+    assert not is_numeric_field("span_arrangement") and not is_numeric_field("unit")

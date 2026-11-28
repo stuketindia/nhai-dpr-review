@@ -14,8 +14,9 @@ import openpyxl
 import pymupdf
 
 from .models import ChainageSystem, Fact, Method, Source, Verification as V
+from .normalize import is_numeric_field
 
-CHAINAGE_FIELDS = {"ch_km", "from_km", "to_km", "hip_km", "start_km", "end_km", "pvi_km",
+CHAINAGE_FIELDS = {"ch_km", "ch_km_alt", "from_km", "to_km", "hip_km", "start_km", "end_km", "pvi_km",
                    "applies_from_km", "applies_to_km"}
 RANGES = {"total_span_m": (1, 200), "clearance_m": (2, 10), "radius_m": (15, 20000)}
 DESIGN_SPEEDS = {20, 30, 40, 50, 60, 65, 80, 100, 120}
@@ -111,6 +112,8 @@ def _check_source(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | 
 
 def _plausibility(f: Fact, ctx: VerifyContext) -> tuple[V, str] | None:
     v = f.value_norm
+    if is_numeric_field(f.field) and (v is None or isinstance(v, bool) or not isinstance(v, (int, float))):
+        return (V.needs_check, "unparseable")
     if not isinstance(v, (int, float)) or isinstance(v, bool):
         return None
     if f.field in CHAINAGE_FIELDS:

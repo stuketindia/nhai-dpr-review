@@ -11,7 +11,8 @@ from .models import StructureType
 
 _NIL = {"nil", "-", "--", "n.a.", "na", "n/a", "deleted", "not applicable", ""}
 
-_CH_PLUS = re.compile(r"(\d{1,3})\s*\+\s*(\d{1,3}(?:\.\d+)?)")
+# whole-string only: '130+2500', ranges ('130+250 to 131+000') and prefixed text ('Existing Ch 150+250') are refused
+_CH_PLUS = re.compile(r"^(?:ch(?:ainage)?\.?\s*|km\.?\s*)?(\d{1,3})\s*\+\s*(\d{3}(?:\.\d+)?)\s*(?:m|km)?$", re.I)
 _CH_KM = re.compile(r"(?:km\.?\s*)?(\d{1,3}\.\d{1,3})\s*(?:km)?", re.I)
 _NUM = re.compile(r"^-?\d[\d,]*(?:\.\d+)?|^-?\.\d+")
 
@@ -26,11 +27,13 @@ def parse_chainage(raw) -> float | None:
         return None
     if isinstance(raw, (int, float)):
         v = float(raw)
-        return round(v / 1000.0, 3) if v >= 1000 else round(v, 3)
+        if v >= 1000:  # metres, e.g. 136100
+            return round(v / 1000.0, 3)
+        return round(v, 3) if not v.is_integer() else None  # a bare small integer is ambiguous
     s = str(raw).strip()
     if is_nil(s):
         return None
-    m = _CH_PLUS.search(s)
+    m = _CH_PLUS.match(s)
     if m:
         return round(int(m.group(1)) + float(m.group(2)) / 1000.0, 3)
     if re.fullmatch(r"\d{4,6}(?:\.\d+)?", s):  # metres, e.g. 136100
@@ -55,7 +58,18 @@ def parse_quantity(raw) -> tuple[float | None, str | None]:
         return (None, None)
     num = float(m.group(0).replace(",", ""))
     unit = s[m.end():].strip() or None
+    if unit and re.search(r"\d", unit):  # e.g. '7.0 + 7.0': more than one number, don't keep just the first
+        return (None, None)
     return (num, unit)
+
+
+_NUMERIC_EXACT = {"qty", "rate", "amount", "k_value", "span_count", "min_k_stopping", "grade_in", "grade_out"}
+_NUMERIC_SUFFIX = ("_km", "_m", "_kmph", "_pct", "_deg", "_inr", "_cr")
+
+
+def is_numeric_field(field: str) -> bool:
+    """Fields whose value must be a number; a missing number there is a problem, not a blank."""
+    return field in _NUMERIC_EXACT or field.endswith(_NUMERIC_SUFFIX)
 
 
 _SPAN_TERM = re.compile(r"(\d+)\s*[x×X\*]\s*(\d+(?:\.\d+)?)")

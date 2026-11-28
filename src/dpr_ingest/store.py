@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from .models import Chunk, Fact
+from .normalize import is_numeric_field
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files(
@@ -196,7 +197,9 @@ class Store:
         v = f["value_norm"]
         if isinstance(v, (list, dict)):
             return json.dumps(v)
-        return f["value_raw"] if v is None else v
+        if v is None:  # a number we could not read stays NULL in a numeric column, never the raw text
+            return None if is_numeric_field(f["field"]) else f["value_raw"]
+        return v
 
     def _group_row(self, key: str, fs: list[dict], cols: dict[str, str]) -> dict:
         by_field: dict[str, dict] = {}

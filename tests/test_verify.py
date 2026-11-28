@@ -71,3 +71,9 @@ def test_single_read_vision(sample):
     c = ctx_for(sample, B="Schedule B (NH-753B).pdf")
     out = verify(pdf_fact("130+250", norm=130.25, method=Method.vision), c)
     assert out.verification == V.needs_check and out.reason == "single_read"
+
+
+def test_unparseable_number_is_not_verified(sample):
+    c = ctx_for(sample, B="Schedule B (NH-753B).pdf")
+    out = verify(pdf_fact("130+250", norm=None), c)  # e.g. parse_chainage failed
+    assert out.verification == V.needs_check and out.reason == "unparseable"

@@ -56,3 +56,15 @@ def test_tcs_overlap_and_curves(tmp_path):
     assert len(t) == 1 and {t[0]["key_a"], t[0]["key_b"]} == {"tcs_pdf:TCS#1", "cost:TCS#9"}
     h = st.query("SELECT * FROM links WHERE record_type='h_curve'")
     assert len(h) == 1
+
+
+def test_unparseable_chainage_does_not_crash_linking(tmp_path):
+    st = make(tmp_path)
+    add(st, "schedule_b", "schedule_b:VUP@130+250", "structure", structure_type="VUP", ch_km=130.25)
+    st.add_fact(Fact(record_type="structure", record_key="schedule_a:VUP@12,450", field="ch_km", value_raw="12,450",
+                     value_norm=None, sources=[Source(file_id="a", file_name="a", doc_type=DocType.schedule_a, page=1)],
+                     method=Method.table_parse, verification=Verification.needs_check, extractor_ver="t"))
+    add(st, "schedule_a", "schedule_a:VUP@12,450", "structure", structure_type="VUP")
+    st.build_flat_tables()
+    assert st.query("SELECT ch_km FROM structures WHERE record_key='schedule_a:VUP@12,450'")[0]["ch_km"] is None
+    link_all(st)
