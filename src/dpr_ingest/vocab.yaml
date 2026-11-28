@@ -12,3 +12,4 @@ structure_types:
   BOX_CULVERT: ["box culvert"]
   PIPE_CULVERT: ["pipe culvert", "rcc pipe", "hume pipe", "npc"]
   SLAB_CULVERT: ["slab culvert"]
+  CULVERT: ["culvert"]

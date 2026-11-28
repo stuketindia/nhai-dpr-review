@@ -52,6 +52,7 @@ def test_structure_vocab():
     assert map_structure_type("Major Bridge") == S.MJB
     assert map_structure_type("Widening of existing box culverts") == S.BOX_CULVERT
     assert map_structure_type("RCC pipe culverts") == S.PIPE_CULVERT
+    assert map_structure_type("New culverts (given in table below)") == S.CULVERT
     assert map_structure_type("Hazardous Locations") == S.OTHER
 
 

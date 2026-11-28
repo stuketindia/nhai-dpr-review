@@ -1,0 +1,266 @@
+"""PDF tables -> facts, for born-digital schedules.
+
+Schedule tables have multi-row headers with merged cells, and some values (e.g. span arrangement
+'1 | x | 3.0') are spread over several cells. So instead of trusting column indices we place each
+data cell under the header cells sitting above its horizontal centre, build a label from them, and map
+the label to a field. Cells landing on the same field in a row are joined left-to-right, and the
+source box is the union of their boxes."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+import pymupdf
+
+from ..inventory import FileInfo
+from ..models import ChainageSystem, DocType, Fact, Method, Source, StructureType
+from ..normalize import is_nil, map_structure_type, parse_chainage, parse_quantity, parse_spans
+
+EXTRACTOR_VER = "pdf-tables-0.1"
+
+# (field, chainage system or None, regex on the label lowercased with all spaces removed); first hit wins
+LABEL_RULES: list[tuple[str, str | None, str]] = [
+    ("sr", None, r"^(sr|s)\.?no|^sr\.?$"),
+    ("ch_km", "existing", r"existingch"),
+    ("ch_km", "design", r"designch"),
+    ("from_km", "design", r"from$|^from"),
+    ("to_km", "design", r"(^|\)|km)to$"),
+    ("ch_km", "unknown", r"location\(km\)|chainage"),
+    ("provision", None, r"provision"),
+    ("crossing_type", None, r"crossing"),
+    ("status", None, r"^new/|reconstruction"),
+    ("footpath_m", None, r"footpath"),
+    ("span_arrangement", None, r"span"),
+    ("clearance_m", None, r"clearance"),
+    ("lhs_width_m", None, r"lhs"),
+    ("rhs_width_m", None, r"rhs"),
+    ("skew_deg", None, r"skew"),
+    ("remarks", None, r"remarks"),
+    ("length_m", None, r"length"),
+    ("tcs_code", None, r"tcs"),
+    ("description", None, r"description"),
+    ("structure_name", None, r"structure|culverttype|nameof"),
+    ("width_m", None, r"width"),
+]
+TEXT_FIELDS = {"remarks", "description", "structure_name", "tcs_code", "crossing_type", "status", "provision"}
+CH_FIELDS = {"ch_km", "from_km", "to_km"}
+_SR = re.compile(r"^\d+\.?$")
+_HEADING = re.compile(r"^\d+(\.\d+){0,3}\.?\s+[A-Za-z(*]")
+
+
+def _norm(s) -> str:
+    return re.sub(r"\s+", " ", str(s or "")).strip()
+
+
+def map_label(label: str) -> tuple[str, str | None] | None:
+    key = re.sub(r"\s+", "", label.lower())
+    if not key:
+        return None
+    for fld, system, rx in LABEL_RULES:
+        if re.search(rx, key):
+            return (fld, system)
+    return None
+
+
+def map_columns(header: list[str]) -> dict[int, tuple[str, str | None]]:
+    out: dict[int, tuple[str, str | None]] = {}
+    used: set[str] = set()
+    for i, h in enumerate(header):
+        m = map_label(h)
+        if m and m[0] not in used:
+            out[i] = m
+            used.add(m[0])
+    return out
+
+
+@dataclass
+class TCell:
+    text: str
+    bbox: tuple[float, float, float, float]
+
+
+@dataclass
+class RawTable:
+    page: int  # 1-based
+    bbox: tuple[float, float, float, float]
+    header: list[TCell]  # header cells with text, from all header rows, top-down
+    rows: list[list[TCell]]  # data rows: only non-empty cells
+    section: str = ""
+    table_id: str = ""
+    header_key: str = ""
+
+    def label_for(self, cell: TCell) -> str:
+        cx = (cell.bbox[0] + cell.bbox[2]) / 2
+        hits = [h for h in self.header if h.bbox[0] - 0.5 <= cx <= h.bbox[2] + 0.5]
+        hits.sort(key=lambda h: (h.bbox[1], h.bbox[0]))
+        return " ".join(h.text for h in hits)
+
+
+@dataclass
+class _Doc:
+    fi: FileInfo
+    doc: pymupdf.Document
+    section: str = ""
+    last: RawTable | None = None
+    keys: dict[str, int] = field(default_factory=dict)
+
+
+def _first_text(row: list) -> str:
+    return next((_norm(c) for c in row if c not in (None, "") and _norm(c)), "")
+
+
+def _headings(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple[float, str]]:
+    out = []
+    for b in page.get_text("dict")["blocks"]:
+        for ln in b.get("lines", []):
+            r = pymupdf.Rect(ln["bbox"])
+            if any(t.contains(r) or (t & r).get_area() > 0.5 * r.get_area() for t in table_rects):
+                continue
+            text = _norm("".join(s["text"] for s in ln["spans"]))
+            if _HEADING.match(text) and len(text) < 140:
+                out.append((r.y0, text))
+    return sorted(out)
+
+
+def extract_tables(st: _Doc, page_no: int) -> list[RawTable]:
+    page = st.doc[page_no - 1]
+    found = page.find_tables().tables
+    rects = [pymupdf.Rect(t.bbox) for t in found]
+    heads = _headings(page, rects)
+    out = []
+    for n, t in enumerate(sorted(found, key=lambda t: t.bbox[1])):
+        texts = t.extract()
+        boxes = [r.cells for r in t.rows]
+        first_data = next((i for i, r in enumerate(texts)
+                           if _SR.match(_first_text(r)) or is_nil(_first_text(r)) and _first_text(r)), len(texts))
+        header = [TCell(_norm(texts[i][j]), boxes[i][j]) for i in range(first_data) for j in range(len(texts[i]))
+                  if boxes[i][j] is not None and _norm(texts[i][j])]
+        rows = [[TCell(_norm(texts[i][j]), boxes[i][j]) for j in range(len(texts[i]))
+                 if boxes[i][j] is not None and _norm(texts[i][j])] for i in range(first_data, len(texts))]
+        above = [h for y, h in heads if y < t.bbox[1]]
+        rt = RawTable(page=page_no, bbox=tuple(t.bbox), header=header, rows=[r for r in rows if r],
+                      table_id=f"p{page_no}_t{n + 1}")
+        rt.header_key = re.sub(r"\W+", "", " ".join(h.text for h in header).lower())
+        if not header and st.last is not None:  # continuation without a repeated header (same x layout)
+            rt.header, rt.header_key, rt.section = st.last.header, st.last.header_key, st.last.section
+        elif above:
+            rt.section = above[-1]
+        elif st.last is not None and rt.header_key == st.last.header_key:
+            rt.section = st.last.section  # same table continued on the next page
+        else:
+            rt.section = st.section
+        st.section, st.last = rt.section or st.section, rt
+        out.append(rt)
+    return out
+
+
+def _union(boxes) -> tuple[float, float, float, float]:
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+def _row_fields(t: RawTable, row: list[TCell]) -> dict[str, tuple[str, tuple, str | None]]:
+    """field -> (joined raw text, union bbox, chainage system)"""
+    acc: dict[str, list[TCell]] = {}
+    systems: dict[str, str | None] = {}
+    for c in sorted(row, key=lambda c: c.bbox[0]):
+        m = map_label(t.label_for(c))
+        if not m:
+            continue
+        acc.setdefault(m[0], []).append(c)
+        systems[m[0]] = m[1]
+    return {f: (" ".join(c.text for c in cs), _union([c.bbox for c in cs]), systems[f]) for f, cs in acc.items()}
+
+
+def _fact(st: _Doc, t: RawTable, key: str, rtype: str, fld: str, raw: str, bbox, norm, unit=None,
+          system=None, method=Method.table_parse, inputs=None) -> Fact:
+    return Fact(record_type=rtype, record_key=key, field=fld, value_raw=raw, value_norm=norm, unit=unit,
+                sources=[Source(file_id=st.fi.file_id, file_name=st.fi.name, doc_type=st.fi.doc_type, page=t.page,
+                                bbox=tuple(round(v, 2) for v in bbox), section=t.section, table_id=t.table_id,
+                                text_snippet=raw[:200])],
+                method=method, chainage_system=ChainageSystem(system) if system else None,
+                inputs=inputs or [], extractor_ver=EXTRACTOR_VER)
+
+
+def _value_facts(st, t, key, rtype, fields: dict) -> list[Fact]:
+    out = []
+    for fld, (raw, bbox, system) in fields.items():
+        if fld == "sr" or is_nil(raw):
+            continue
+        if fld in CH_FIELDS:
+            out.append(_fact(st, t, key, rtype, fld, raw, bbox, parse_chainage(raw), "km", system))
+        elif fld == "span_arrangement":
+            out.append(_fact(st, t, key, rtype, fld, raw, bbox, raw))
+            sp = parse_spans(raw)
+            if sp:
+                ref = [f"{key}|span_arrangement"]
+                out.append(_fact(st, t, key, rtype, "span_count", raw, bbox, sp["span_count"], None, None,
+                                 Method.derived, ref))
+                out.append(_fact(st, t, key, rtype, "total_span_m", raw, bbox, sp["total_span_m"], "m", None,
+                                 Method.derived, ref))
+        elif fld in TEXT_FIELDS:
+            out.append(_fact(st, t, key, rtype, fld, raw, bbox, raw))
+        else:
+            num, unit = parse_quantity(raw)
+            if num is not None and fld in ("length_m",) and float(num).is_integer():
+                num = int(num)
+            out.append(_fact(st, t, key, rtype, fld, raw, bbox, num, unit or ("deg" if fld == "skew_deg" else "m")))
+    return out
+
+
+def _unique(st: _Doc, key: str) -> str:
+    st.keys[key] = st.keys.get(key, 0) + 1
+    return key if st.keys[key] == 1 else f"{key}~{st.keys[key]}"
+
+
+def _tables(fi: FileInfo):
+    st = _Doc(fi=fi, doc=pymupdf.open(fi.path))
+    try:
+        for p in range(1, len(st.doc) + 1):
+            for t in extract_tables(st, p):
+                yield st, t
+    finally:
+        st.doc.close()
+
+
+def parse_tcs_schedule_pdf(fi: FileInfo) -> list[Fact]:
+    out: list[Fact] = []
+    for st, t in _tables(fi):
+        for row in t.rows:
+            fields = _row_fields(t, row)
+            sr = fields.get("sr", ("",))[0]
+            if not _SR.match(sr) or "from_km" not in fields:
+                continue
+            key = _unique(st, f"tcs_pdf:TCS#{sr.rstrip('.')}")
+            out += _value_facts(st, t, key, "tcs_segment", fields)
+    return out
+
+
+def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
+    prefix = fi.doc_type.value
+    out: list[Fact] = []
+    for st, t in _tables(fi):
+        section_type = map_structure_type(re.sub(r"^\d+(\.\d+)*\.?\s*", "", t.section))
+        for row in t.rows:
+            fields = _row_fields(t, row)
+            if "ch_km" not in fields or not _SR.match(fields.get("sr", ("",))[0]):
+                continue
+            row_type = map_structure_type(fields["structure_name"][0]) if "structure_name" in fields else StructureType.OTHER
+            stype = row_type if row_type != StructureType.OTHER else section_type
+            if stype == StructureType.OTHER:
+                continue
+            key = _unique(st, f"{prefix}:{stype.value}@{fields['ch_km'][0]}")
+            raw_type, tb, _ = fields.get("structure_name", (t.section, fields["ch_km"][1], None))
+            facts = _value_facts(st, t, key, "structure", fields)
+            # the type comes from the row's own column, or else from the section heading above the table
+            if "structure_name" in fields:
+                facts.append(_fact(st, t, key, "structure", "structure_type", fields["structure_name"][0],
+                                   fields["structure_name"][1], stype.value))
+            else:
+                facts.append(Fact(record_type="structure", record_key=key, field="structure_type",
+                                  value_raw=t.section, value_norm=stype.value,
+                                  sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type,
+                                                  page=t.page, section=t.section, table_id=t.table_id,
+                                                  text_snippet=t.section[:200])],
+                                  method=Method.table_parse, extractor_ver=EXTRACTOR_VER))
+            out += facts
+    return out

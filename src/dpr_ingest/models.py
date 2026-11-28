@@ -65,6 +65,7 @@ class StructureType(str, Enum):
     BOX_CULVERT = "BOX_CULVERT"
     PIPE_CULVERT = "PIPE_CULVERT"
     SLAB_CULVERT = "SLAB_CULVERT"
+    CULVERT = "CULVERT"  # culvert of unstated type: we do not guess box/pipe
     OTHER = "OTHER"
 
 
