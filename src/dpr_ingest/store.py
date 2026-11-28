@@ -1,0 +1,224 @@
+"""SQLite store: facts + sources (the audit trail), links, chunks, and flat rule-ready tables."""
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from .models import Chunk, Fact
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS files(
+  file_id TEXT PRIMARY KEY, path TEXT, name TEXT, doc_type TEXT, sha256 TEXT,
+  pages INTEGER, text_pages INTEGER, notes TEXT);
+CREATE TABLE IF NOT EXISTS facts(
+  id INTEGER PRIMARY KEY, record_type TEXT, record_key TEXT, field TEXT, value_raw TEXT,
+  value_norm_json TEXT, unit TEXT, method TEXT, verification TEXT, reason TEXT, confidence REAL,
+  chainage_system TEXT, inputs_json TEXT, extractor_ver TEXT, doc_type TEXT,
+  superseded_by INTEGER NULL);
+CREATE INDEX IF NOT EXISTS facts_key ON facts(record_type, record_key, field);
+CREATE TABLE IF NOT EXISTS sources(
+  id INTEGER PRIMARY KEY, fact_id INTEGER REFERENCES facts(id), file_id TEXT, file_name TEXT,
+  doc_type TEXT, page INTEGER, x0 REAL, y0 REAL, x1 REAL, y1 REAL, sheet TEXT, cell TEXT, slide INTEGER,
+  section TEXT, table_id TEXT, row INTEGER, col INTEGER, text_snippet TEXT);
+CREATE INDEX IF NOT EXISTS sources_fact ON sources(fact_id);
+CREATE TABLE IF NOT EXISTS links(
+  id INTEGER PRIMARY KEY, record_type TEXT, key_a TEXT, key_b TEXT, score REAL, delta_km REAL,
+  method TEXT, reason TEXT);
+CREATE TABLE IF NOT EXISTS chunks(
+  id INTEGER PRIMARY KEY, file_id TEXT, page INTEGER, x0 REAL, y0 REAL, x1 REAL, y1 REAL,
+  section TEXT, text TEXT, chainages_json TEXT, method TEXT, verification TEXT);
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, content='chunks', content_rowid='id');
+CREATE TABLE IF NOT EXISTS rejections(
+  id INTEGER PRIMARY KEY, file_id TEXT, field TEXT, value_raw TEXT, reason TEXT, payload_json TEXT);
+CREATE TABLE IF NOT EXISTS run_log(id INTEGER PRIMARY KEY, step TEXT, status TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS tickets(
+  id INTEGER PRIMARY KEY, fact_id INTEGER NULL, rejection_id INTEGER NULL, file_id TEXT,
+  field TEXT, value_raw TEXT, reason TEXT, status TEXT, resolution_fact_id INTEGER NULL);
+CREATE TABLE IF NOT EXISTS ticket_attempts(
+  id INTEGER PRIMARY KEY, ticket_id INTEGER, n INTEGER, tool TEXT, args_json TEXT,
+  candidates_json TEXT, note TEXT);
+"""
+
+# flat table -> (record_type, {column: field})
+FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "structures": ("structure", {
+        "type": "structure_type", "ch_km": "ch_km", "chainage_system": "_chainage_system",
+        "span_arrangement": "span_arrangement", "span_count": "span_count", "total_span_m": "total_span_m",
+        "clearance_m": "clearance_m", "lhs_width_m": "lhs_width_m", "rhs_width_m": "rhs_width_m",
+        "skew_deg": "skew_deg", "status": "remarks"}),
+    "tcs_segments": ("tcs_segment", {
+        "from_km": "from_km", "to_km": "to_km", "length_m": "length_m", "tcs_code": "tcs_code",
+        "description": "description", "lane_config": "lane_config", "terrain": "terrain"}),
+    "h_curves": ("h_curve", {
+        "hip_km": "hip_km", "start_km": "start_km", "end_km": "end_km", "radius_m": "radius_m",
+        "min_radius_m": "min_radius_m", "ls_in_m": "ls_in_m", "ls_out_m": "ls_out_m",
+        "design_speed_kmph": "design_speed_kmph", "e_pct": "e_pct"}),
+    "v_curves": ("v_curve", {
+        "pvi_km": "pvi_km", "type": "type", "length_m": "length_m", "k_value": "k_value",
+        "design_speed_kmph": "design_speed_kmph", "min_k_stopping": "min_k_stopping"}),
+    "boq_items": ("boq_item", {
+        "sheet": "_sheet", "item_no": "_item_no", "item_ref": "item_ref", "morth_ref": "morth_ref",
+        "description": "description", "unit": "unit", "qty": "qty", "rate": "rate", "amount": "amount"}),
+    "cost_summary": ("cost_summary", {"label": "label", "amount_inr": "amount_inr"}),
+    "design_params": ("design_param", {
+        "param": "_field", "value": "_value", "unit": "_unit",
+        "applies_from_km": "applies_from_km", "applies_to_km": "applies_to_km"}),
+}
+
+_RANK = {"verified": 0, "needs_check": 1, "failed": 2}
+
+
+class Store:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(self.path)
+        self.db.row_factory = sqlite3.Row
+
+    def init_schema(self) -> None:
+        self.db.executescript(SCHEMA)
+        self.db.commit()
+
+    # ---------- writes ----------
+    def add_file(self, file_id, path, name, doc_type, sha256, pages, text_pages, notes="") -> None:
+        self.db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?,?,?,?,?,?)",
+                        (file_id, str(path), name, doc_type, sha256, pages, text_pages, notes))
+        self.db.commit()
+
+    def add_fact(self, f: Fact, commit: bool = True) -> int:
+        cur = self.db.execute(
+            "INSERT INTO facts(record_type,record_key,field,value_raw,value_norm_json,unit,method,verification,"
+            "reason,confidence,chainage_system,inputs_json,extractor_ver,doc_type) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (f.record_type, f.record_key, f.field, f.value_raw, json.dumps(f.value_norm), f.unit, f.method.value,
+             f.verification.value, f.reason, f.confidence,
+             f.chainage_system.value if f.chainage_system else None, json.dumps(f.inputs), f.extractor_ver,
+             f.sources[0].doc_type.value))
+        fid = cur.lastrowid
+        for s in f.sources:
+            b = s.bbox or (None, None, None, None)
+            self.db.execute(
+                "INSERT INTO sources(fact_id,file_id,file_name,doc_type,page,x0,y0,x1,y1,sheet,cell,slide,section,"
+                "table_id,row,col,text_snippet) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (fid, s.file_id, s.file_name, s.doc_type.value, s.page, *b, s.sheet, s.cell, s.slide, s.section,
+                 s.table_id, s.row, s.col, s.text_snippet))
+        if commit:
+            self.db.commit()
+        return fid
+
+    def add_facts(self, facts: list[Fact]) -> list[int]:
+        ids = [self.add_fact(f, commit=False) for f in facts]
+        self.db.commit()
+        return ids
+
+    def reject(self, file_id: str, field: str, value_raw: str, reason: str, payload: dict) -> int:
+        cur = self.db.execute("INSERT INTO rejections(file_id,field,value_raw,reason,payload_json) VALUES(?,?,?,?,?)",
+                              (file_id, field, value_raw, reason, json.dumps(payload, default=str)))
+        self.db.commit()
+        return cur.lastrowid
+
+    def add_chunk(self, c: Chunk, commit: bool = True) -> int:
+        b = c.bbox or (None, None, None, None)
+        cur = self.db.execute(
+            "INSERT INTO chunks(file_id,page,x0,y0,x1,y1,section,text,chainages_json,method,verification)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (c.file_id, c.page, *b, c.section, c.text, json.dumps(c.chainages), c.method.value, c.verification.value))
+        self.db.execute("INSERT INTO chunks_fts(rowid, text) VALUES(?,?)", (cur.lastrowid, c.text))
+        if commit:
+            self.db.commit()
+        return cur.lastrowid
+
+    def add_link(self, record_type, key_a, key_b, score, delta_km, method, reason) -> None:
+        self.db.execute("INSERT INTO links(record_type,key_a,key_b,score,delta_km,method,reason) VALUES(?,?,?,?,?,?,?)",
+                        (record_type, key_a, key_b, score, delta_km, method, reason))
+
+    def log(self, step: str, status: str, detail: str = "") -> None:
+        self.db.execute("INSERT INTO run_log(step,status,detail) VALUES(?,?,?)", (step, status, detail))
+        self.db.commit()
+
+    def commit(self) -> None:
+        self.db.commit()
+
+    # ---------- reads ----------
+    def query(self, sql: str, params: tuple = ()) -> list[dict]:
+        return [dict(r) for r in self.db.execute(sql, params)]
+
+    @staticmethod
+    def _fact_row(r: dict) -> dict:
+        r["value_norm"] = json.loads(r.pop("value_norm_json")) if r.get("value_norm_json") is not None else None
+        r["inputs"] = json.loads(r.pop("inputs_json") or "[]")
+        return r
+
+    def facts(self, record_type: str | None = None, include_superseded: bool = False, **filters) -> list[dict]:
+        where, params = [], []
+        if record_type:
+            where.append("record_type=?"); params.append(record_type)
+        if not include_superseded:
+            where.append("superseded_by IS NULL")
+        for k, v in filters.items():
+            where.append(f"{k}=?"); params.append(v)
+        sql = "SELECT * FROM facts" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id"
+        return [self._fact_row(r) for r in self.query(sql, tuple(params))]
+
+    def fact(self, fact_id: int) -> dict | None:
+        rows = self.query("SELECT * FROM facts WHERE id=?", (fact_id,))
+        return self._fact_row(rows[0]) if rows else None
+
+    def sources(self, fact_id: int) -> list[dict]:
+        return self.query("SELECT * FROM sources WHERE fact_id=? ORDER BY id", (fact_id,))
+
+    def search(self, q: str, limit: int = 20) -> list[dict]:
+        return self.query("SELECT c.* FROM chunks_fts f JOIN chunks c ON c.id=f.rowid WHERE chunks_fts MATCH ? "
+                          "ORDER BY rank LIMIT ?", (q, limit))
+
+    # ---------- flat tables ----------
+    def build_flat_tables(self) -> None:
+        for table, (rtype, cols) in FLAT_TABLES.items():
+            self.db.execute(f'DROP TABLE IF EXISTS "{table}"')
+            colnames = ["doc_type", "record_key"] + list(cols) + ["min_verification", "fact_ids_json", "extra_json"]
+            self.db.execute(f'CREATE TABLE "{table}"(' + ",".join(f'"{c}"' for c in colnames) + ")")
+            facts = self.facts(rtype)
+            if rtype == "design_param":
+                rows = [self._design_param_row(f) for f in facts]
+            else:
+                groups: dict[str, list[dict]] = {}
+                for f in facts:
+                    groups.setdefault(f["record_key"], []).append(f)
+                rows = [self._group_row(key, fs, cols) for key, fs in groups.items()]
+            for row in rows:
+                self.db.execute(f'INSERT INTO "{table}" VALUES(' + ",".join("?" * len(colnames)) + ")",
+                                [row.get(c) for c in colnames])
+        self.db.commit()
+
+    @staticmethod
+    def _val(f: dict):
+        v = f["value_norm"]
+        if isinstance(v, (list, dict)):
+            return json.dumps(v)
+        return f["value_raw"] if v is None else v
+
+    def _group_row(self, key: str, fs: list[dict], cols: dict[str, str]) -> dict:
+        by_field: dict[str, dict] = {}
+        for f in fs:
+            by_field.setdefault(f["field"], f)
+        row = {"doc_type": fs[0]["doc_type"], "record_key": key}
+        used = set()
+        for col, field in cols.items():
+            if field == "_chainage_system":
+                ch = by_field.get("ch_km")
+                row[col] = ch["chainage_system"] if ch else None
+            elif field == "_sheet":
+                row[col] = key.split(":", 1)[-1].rsplit("#", 1)[0]
+            elif field == "_item_no":
+                row[col] = key.rsplit("#", 1)[-1]
+            elif field in by_field:
+                row[col] = self._val(by_field[field]); used.add(field)
+        row["extra_json"] = json.dumps({k: self._val(f) for k, f in by_field.items() if k not in used})
+        row["fact_ids_json"] = json.dumps([f["id"] for f in fs])
+        row["min_verification"] = max((f["verification"] for f in fs), key=lambda v: _RANK.get(v, 9))
+        return row
+
+    def _design_param_row(self, f: dict) -> dict:
+        return {"doc_type": f["doc_type"], "record_key": f["record_key"], "param": f["field"],
+                "value": self._val(f), "unit": f["unit"], "min_verification": f["verification"],
+                "fact_ids_json": json.dumps([f["id"]]), "extra_json": "{}"}
