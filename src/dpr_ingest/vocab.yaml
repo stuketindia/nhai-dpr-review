@@ -1,0 +1,14 @@
+# DPR wording -> StructureType. Matched case-insensitively, longest phrase first.
+structure_types:
+  LVUP: ["light vehicle underpass", "lvup"]
+  SVUP: ["small vehicle underpass", "svup"]
+  VUP: ["vehicle underpass", "vehicular underpass", "vup"]
+  VOP: ["vehicle overpass", "vehicular overpass", "vop"]
+  PUP: ["pedestrian underpass", "cattle underpass", "cattle/ pedestrian", "cattle/pedestrian", "pup", "cup"]
+  FLYOVER: ["flyover", "grade separator"]
+  ROB: ["railway over bridge", "road over bridge", "rob"]
+  MJB: ["major bridge", "mjb"]
+  MNB: ["minor bridge", "mnb"]
+  BOX_CULVERT: ["box culvert"]
+  PIPE_CULVERT: ["pipe culvert", "rcc pipe", "hume pipe", "npc"]
+  SLAB_CULVERT: ["slab culvert"]
