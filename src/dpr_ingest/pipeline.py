@@ -1,0 +1,131 @@
+"""One command: folder of DPR files -> verified facts, flat tables, links, chunks, coverage report."""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+from . import llm as L
+from .coverage import coverage, write_reports
+from .inventory import FileInfo, scan
+from .link import link_all
+from .models import Chunk, DocType, Fact, Method, Verification
+from .parsers.excel_cost import parse_cost_estimate
+from .parsers.excel_curves import parse_curve_report
+from .parsers.other import kmz_points, pptx_chunks
+from .parsers.pdf_drawings import parse_plan_profile
+from .parsers.pdf_tables import parse_schedule_structures, parse_tcs_schedule_pdf
+from .parsers.pdf_text import chunks
+from .store import Store
+from .verify import VerifyContext, verify
+
+CACHE_VERSION = "1"
+PARSERS = {
+    DocType.curve_report: parse_curve_report,
+    DocType.cost_estimate: parse_cost_estimate,
+    DocType.tcs_schedule: parse_tcs_schedule_pdf,
+    DocType.schedule_a: parse_schedule_structures,
+    DocType.schedule_b: parse_schedule_structures,
+    DocType.plan_profile: parse_plan_profile,
+}
+
+
+def _cached(cache: Path, fi: FileInfo, name: str, fn):
+    p = cache / f"{fi.file_id}.{name}.v{CACHE_VERSION}.json"
+    if p.exists():
+        return json.loads(p.read_text())
+    data = fn()
+    cache.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(data))
+    return data
+
+
+def _parse(fi: FileInfo, cache: Path) -> list[Fact]:
+    fn = PARSERS.get(fi.doc_type)
+    if fn is None:
+        return []
+    data = _cached(cache, fi, "facts", lambda: [f.model_dump(mode="json") for f in fn(fi)])
+    return [Fact.model_validate(d) for d in data]
+
+
+def _chunks(fi: FileInfo, cache: Path) -> list[Chunk]:
+    if fi.ext == ".pdf":
+        make = lambda: [c.model_dump(mode="json") for c in chunks(fi)]
+    elif fi.ext == ".pptx":
+        make = lambda: [c.model_dump(mode="json") for c in pptx_chunks(fi)]
+    elif fi.doc_type == DocType.alignment:
+        def make():
+            pts = kmz_points(fi)
+            return [Chunk(file_id=fi.file_id, section="Alignment", text=f"Alignment {fi.name}: {len(pts)} points, "
+                          f"start {pts[0] if pts else None}, end {pts[-1] if pts else None}").model_dump(mode="json")]
+    else:
+        return []
+    return [Chunk.model_validate(d) for d in _cached(cache, fi, "chunks", make)]
+
+
+def verify_all(facts: list[Fact], ctx: VerifyContext) -> list[Fact]:
+    """Non-derived first, so derived facts can see their inputs' status."""
+    out = [verify(f, ctx) for f in facts if f.method != Method.derived]
+    ctx.input_status = {f"{f.record_key}|{f.field}": f.verification for f in out}
+    out += [verify(f, ctx) for f in facts if f.method == Method.derived]
+    return out
+
+
+def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = True, agent=None) -> dict:
+    t0 = time.time()
+    folder, db, out_dir = Path(folder), Path(db), Path(out_dir)
+    cache = out_dir / "cache"
+    if db.exists():
+        db.unlink()
+    st = Store(db)
+    st.init_schema()
+    llm = L.get_llm() if use_llm else None
+    llm_status = "used" if llm else ("skipped_no_key" if use_llm else "disabled")
+    st.log("llm", llm_status)
+
+    files = scan(folder)
+    ctx = VerifyContext(paths={f.file_id: f.path for f in files})
+    unreadable: list[dict] = []
+    for fi in files:
+        st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, len(fi.text_pages),
+                    json.dumps({"scanned_pages": fi.scanned_pages, "sheets": fi.sheets}))
+        # 1. facts from deterministic parsers, each re-verified against its source
+        for f in verify_all(_parse(fi, cache), ctx):
+            if f.verification == Verification.failed:
+                st.reject(fi.file_id, f.field, f.value_raw, f.reason, f.model_dump(mode="json"))
+            else:
+                st.add_fact(f, commit=False)
+        st.commit()
+        # 2. search chunks
+        chs = _chunks(fi, cache)
+        for c in chs:
+            st.add_chunk(c, commit=False)
+        st.commit()
+        # 3. AI: prose claims (main report) and picture pages
+        if llm and fi.doc_type == DocType.main_report:
+            for c in chs:
+                if c.section and L.PROSE_SECTIONS.search(c.section):
+                    facts, rejected = L.claims_to_facts(
+                        c, llm.extract_claims(c.text, ", ".join(sorted(L.ALLOWED_FIELDS))), fi)
+                    for f in verify_all(facts, ctx):
+                        (st.add_fact(f) if f.verification != Verification.failed
+                         else st.reject(fi.file_id, f.field, f.value_raw, f.reason, {}))
+                    for r in rejected:
+                        st.reject(fi.file_id, r["field"], r["value_raw"], r["reason"], r)
+        for p in fi.scanned_pages:
+            if llm:
+                st.add_chunk(L.ocr_scanned_page(fi, p, llm))
+            else:
+                unreadable.append({"file": fi.name, "page": p})
+        st.log("file", "done", fi.name)
+
+    extra = {}
+    if agent is not None:  # exception-handling agent (Task 15) works on reading problems before tables are built
+        extra["tickets"] = agent(st, ctx, llm)
+    st.build_flat_tables()
+    link_all(st)
+    ctx.close()
+    extra["elapsed_s"] = round(time.time() - t0, 1)
+    cov = coverage(st, unreadable, llm_status, extra)
+    write_reports(cov, out_dir)
+    return cov

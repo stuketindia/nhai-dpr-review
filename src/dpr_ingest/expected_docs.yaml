@@ -1,0 +1,17 @@
+# Documents a DPR-stage package is expected to contain.
+# Source: MoRTH/NHAI DPR consultancy contract template — DPR-stage and Technical Schedules deliverables.
+- {doc_type: main_report, required: true, label: "Main Report (Draft/Final DPR)"}
+- {doc_type: schedule_a, required: true, label: "Schedule A — Site of the Project"}
+- {doc_type: schedule_b, required: true, label: "Schedule B — Development of the Project Highway"}
+- {doc_type: schedule_c, required: true, label: "Schedule C — Project Facilities"}
+- {doc_type: schedule_d, required: true, label: "Schedule D — Specifications and Standards"}
+- {doc_type: tcs_schedule, required: true, label: "Typical Cross Section schedule"}
+- {doc_type: tcs_drawing, required: true, label: "Typical Cross Section drawings"}
+- {doc_type: plan_profile, required: true, label: "Plan & Profile drawings"}
+- {doc_type: cost_estimate, required: true, label: "Cost estimate / BOQ"}
+- {doc_type: pavement_report, required: true, label: "Pavement design report"}
+- {doc_type: traffic_report, required: true, label: "Traffic survey report"}
+- {doc_type: curve_report, required: false, label: "Horizontal/vertical curve report"}
+- {doc_type: road_furniture, required: false, label: "Road furniture / signage drawings"}
+- {doc_type: alignment, required: false, label: "Alignment (KML/KMZ)"}
+- {doc_type: presentation, required: false, label: "Appraisal committee presentation"}
