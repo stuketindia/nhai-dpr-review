@@ -63,18 +63,34 @@ def _finish(st: Store, t: Ticket, res: Resolution) -> Resolution:
     return res
 
 
+def _same_value(t: Ticket, c: Candidate) -> bool:
+    a, b = " ".join(t.fact.value_raw.split()), " ".join(c.value_raw.split())
+    if a == b or a.replace(" ", "") == b.replace(" ", ""):
+        return True
+    na, nb = t.fact.value_norm, _renormalise(t.fact, c.value_raw)
+    return (isinstance(na, (int, float)) and isinstance(nb, (int, float)) and not isinstance(na, bool)
+            and abs(na - nb) <= 1e-9 * max(1.0, abs(na)))
+
+
 def _accept(st: Store, t: Ticket, c: Candidate, ctx: VerifyContext) -> Resolution | None:
+    """The agent may only RE-LOCATE the value it was given (find the same value at a place where it really is).
+    A different value is never accepted: that would be the agent deciding what the DPR says."""
+    if not _same_value(t, c):
+        return None
     nf = verify(_candidate_fact(t, c), ctx)
-    same_place = (c.value_raw == t.fact.value_raw and c.source.cell == t.fact.sources[0].cell
-                  and c.source.page == t.fact.sources[0].page)
+    s0 = t.fact.sources[0]
+    same_place = c.source.cell == s0.cell and c.source.page == s0.page and c.source.sheet == s0.sheet
+    if t.reason.startswith("implausible_"):
+        # the reading was right if we find the same value again; the oddness is for the officer, not us
+        if same_place and nf.reason.startswith("implausible_"):
+            return Resolution("confirmed", None, f"re-read gives the same value {c.value_raw!r}; left flagged")
+        return None
     if nf.verification == Verification.verified:
         new_id = st.add_fact(nf)
         if t.fact_id:
             st.db.execute("UPDATE facts SET superseded_by=? WHERE id=?", (new_id, t.fact_id))
             st.commit()
-        return Resolution("resolved", new_id, f"picked {c.cand_id}: {c.value_raw!r}")
-    if same_place and nf.verification == Verification.needs_check and nf.reason.startswith("implausible_"):
-        return Resolution("confirmed", None, f"re-read gives the same value {c.value_raw!r}; left flagged")
+        return Resolution("resolved", new_id, f"re-located {c.cand_id}: same value {c.value_raw!r}")
     return None
 
 
@@ -118,7 +134,8 @@ def resolve(t: Ticket, st: Store, ctx: VerifyContext, llm=None, max_attempts: in
             if res:
                 _log(st, t, n, tool, args, [c], f"{res.note} — model: {why}")
                 return _finish(st, t, res)
-            note = f"{c.cand_id} did not verify at its cited place"
+            note = (f"{c.cand_id} refused: only the same value may be re-located" if not _same_value(t, c)
+                    else f"{c.cand_id} did not verify at its cited place")
             _log(st, t, n, tool, args, [c], note); history.append({"tool": tool, "result": note}); continue
         try:
             cands = box.call(str(tool), args)
