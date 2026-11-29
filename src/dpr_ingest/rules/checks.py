@@ -148,7 +148,137 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             if d not in have]
 
 
+# ---------------- cross-document ----------------
+LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves"}
+
+
+def _by_key(st: Store, table: str) -> dict[str, dict]:
+    return {r["record_key"]: r for r in _rows(st, table)}
+
+
+def _links(st: Store, link_type: str) -> list[tuple[str, str]]:
+    return [(r["key_a"], r["key_b"]) for r in st.query("SELECT key_a, key_b FROM links WHERE record_type=?",
+                                                       (link_type,))]
+
+
+def _same(a, b, tol: float) -> bool:
+    if _num(a) and _num(b):
+        return abs(a - b) <= tol + 1e-9
+    return " ".join(str(a).lower().split()) == " ".join(str(b).lower().split())
+
+
+def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    p = rule.params
+    rows = _by_key(st, LINK_TABLE[p["link_type"]])
+    tol = float(p.get("tolerance", 0) or 0)
+    hits = []
+    for ka, kb in _links(st, p["link_type"]):
+        ra, rb = rows.get(ka), rows.get(kb)
+        if not ra or not rb:
+            continue
+        if ra["doc_type"] == p["doc_b"] and rb["doc_type"] == p["doc_a"]:
+            ra, rb = rb, ra
+        if (ra["doc_type"], rb["doc_type"]) != (p["doc_a"], p["doc_b"]):
+            continue
+        for f in p["fields"]:
+            va, vb = ra.get(f), rb.get(f)
+            if va is None or vb is None or _same(va, vb, tol):
+                continue
+            hits.append(Hit(record_keys=[ra["record_key"], rb["record_key"]],
+                            fact_ids=_field_fact_ids(st, ra, [f]) + _field_fact_ids(st, rb, [f]),
+                            values={"field": f, "a": va, "b": vb, "doc_a": p["doc_a"], "doc_b": p["doc_b"]},
+                            doc_types=[ra["doc_type"], rb["doc_type"]], chainage_km=_chainage(ra) or _chainage(rb)))
+    return hits
+
+
+def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    p = rule.params
+    doc_of = {k: r["doc_type"] for k, r in _by_key(st, LINK_TABLE[p["link_type"]]).items()}
+    linked: set[str] = set()
+    for a, b in _links(st, p["link_type"]):
+        if doc_of.get(b) == p["target_doc"]:
+            linked.add(a)
+        if doc_of.get(a) == p["target_doc"]:
+            linked.add(b)
+    hits = []
+    for row in _rows(st, p["table"]):
+        if not _cond_ok(row, p.get("conditions"), settings) or row["record_key"] in linked:
+            continue
+        hits.append(Hit(record_keys=[row["record_key"]],
+                        fact_ids=_field_fact_ids(st, row, ["ch_km", "from_km", "to_km", "type", "tcs_code",
+                                                           "hip_km", "start_km"]),
+                        values={**_clean(row), "target_doc": p["target_doc"]}, doc_types=[row["doc_type"]],
+                        chainage_km=_chainage(row)))
+    return hits
+
+
+def check_within_range(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    p = rule.params
+    tol = float(p.get("tolerance_km", 0) or 0)
+    ranges = [r for r in _rows(st, "listed_sections")
+              if r.get("kind") in p["range_kinds"] and (not p.get("range_docs") or r["doc_type"] in p["range_docs"])
+              and _num(r.get("from_km")) and _num(r.get("to_km"))]
+    mf = p.get("match_field") or {}
+    hits = []
+    for row in _rows(st, p["table"]):
+        if not _cond_ok(row, p.get("conditions"), settings):
+            continue
+        pts = [row[f] for f in p["chainage_fields"] if _num(row.get(f))]
+        if not pts:
+            continue
+        ok = any(all(r["from_km"] - tol <= x <= r["to_km"] + tol for x in pts)
+                 and (not mf or _same(row.get(mf["row"]), r.get(mf["range"]), 0)) for r in ranges)
+        if ok:
+            continue
+        near = min(ranges, key=lambda r: min(abs(pts[0] - r["from_km"]), abs(pts[0] - r["to_km"])), default=None)
+        used = list(p["chainage_fields"]) + [c["field"] for c in p.get("conditions") or []
+                                             if not c["field"].startswith("setting.")] + ([mf["row"]] if mf else [])
+        hits.append(Hit(record_keys=[row["record_key"]], fact_ids=_field_fact_ids(st, row, used),
+                        values={**_clean(row), "nearest_range": f"{near['from_km']:.3f}–{near['to_km']:.3f} km"
+                                if near else "none listed"},
+                        doc_types=[row["doc_type"]], chainage_km=pts[0]))
+    return hits
+
+
+# ---------------- arithmetic ----------------
+def check_formula(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    p = rule.params
+    tol = float(p.get("tolerance", 0) or 0)
+    rows = _rows(st, p["table"])
+    hits = []
+    if p["kind"] == "row_product":
+        a, b, c = p["a"], p["b"], p["c"]
+        for r in rows:
+            if not all(_num(r.get(k)) for k in (a, b, c)):
+                continue
+            expected = r[a] * r[b]
+            if abs(expected - r[c]) > tol:
+                hits.append(Hit(record_keys=[r["record_key"]], fact_ids=_field_fact_ids(st, r, [a, b, c]),
+                                values={**_clean(r), "expected": round(expected, 2)}, limit=tol,
+                                doc_types=[r["doc_type"]]))
+        return hits
+    c, suffix = p["c"], p["total_key_suffix"]
+    for total in (r for r in rows if r["record_key"].endswith(suffix) and _num(r.get(c))):
+        prefix = total["record_key"][: -len(suffix)]
+        members = [r for r in rows if r["record_key"].startswith(prefix + "#") and not r["record_key"].endswith(suffix)
+                   and _num(r.get(c)) and _cond_ok(r, p.get("member_conditions"), settings)]
+        if not members:
+            continue
+        expected = sum(r[c] for r in members)
+        if abs(expected - total[c]) > tol:
+            hits.append(Hit(record_keys=[total["record_key"]] + [r["record_key"] for r in members],
+                            fact_ids=_field_fact_ids(st, total, [c]) + [i for r in members
+                                                                       for i in _field_fact_ids(st, r, [c])],
+                            values={"expected": round(expected, 2), "total": total[c], "members": len(members),
+                                    "label": total.get("label")}, limit=tol, doc_types=[total["doc_type"]]))
+    return hits
+
+
 CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
+    CheckType.match: check_match,
+    CheckType.presence: check_presence,
+    CheckType.within_range: check_within_range,
+    CheckType.formula: check_formula,
     CheckType.threshold: check_threshold,
     CheckType.invalid_value: check_invalid_value,
     CheckType.required_document: check_required_document,
