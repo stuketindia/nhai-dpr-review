@@ -84,10 +84,21 @@ def _clean(row: dict) -> dict:
 
 
 # ---------------- threshold ----------------
+def declared_value(st: Store, lf: dict) -> dict | None:
+    """A value the DPR itself declares (a design_params row), used as a rule's limit; None if not declared."""
+    for r in _rows(st, "design_params"):
+        if r.get("param") == lf.get("param") and (not lf.get("doc") or r["doc_type"] == lf["doc"]) and _num(r.get("value")):
+            return r
+    return None
+
+
 def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     p = rule.params
     field, op, tol, scale = p["field"], p["op"], float(p.get("tolerance", 0) or 0), float(p.get("scale", 1) or 1)
     lb = p.get("limit_by")
+    declared = declared_value(st, p["limit_from"]) if p.get("limit_from") else None
+    if p.get("limit_from") and declared is None:
+        return []  # the DPR declares no such value: nothing to compare with (the outcome says so)
     hits = []
     for row in _rows(st, p["table"]):
         v = row.get(field)
@@ -102,6 +113,8 @@ def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             limit = (lb.get("map") or {}).get(key)
             if limit is None:
                 continue
+        elif declared is not None:
+            limit = declared["value"]
         else:
             limit = p["limit"]
         eps = 1e-9 * max(1.0, abs(limit))  # 0.033*100 must not count as 'more than 3.3'
@@ -111,7 +124,10 @@ def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             used = [field] + [c["field"] for c in p.get("conditions") or [] if not c["field"].startswith("setting.")]
             if lb:
                 used.append(lb["field"])
-            hits.append(Hit(record_keys=[row["record_key"]], fact_ids=_field_fact_ids(st, row, used),
+            ids = _field_fact_ids(st, row, used)
+            if declared is not None:  # cite where the DPR declares the limit (evidence only: not a merge key)
+                ids += json.loads(declared.get("fact_ids_json") or "[]")
+            hits.append(Hit(record_keys=[row["record_key"]], fact_ids=ids,
                             values={**_clean(row), "value": round(v, 4), "field": field}, limit=limit,
                             doc_types=[row["doc_type"]], chainage_km=_chainage(row)))
     return hits
@@ -153,7 +169,8 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 
 
 # ---------------- cross-document ----------------
-LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves"}
+LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
+              "design_param": "design_params", "facility": "facilities"}
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:

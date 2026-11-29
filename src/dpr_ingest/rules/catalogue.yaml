@@ -587,6 +587,30 @@
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
 
+- rule_id: RF-BUS-SHELTER
+  enabled: true
+  check_type: presence
+  title: "Schedule C bus shelter not shown on the Road Furniture drawings"
+  category: Road furniture
+  severity: Major
+  params: {table: facilities, target_doc: road_furniture, link_type: facility, nearby_km: 0.2,
+           conditions: [{field: doc_type, op: "=", value: schedule_c}, {field: kind, op: "=", value: bus_shelter}],
+           confidence_cap: orange, confidence_note: "Schedule C's bus shelter table does not say which chainage system it uses; the drawings label proposed (design) chainages"}
+  clause: "Schedule C (bus shelters, cl. 6.1) against the Road Furniture drawings"
+  suggested_fix: "Show the bus shelter on the Road Furniture drawing at the Schedule C chainage and side, or correct Schedule C."
+  message_template: "Schedule C lists a bus shelter at {chainage} ({side}); the Road Furniture drawings show none at that chainage and side ({nearby})."
+
+- rule_id: XD-CURVE-RF
+  enabled: true
+  check_type: match
+  title: "Curve on the Road Furniture drawing differs from the curve report"
+  category: Cross-document
+  severity: Major
+  params: {link_type: h_curve, doc_a: road_furniture, doc_b: curve_report, fields: [radius_m, design_speed_kmph], tolerance: 0.01}
+  clause: "Cross-document consistency (road furniture drawings vs curve report: signs depend on the curve's radius and speed)"
+  suggested_fix: "Make the curve data on the Road Furniture drawings the same as the curve report."
+  message_template: "Curve at {chainage}: {field} is {a} on the Road Furniture drawing but {b} in the curve report."
+
 - rule_id: RF-SIGNS
   enabled: true
   check_type: manual
@@ -795,14 +819,15 @@
 
 - rule_id: DS-SPEED
   enabled: true
-  check_type: manual
-  title: "Design speeds in the Main Report match SP:84 and the drawings"
+  check_type: threshold
+  title: "Curve designed below the Main Report's stated minimum design speed"
   category: Design standards
   severity: Major
-  params: {what: "the design speeds stated in the Main Report match IRC:SP:84 for the terrain and the speeds used on the drawings and in the curve report", docs: [main_report, plan_profile, curve_report]}
-  clause: "IRC:SP:84-2019 cl. 2.2 (to be confirmed)"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: h_curves, field: design_speed_kmph, op: ">=", unit: km/h,
+           limit_from: {param: design_speed_min_kmph, doc: main_report}}
+  clause: "The Main Report's own declared design speed (its statement of the standard adopted)"
+  suggested_fix: "Redesign the curve for the declared design speed, or list it as a speed deviation in Schedule D and say so in the Main Report."
+  message_template: "Curve at {chainage} is designed for {value} km/h, below the {limit} km/h minimum the Main Report declares."
 
 - rule_id: DS-WIDTHS
   enabled: true
@@ -815,16 +840,28 @@
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
 
+- rule_id: DS-PAV-MATCH
+  enabled: true
+  check_type: match
+  title: "Main Report pavement values differ from the Pavement Design Report"
+  category: Design standards
+  severity: Major
+  params: {link_type: design_param, doc_a: main_report, doc_b: pavement_report, fields: [value], tolerance: 0}
+  clause: "Consistency between the Main Report and the Pavement Design Report"
+  suggested_fix: "Make the Main Report state the design life, design traffic and layer thicknesses of the Pavement Design Report."
+  message_template: "The Main Report gives {a} where the Pavement Design Report gives {b}."
+
 - rule_id: DS-CODES
   enabled: true
-  check_type: manual
-  title: "Current editions of the codes used"
+  check_type: threshold
+  title: "Code cited in an older edition than this review uses"
   category: Design standards
   severity: Advisory
-  params: {what: "the Main Report cites the current editions of the IRC codes and MoRTH specifications it relies on", docs: [main_report]}
-  clause: "NHAI circulars (to be confirmed)"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: code_citations, field: edition, op: ">=", missing_ok: true,
+           limit_by: {field: code, map: {"IRC:37": 2018, "IRC:SP:84": 2019}}}
+  clause: "Editions this tool's rules are based on (IRC:37-2018, IRC:SP:84-2019); officers can add codes and editions"
+  suggested_fix: "Cite and follow the current edition of the code."
+  message_template: "{code} is cited in its {value} edition; this review uses the {limit} edition."
 
 - rule_id: STR-HFL
   enabled: true

@@ -262,6 +262,13 @@ def parse_pcu_projection(fi: FileInfo) -> list[Fact]:
 
 
 # ---------------- pavement design inputs ----------------
+LAYERS = [(r"\bbc\b|bituminous concrete", "layer_bc_mm"), (r"\bdbm\b|dense bituminous", "layer_dbm_mm"),
+          (r"\bwmm\b|wet mix", "layer_wmm_mm"), (r"\bgsb\b|granular sub", "layer_gsb_mm")]
+
+
+def layer_field(label: str) -> str | None:
+    """'Reinforced WMM' -> layer_wmm_mm; None for anything else."""
+    return next((f for pat, f in LAYERS if re.search(pat, label.lower())), None)
 def _label(tab: _Tab, cell_box) -> str:
     cx = (cell_box[0] + cell_box[2]) / 2
     return " ".join(t for t, b in tab.header_cells if b[0] - 0.5 <= cx <= b[2] + 0.5).lower()
@@ -284,7 +291,8 @@ def _p90(values: list[float]) -> float | None:
 
 def parse_pavement_design(fi: FileInfo) -> list[Fact]:
     out: list[Fact] = []
-    key = f"{fi.doc_type.value}:DP#flexible_main"
+    def K(param: str) -> str:  # one record per design parameter, so the same parameter links across documents
+        return f"{fi.doc_type.value}:DP#{param}"
     life = crust = p90_rep = None
     cbr_tests: list[tuple[str, float]] = []
     doc = pymupdf.open(fi.path)
@@ -298,14 +306,14 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
                         m = re.search(r"(\d{1,2})\s*years?", sent, re.I)
                         hit = page.search_for(m.group(0)) if m else []
                         if m and hit:
-                            life = _fact(fi, pno, key, "design_param", "design_life_years", m.group(1), hit[0],
+                            life = _fact(fi, pno, K("design_life_years"), "design_param", "design_life_years", m.group(1), hit[0],
                                          int(m.group(1)), "years", method=Method.regex)
                             break
             if p90_rep is None:
                 m = re.search(r"90th\s+percentile\s+CBR[^%]{0,120}?\bis\s+(\d+(?:\.\d+)?)\s*%", text, re.I)
                 hit = page.search_for(m.group(1) + "%") if m else []
                 if m and hit:
-                    p90_rep = _fact(fi, pno, key, "design_param", "p90_cbr_reported", m.group(1), hit[-1],
+                    p90_rep = _fact(fi, pno, K("p90_cbr_reported"), "design_param", "p90_cbr_reported", m.group(1), hit[-1],
                                     float(m.group(1)), "%", method=Method.regex)
             low = text.lower()
             if "cbr" not in low:
@@ -337,6 +345,8 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
                             vals["design_cbr_pct"] = (str(c).strip(), b)
                         elif "traffic" in lab or "msa" in lab:
                             vals["design_traffic_msa"] = (str(c).strip(), b)
+                        elif layer_field(lab):
+                            vals[layer_field(lab)] = (str(c).strip(), b)
                     if "design_traffic_msa" in vals:
                         crust = (pno, vals)
                 texts = t.extract()
@@ -359,23 +369,23 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
     if crust:
         pno, vals = crust
         for fld, (raw, b) in vals.items():
-            out.append(_fact(fi, pno, key, "design_param", fld, raw, b, _num(raw),
-                             "%" if fld == "design_cbr_pct" else "msa"))
+            out.append(_fact(fi, pno, K(fld), "design_param", fld, raw, b, _num(raw),
+                             "%" if fld == "design_cbr_pct" else "mm" if fld.startswith("layer_") else "msa"))
     if p90_rep:
         out.append(p90_rep)
     if len(cbr_tests) >= 2:
         p = _p90([v for _, v in cbr_tests])
         if p is not None:
             src = p90_rep.sources[0] if p90_rep else None
-            out.append(Fact(record_type="design_param", record_key=key, field="p90_cbr_computed",
+            out.append(Fact(record_type="design_param", record_key=K("p90_cbr_computed"), field="p90_cbr_computed",
                             value_raw=f"90th percentile of {len(cbr_tests)} test results", value_norm=round(p, 3),
                             unit="%", sources=[src] if src else [], method=Method.derived,
                             inputs=[f"{k}|cbr_pct" for k, _ in cbr_tests], extractor_ver=EXTRACTOR_VER))
             if p90_rep:
-                out.append(Fact(record_type="design_param", record_key=key, field="p90_cbr_diff",
+                out.append(Fact(record_type="design_param", record_key=K("p90_cbr_diff"), field="p90_cbr_diff",
                                 value_raw=f"{p:.2f} computed vs {p90_rep.value_raw} reported",
                                 value_norm=round(abs(p - p90_rep.value_norm), 6), unit="%", sources=[src],
-                                method=Method.derived, inputs=[f"{key}|p90_cbr_computed", f"{key}|p90_cbr_reported"],
+                                method=Method.derived, inputs=[f"{K('p90_cbr_computed')}|p90_cbr_computed", f"{K('p90_cbr_reported')}|p90_cbr_reported"],
                                 extractor_ver=EXTRACTOR_VER))
     # adopted design traffic against the cumulative MSA at the end of the design period (same report's table)
     if life and crust and "design_traffic_msa" in crust[1]:
@@ -386,11 +396,136 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
             row = next((f for f in msa if f.field == "cumulative" and f.record_key.endswith(f".{end}")), None)
             if row:
                 adopted = _num(crust[1]["design_traffic_msa"][0])
-                refs = [f"{row.record_key}|cumulative", f"{key}|design_life_years", f"{opening.record_key}|opening_year"]
-                out.append(_fact(fi, row.sources[0].page, key, "design_param", "required_msa",
+                refs = [f"{row.record_key}|cumulative", f"{K('design_life_years')}|design_life_years", f"{opening.record_key}|opening_year"]
+                out.append(_fact(fi, row.sources[0].page, K("required_msa"), "design_param", "required_msa",
                                  f"cumulative MSA in {end} (opening {opening.value_norm} + {life.value_norm} years − 1)",
                                  row.sources[0].bbox, row.value_norm, "msa", method=Method.derived, inputs=refs))
-                out.append(_fact(fi, crust[0], key, "design_param", "msa_margin", f"{adopted:g} − {row.value_norm:g}",
+                out.append(_fact(fi, crust[0], K("msa_margin"), "design_param", "msa_margin", f"{adopted:g} − {row.value_norm:g}",
                                  crust[1]["design_traffic_msa"][1], round(adopted - row.value_norm, 6), "msa",
-                                 method=Method.derived, inputs=[f"{key}|design_traffic_msa", f"{key}|required_msa"]))
+                                 method=Method.derived, inputs=[f"{K('design_traffic_msa')}|design_traffic_msa", f"{K('required_msa')}|required_msa"]))
+    return out
+
+
+# ---------------- Main Report: declared design values ----------------
+SPEED = re.compile(r"design\s+speed\s*(?:of\s*)?(?:at\s+least\s*)?(\d{2,3})\s*(?:(?:-|–|to)\s*(\d{2,3}))?\s*"
+                   r"(?:km/?h(?:r)?|kmph)\b", re.I)
+LIFE = re.compile(r"(?:(\d{1,2})\s*years?\s+design\s+life|design\s+life\s+(?:of\s+)?(\d{1,2})\s*years?)", re.I)
+MSA = re.compile(r"(?:designed\s+for|design\s+traffic\s+(?:of|is|as)?)\s*(\d+(?:\.\d+)?)\s*MSA", re.I)
+
+
+def _hit(page, text: str):
+    """Box of the first occurrence; a phrase that wraps onto the next line returns one box per line, joined here."""
+    rs = page.search_for(text)
+    if not rs:
+        return None
+    box = rs[0]
+    for nxt in rs[1:]:
+        prev_h = box.y1 - box.y0
+        if 0 < nxt.y0 - box.y0 and nxt.y0 - box.y1 < max(prev_h, 1) * 1.2:
+            box = box | nxt
+        else:
+            break
+    return box
+
+
+def parse_main_report_params(fi: FileInfo) -> list[Fact]:
+    """Design values the report declares: design speed range, pavement design life and traffic, and the main
+    carriageway layers. Each is cited to the words it was read from; the first clear statement wins."""
+    out: list[Fact] = []
+    K = lambda param: f"{fi.doc_type.value}:DP#{param}"
+    speeds: list[tuple[int, int, object, str, str]] = []  # (page, value, rect, raw, which)
+    life = msa = None
+    layers: dict[str, tuple] = {}
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            text = " ".join(page.get_text().split())
+            for m in SPEED.finditer(text):
+                for grp, which in ((1, "min"), (2, "max")):
+                    if m.group(grp):
+                        rect = _hit(page, m.group(grp) + ("-" if grp == 1 and m.group(2) else "")) or _hit(page, m.group(grp))
+                        if rect:
+                            speeds.append((pno, int(m.group(grp)), rect, m.group(grp), which))
+                if not m.group(2):  # "at least 80 kmph": a minimum only
+                    pass
+            if life is None:
+                for sent in re.split(r"(?<=\.)\s+", text):
+                    m = LIFE.search(sent)
+                    if m and "pavement" in sent.lower():
+                        v = m.group(1) or m.group(2)
+                        rect = _hit(page, m.group(0)) or _hit(page, f"{v} years")
+                        if rect:
+                            life = (pno, int(v), rect, v)
+                            break
+            if msa is None:
+                m = MSA.search(text)
+                rect = _hit(page, f"{m.group(1)} MSA") if m else None
+                if m and rect:
+                    msa = (pno, float(m.group(1)), rect, m.group(1))
+            if not layers and "main carriageway" in text.lower():
+                for t in page.find_tables().tables:
+                    rows = t.extract()
+                    head = " ".join(" ".join(str(c or "").split()) for c in rows[0]).lower() if rows else ""
+                    if "main carriageway" not in head:
+                        continue
+                    boxes = [r.cells for r in t.rows]
+                    for r, bx in zip(rows, boxes):
+                        cells = [(" ".join(str(c or "").split()), b) for c, b in zip(r, bx) if b and str(c or "").strip()]
+                        if not cells:
+                            continue
+                        fld = layer_field(cells[0][0])
+                        mm = next(((c, b) for c, b in cells[1:] if re.fullmatch(r"\d+\s*mm", c)), None)
+                        if fld and mm and fld not in layers:
+                            layers[fld] = (pno, int(mm[0].split()[0]), mm[1], mm[0])
+                    if layers:
+                        break
+    finally:
+        doc.close()
+    mins = [s for s in speeds if s[4] == "min"]
+    maxs = [s for s in speeds if s[4] == "max"] or mins
+    if mins:
+        lo = min(mins, key=lambda s: s[1])
+        out.append(_fact(fi, lo[0], K("design_speed_min_kmph"), "design_param", "design_speed_min_kmph", lo[3], lo[2],
+                         lo[1], "km/h", method=Method.regex))
+        hi = max(maxs, key=lambda s: s[1])
+        out.append(_fact(fi, hi[0], K("design_speed_max_kmph"), "design_param", "design_speed_max_kmph", hi[3], hi[2],
+                         hi[1], "km/h", method=Method.regex))
+    if life:
+        out.append(_fact(fi, life[0], K("design_life_years"), "design_param", "design_life_years", life[3], life[2],
+                         life[1], "years", method=Method.regex))
+    if msa:
+        out.append(_fact(fi, msa[0], K("design_traffic_msa"), "design_param", "design_traffic_msa", msa[3], msa[2],
+                         msa[1], "msa", method=Method.regex))
+    for fld, (pno, v, b, raw) in layers.items():
+        out.append(_fact(fi, pno, K(fld), "design_param", fld, raw, b, v, "mm"))
+    return out
+
+
+CITE = re.compile(r"\b(IRC|MoRTH|MORTH)\s*:?\s*(SP\s*:?\s*)?(\d{1,3})\s*[-:–]\s*((?:19|20)\d{2})\b")
+
+
+def parse_code_citations(fi: FileInfo) -> list[Fact]:
+    """Each code cited with an edition ('IRC:SP:84-2019') -> code 'IRC:SP:84', edition 2019. First mention per
+    code and edition in the document; the citation text is the source."""
+    out: list[Fact] = []
+    seen: set[tuple[str, int]] = set()
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            text = " ".join(page.get_text().split())
+            for m in CITE.finditer(text):
+                body = m.group(1).upper().replace("MORTH", "MoRTH")
+                code = f"{body}:{'SP:' if m.group(2) else ''}{int(m.group(3))}"
+                ed = int(m.group(4))
+                if (code, ed) in seen:
+                    continue
+                rect = _hit(page, m.group(0))
+                if rect is None:
+                    continue
+                seen.add((code, ed))
+                key = f"{fi.doc_type.value}:CODE#{code}-{ed}"
+                out.append(_fact(fi, pno, key, "code_citation", "code", m.group(0), rect, code, method=Method.regex))
+                out.append(_fact(fi, pno, key, "code_citation", "edition", m.group(0), rect, ed, method=Method.regex))
+    finally:
+        doc.close()
     return out

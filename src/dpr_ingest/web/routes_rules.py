@@ -27,6 +27,7 @@ LABELS = {
     "confidence_note": "Why confidence is capped", "nearby_km": "Look-around distance (km)",
     "flag_without_ranges": "Flag items even when no such sections are listed (absence is the finding)",
     "missing_ok": "A missing value means the rule does not apply (not counted as unchecked)",
+    "limit_from": "Limit is a value the DPR declares",
     "what": "What the officer has to check", "docs": "In which documents (comma separated)",
 }
 TEMPLATES = {
@@ -84,6 +85,10 @@ def params_from_form(form, base: dict) -> dict:
                     k, v = part.split(":", 1)
                     mp[k.strip()] = _num(v.strip())
             p[key] = {"field": field, "map": mp}
+            continue
+        if key == "limit_from":
+            p[key] = {"param": (form.get("p.limit_from.param") or "").strip(),
+                      "doc": (form.get("p.limit_from.doc") or "").strip()}
             continue
         if key == "match_field":
             p[key] = {"row": form.get("p.match_field.row", ""), "range": form.get("p.match_field.range", "")}

@@ -20,7 +20,7 @@ SEVERITY_RANK = {s: i for i, s in enumerate(SEVERITIES)}
 CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality", "Facilities",
               "Pavement", "Traffic", "Road furniture", "Design standards")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
-LINK_TYPES = ("structure", "tcs_segment", "h_curve")
+LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility")
 
 
 class CheckType(str, Enum):
@@ -127,6 +127,10 @@ class Rule(BaseModel):
                 for k, v in (lb.get("map") or {}).items():
                     if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
                         errs.append(f"limit_by.map[{k}]: must be a finite number, got {v!r}")
+            elif "limit_from" in p:
+                lf = p["limit_from"] or {}
+                if not str(lf.get("param") or "").strip():
+                    errs.append("limit_from.param: name the declared value to compare with")
             else:
                 number("limit")
             number("tolerance", required=False)
@@ -135,7 +139,8 @@ class Rule(BaseModel):
         elif ct == CheckType.match:
             if p.get("link_type") not in LINK_TYPES:
                 errs.append(f"link_type: must be one of {LINK_TYPES}")
-            tname = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves"}.get(
+            tname = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
+                     "design_param": "design_params", "facility": "facilities"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")

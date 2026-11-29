@@ -57,7 +57,7 @@ def parse_plan_profile(fi: FileInfo) -> list[Fact]:
             anchors = [(m, r) for t, r in lines if (m := ANCHOR.search(t))]
             for m, ar in anchors:
                 raw_ch = m.group(1)
-                key = f"plan_profile:HIP@{raw_ch}"
+                key = f"{fi.doc_type.value}:HIP@{raw_ch}"
                 if (key, "hip_km") in seen:
                     continue  # same HIP repeated on an overlapping sheet: keep the first mention
                 facts = [_fact(fi, pno, key, "hip_km", m.group(0), ar, parse_chainage(raw_ch), "km", design=True)]
@@ -116,7 +116,7 @@ def parse_pp_structures(fi: FileInfo) -> list[Fact]:
                 if ch is None or stype == StructureType.OTHER:
                     continue
                 raw_ch = re.sub(r"\s+", "", ch[0].group(1))
-                key = f"plan_profile:{stype.value}@{raw_ch}"
+                key = f"{fi.doc_type.value}:{stype.value}@{raw_ch}"
                 if key in seen:
                     continue  # same structure repeated on an overlapping sheet: first mention kept
                 seen.add(key)
@@ -331,3 +331,51 @@ def _ffact(fi, pno, key, fld, raw, rect, norm, unit=None, design=False, method=M
                                            text_snippet=str(raw)[:200])],
                 method=method, inputs=inputs or [], chainage_system=ChainageSystem.design if design else None,
                 extractor_ver=EXTRACTOR_VER)
+
+
+# ---------- facility labels with their own chainage: "PROP. CH.: 121+150" + "BUS SHELTER (LHS)" ----------
+_PROP_CH = re.compile(r"^(?:PROP(?:OSED)?\.?\s*)?CH(?:AINAGE)?\.?\s*[:\-–]*\s*(\d{2,3}\s*\+\s*\d{3}(?:\.\d+)?)\s*$",
+                      re.I)  # 'PROP. CH.: 121+150', 'PROPOSED CH:- 124+570', 'CHAINAGE 126+000'
+_FAC_KIND = [(re.compile(r"BUS\s*SHELTER", re.I), "bus_shelter"), (re.compile(r"BUS[\s-]*BAY", re.I), "bus_bay"),
+             (re.compile(r"TRUCK\s*LAY", re.I), "truck_layby")]
+_SIDE = re.compile(r"\((LHS|RHS|BOTH)\)", re.I)
+FAC_PAIR_PT = 30.0  # the chainage line and the facility line are printed next to each other
+
+
+def parse_rf_facilities(fi: FileInfo) -> list[Fact]:
+    """A facility label that carries its own chainage ('PROP. CH.' = proposed, i.e. design chainage). Labels
+    without a chainage next to them are not given one."""
+    out: list[Fact] = []
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            lines = _lines(page)
+            kinds = [(t, r, k) for t, r in lines for pat, k in _FAC_KIND if pat.search(t)]
+            n = 0
+            for t, r in lines:
+                m = _PROP_CH.match(t.strip())
+                if not m:
+                    continue
+                near = sorted(((_dist(r, kr), kt, kr, k) for kt, kr, k in kinds), key=lambda x: x[0])
+                if not near or near[0][0] > FAC_PAIR_PT:
+                    continue
+                _, kt, kr, kind = near[0]
+                n += 1
+                key = f"{fi.doc_type.value}:FAC#{kind}.p{pno}.{n}"
+                src = lambda txt, rect: [Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                                                bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}",
+                                                text_snippet=txt)]
+                out.append(Fact(record_type="facility", record_key=key, field="ch_km", value_raw=t.strip(),
+                                value_norm=parse_chainage(m.group(1).replace(" ", "")), unit="km", sources=src(t, r),
+                                method=Method.regex, chainage_system=ChainageSystem.design,
+                                extractor_ver=EXTRACTOR_VER))
+                out.append(Fact(record_type="facility", record_key=key, field="kind", value_raw=kt.strip(),
+                                value_norm=kind, sources=src(kt, kr), method=Method.regex, extractor_ver=EXTRACTOR_VER))
+                s = _SIDE.search(kt)
+                if s:
+                    out.append(Fact(record_type="facility", record_key=key, field="side", value_raw=kt.strip(),
+                                    value_norm=s.group(1).upper(), sources=src(kt, kr), method=Method.regex,
+                                    extractor_ver=EXTRACTOR_VER))
+    finally:
+        doc.close()
+    return out

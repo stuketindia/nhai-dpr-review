@@ -170,3 +170,20 @@ def test_pavement_traffic_checks_run(ran):
         assert (o[rid]["status"], o[rid]["confidence"]) == ("passed", "green"), (rid, o[rid]["reason"])
     cap = of(app, run_id, "TRF-CAPACITY")
     assert len(cap) == 1 and cap[0]["confidence"] == "orange" and "from 2043" in cap[0]["message"]  # 2042: 39,625
+
+
+def test_main_report_checks_run(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    o = {x["rule_id"]: x for x in outcomes(app, run_id)}
+    for rid, n in (("DS-SPEED", 100), ("DS-PAV-MATCH", 6), ("DS-CODES", 4)):
+        assert (o[rid]["status"], o[rid]["confidence"], o[rid]["checked"]) == ("passed", "green", n), o[rid]
+
+
+def test_road_furniture_checks_run(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    o = {x["rule_id"]: x for x in outcomes(app, run_id)}
+    assert (o["XD-CURVE-RF"]["status"], o["XD-CURVE-RF"]["confidence"]) == ("passed", "green")
+    bus = of(app, run_id, "RF-BUS-SHELTER")
+    assert len(bus) == 1 and "127+740" in bus[0]["message"] and bus[0]["confidence"] == "orange"

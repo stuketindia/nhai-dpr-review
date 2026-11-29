@@ -15,7 +15,7 @@
       {% for x in rules %}
       <tr {% if sel and x.rule_id == sel.rule_id %}style="background:#EEF5F1"{% endif %}>
         <td class="{{ '' if x.enabled else 'off' }}">{% set o = outs.get(x.rule_id) %}{% if o %}<span class="cdot {{ o.confidence }}" title="Last run: {{ o.reason }}"></span>{% endif %}<a href="/rules/{{ x.rule_id }}{% if cat %}?category={{ cat|urlencode }}{% endif %}">{{ x.title }}</a><br><span class="muted" style="font-size:12px">{{ x.rule_id }} v{{ x.version }}</span></td>
-        <td class="{{ '' if x.enabled else 'off' }}">{% if x.params.limit is defined %}{{ x.params.op }} {{ x.params.limit }} {{ x.params.unit or '' }}{% elif x.params.limit_by is defined %}by {{ x.params.limit_by.field }}{% elif x.params.tolerance is defined %}± {{ x.params.tolerance }}{% else %}—{% endif %}</td>
+        <td class="{{ '' if x.enabled else 'off' }}">{% if x.params.limit is defined %}{{ x.params.op }} {{ x.params.limit }} {{ x.params.unit or '' }}{% elif x.params.limit_by is defined %}by {{ x.params.limit_by.field }}{% elif x.params.limit_from is defined %}{{ x.params.op }} declared {{ x.params.limit_from.param }}{% elif x.params.tolerance is defined %}± {{ x.params.tolerance }}{% else %}—{% endif %}</td>
         <td><span class="sev {{ x.severity }}">{{ x.severity }}</span></td>
         <td class="muted" style="font-size:12px;max-width:220px">{{ x.clause[:70] }}{% if x.clause|length > 70 %}…{% endif %}</td>
         <td>{{ 'Yes' if x.enabled else 'No' }}</td>
@@ -67,6 +67,10 @@
           <label>Limit depends on</label>
           <div class="row"><input type="text" name="p.limit_by.field" value="{{ val.field }}" list="cols" aria-label="Limit depends on field">
             <input type="text" name="p.limit_by.map" value="{% for k, v in (val.map or {}).items() %}{{ k }}: {{ v }}{{ ', ' if not loop.last }}{% endfor %}" placeholder="100: 73.6, 80: 38.4" aria-label="Limit for each value" style="flex:1"></div>
+        {% elif key == 'limit_from' %}
+          <label>Limit is the value the DPR declares</label>
+          <div class="row"><input type="text" name="p.limit_from.param" value="{{ val.param }}" aria-label="Declared parameter, e.g. design_speed_min_kmph">
+            in <input type="text" name="p.limit_from.doc" value="{{ val.doc }}" aria-label="Document type, e.g. main_report (blank: any)"></div>
         {% elif key == 'match_field' %}
           <label>Field that must also match</label>
           <div class="row"><input type="text" name="p.match_field.row" value="{{ val.row }}" aria-label="Field on the item"> must equal

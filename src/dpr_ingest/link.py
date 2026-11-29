@@ -91,8 +91,41 @@ def _curves(st: Store, tol: float) -> int:
     return n
 
 
+def _facilities(st: Store, tol: float) -> int:
+    """The same facility (kind, and side when both say it) at nearly the same chainage in two documents."""
+    rows = st.query("SELECT doc_type, record_key, kind, ch_km, side FROM facilities WHERE typeof(ch_km) IN ('real','integer')")
+    n = 0
+    for a, b in combinations(rows, 2):
+        if a["doc_type"] == b["doc_type"] or a["kind"] != b["kind"]:
+            continue
+        if a["side"] and b["side"] and a["side"] != b["side"]:
+            continue
+        d = abs(a["ch_km"] - b["ch_km"])
+        if d <= tol:
+            st.add_link("facility", a["record_key"], b["record_key"], 1.0, round(d, 4), "chainage_side",
+                        "same kind and side within tolerance")
+            n += 1
+    return n
+
+
+def _design_params(st: Store) -> int:
+    """The same declared parameter in two documents (e.g. design life in the Main Report and the Pavement Report)."""
+    rows = st.query("SELECT doc_type, record_key, param FROM design_params")
+    n = 0
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by[r["param"]].append(r)
+    for param, rs in by.items():
+        for a, b in combinations(rs, 2):
+            if a["doc_type"] != b["doc_type"]:
+                st.add_link("design_param", a["record_key"], b["record_key"], 1.0, 0.0, "same_parameter",
+                            f"same parameter {param}")
+                n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
-    n = _structures(store, tol_km) + _tcs(store) + _curves(store, tol_km)
+    n = _structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store) + _facilities(store, tol_km)
     store.commit()
     return n

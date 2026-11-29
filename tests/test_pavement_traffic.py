@@ -103,5 +103,5 @@ def test_derived_chains_verify_in_order(pav):
     facts = parse_msa_tables(pav) + parse_pavement_design(pav)
     out = {(f.record_key, f.field): f for f in verify_all(facts, VerifyContext(paths={pav.file_id: pav.path}))}
     for fld in ("required_msa", "msa_margin", "p90_cbr_diff"):
-        f = out[("pavement_report:DP#flexible_main", fld)]
+        f = out[(f"pavement_report:DP#{fld}", fld)]
         assert f.verification == V.verified, (fld, f.reason)  # derived from derived values, all verified

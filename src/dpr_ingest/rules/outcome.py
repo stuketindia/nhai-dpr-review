@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..store import Store
-from .checks import LINK_TABLE, _num, _rows
+from .checks import LINK_TABLE, _num, _rows, declared_value
 from .model import CheckType, Condition, Rule
 
 DOC_LABEL = {
@@ -28,14 +28,15 @@ DOC_LABEL = {
 TABLE_DOCS = {
     "structures": ["schedule_a", "schedule_b", "plan_profile"],
     "tcs_segments": ["tcs_schedule", "cost_estimate"],
-    "h_curves": ["curve_report", "plan_profile"],
+    "h_curves": ["curve_report", "plan_profile", "road_furniture"],
     "v_curves": ["curve_report", "plan_profile"],
     "listed_sections": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "plan_profile"],
-    "facilities": ["schedule_c"],
+    "facilities": ["schedule_c", "road_furniture"],
     "boq_items": ["cost_estimate"], "cost_summary": ["cost_estimate"], "qty_traces": ["cost_estimate"],
     "design_params": ["pavement_report", "main_report"], "deviations": ["schedule_d"],
     "msa_years": ["traffic_report", "pavement_report"], "msa_params": ["traffic_report", "pavement_report"],
     "pcu_years": ["traffic_report"],
+    "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
@@ -45,7 +46,7 @@ NOUN = {
     "cost_summary": "cost summary lines", "qty_traces": "BOQ quantities", "design_params": "design parameters",
     "deviations": "deviation rows", "table_totals": "printed totals", "widening_refs": "widening table rows",
     "tcs_sections": "TCS drawings", "facilities": "facilities", "msa_years": "MSA table years",
-    "msa_params": "MSA tables", "pcu_years": "PCU projection years",
+    "msa_params": "MSA tables", "pcu_years": "PCU projection years", "code_citations": "code citations",
 }
 
 
@@ -60,7 +61,8 @@ FIELD_WORDS = {
     "total_span_m": "span", "k_value": "K value", "grade_in": "gradient", "grade_out": "gradient",
     "design_speed_kmph": "design speed", "adopted_m": "adopted widening", "diff": "computed sum",
     "paved_shoulder_mm": "paved shoulder width", "carriageway_mm": "carriageway width",
-    "msa_excess": "class MSA values to recompute", "cum_diff": "cumulative MSA (construction years)",
+    "msa_excess": "class MSA values to recompute",
+    "design_speed_min_kmph": "minimum design speed", "design_speed_max_kmph": "maximum design speed", "cum_diff": "cumulative MSA (construction years)",
     "growth_min_pct": "growth rate (too few years or vehicles)",
     ("pcu_years", "sum_diff"): "class PCUs to add up",
 }
@@ -206,6 +208,11 @@ def _threshold(rule, st, settings) -> Count:
     p = rule.params
     cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
     lb = p.get("limit_by")
+    lf = p.get("limit_from")
+    if lf and declared_value(st, lf) is None:
+        cnt.docs = [lf["doc"]] if lf.get("doc") else TABLE_DOCS["design_params"]
+        cnt.missing = f"the DPR states no {words(lf['param'])}" + (f" in the {label(lf['doc'])}" if lf.get("doc") else "")
+        return cnt
     res: dict[str, str | None] = {}
     for r in rows:
         why = None
