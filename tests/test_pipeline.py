@@ -43,12 +43,17 @@ def test_chunks_and_links_present(result):
     assert cov["unreadable_pages"]  # picture pages listed because OCR was skipped
 
 
-def test_rerun_uses_cache(sample, result):
-    import time
+def test_rerun_uses_cache(sample, result, monkeypatch):
+    """On a re-run with unchanged files no parser runs: every file's values come from the cache.
+    (A wall-clock limit was flaky: re-verifying ~12,500 values at their source still takes time, by design.)"""
+    import dpr_ingest.pipeline as P
     _, _, out = result
-    t = time.time()
-    run(sample, out / "nh2.db", out_dir=out, use_llm=False)
-    assert time.time() - t < 60
+    def boom(fi):
+        raise AssertionError(f"parser called for {fi.name} despite the cache")
+    monkeypatch.setattr(P, "PARSERS", {k: boom for k in P.PARSERS})
+    monkeypatch.setattr(P, "chunks", lambda fi, *a, **k: (_ for _ in ()).throw(AssertionError("chunks re-read")))
+    cov = run(sample, out / "nh2.db", out_dir=out, use_llm=False)
+    assert cov["rows_by_table"]["structures"] >= 3
 
 
 class BrokenLLM:
