@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · DPR Review</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">DPR Review<small>NHAI · machine-assisted appraisal</small></div>
+    {% if projects %}
+    <form class="project-pick" method="post" action="/project/switch">
+      <label class="muted" for="pp" style="font-size:12px;color:#AEB6BD">Project</label>
+      <select id="pp" name="project_id" onchange="this.form.submit()">
+        {% for p in projects %}<option value="{{ p.project_id }}" {% if project and p.project_id == project.project_id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </form>
+    {% endif %}
+    <nav class="nav" aria-label="Main">
+      <a href="/" {% if nav == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/findings" {% if nav == 'findings' %}aria-current="page"{% endif %}>Findings {% if open_critical %}<span class="count" title="Open critical findings">{{ open_critical }}</span>{% endif %}</a>
+      <a href="/rules" {% if nav == 'rules' %}aria-current="page"{% endif %}>Rules</a>
+      <a href="/data/" {% if nav == 'data' %}aria-current="page"{% endif %}>Documents &amp; data</a>
+      <a href="/data/search?q=130%2B250" {% if nav == 'search' %}aria-current="page"{% endif %}>Search</a>
+      <a href="/export" {% if nav == 'export' %}aria-current="page"{% endif %}>Export</a>
+      <a href="/project" {% if nav == 'project' %}aria-current="page"{% endif %}>Project</a>
+    </nav>
+    {% if officer %}<div class="who">Signed in as <b>{{ officer }}</b><br><a href="/officer" style="color:#AEB6BD">Change name</a></div>{% endif %}
+  </aside>
+  <main id="main">
+    {% if flash %}<div class="flash" role="status">{{ flash }}</div>{% endif %}
+    {% block main %}{% endblock %}
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

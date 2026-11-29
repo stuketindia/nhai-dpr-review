@@ -34,3 +34,16 @@ def app_with_project(package_db, tmp_path):
     app.seed_rules(load_catalogue())
     pid = app.add_project("NH-753B", package_db.parent, package_db)
     return app, pid
+
+
+@pytest.fixture
+def dash(app_with_project, tmp_path):
+    """Dashboard client on a seeded project with one rule run, officer cookie set."""
+    from fastapi.testclient import TestClient
+    from dpr_ingest.rules.engine import run_rules
+    from dpr_ingest.web.app import create_dashboard
+    app, pid = app_with_project
+    run_rules(app, pid, "test")
+    c = TestClient(create_dashboard(app.path, tmp_path / "out"))
+    c.cookies.set("officer", "S. Agrawal")
+    return c, app, pid

@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who is reviewing · DPR Review</title><link rel="stylesheet" href="/static/app.css"></head>
+<body>
+<form class="prompt" method="post" action="/officer">
+  <h1>Who is reviewing?</h1>
+  <p class="sub">Your name is recorded on every decision and rule change you make.</p>
+  <label for="officer">Name and designation</label>
+  <input type="text" id="officer" name="officer" required autofocus placeholder="e.g. R. Rao, DGM (Tech)">
+  <input type="hidden" name="next" value="{{ next }}">
+  <button class="btn primary" type="submit">Continue</button>
+</form>
+</body></html>

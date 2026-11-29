@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block main %}
+{% if not project %}
+  <h1>No project yet</h1>
+  <p class="sub">Upload a DPR package on the <a href="/project">Project</a> screen to start a review.</p>
+{% else %}
+<h1>{{ project.name }}</h1>
+<p class="sub">{{ road.title }}. Design chainage {{ road.from_label }} to {{ road.to_label }}.
+  Last checked {{ last_run_at or "never" }}{% if rule_changes %}; {{ rule_changes }} rule change{{ 's' if rule_changes != 1 }} since then{% endif %}.</p>
+
+<section class="road-wrap" aria-labelledby="road-h">
+  <div class="road-head">
+    <h2 id="road-h">Open findings along the road</h2>
+    <div class="legend">
+      {% for s in severities %}
+      <a href="/findings?severity={{ s }}&status=open" data-sev="{{ s }}"><i style="background:var(--{{ s|lower }})"></i><b>{{ open_counts[s] }}</b> {{ s }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <svg class="road" viewBox="0 0 {{ road.w }} {{ road.h }}" role="img" aria-label="Findings plotted by chainage along the project highway">
+    <text class="lane-label" x="0" y="14">Critical and major</text>
+    <text class="lane-label" x="0" y="{{ road.h - 4 }}">Minor and advisory</text>
+    <rect class="asphalt" x="{{ road.x0 }}" y="{{ road.ry }}" width="{{ road.x1 - road.x0 }}" height="{{ road.rh }}" rx="3"/>
+    <line class="edge" x1="{{ road.x0 }}" x2="{{ road.x1 }}" y1="{{ road.ry + 5 }}" y2="{{ road.ry + 5 }}"/>
+    <line class="edge" x1="{{ road.x0 }}" x2="{{ road.x1 }}" y1="{{ road.ry + road.rh - 5 }}" y2="{{ road.ry + road.rh - 5 }}"/>
+    <line class="centre" x1="{{ road.x0 }}" x2="{{ road.x1 }}" y1="{{ road.ry + road.rh/2 }}" y2="{{ road.ry + road.rh/2 }}"/>
+    {% for t in road.ticks %}<line class="km-tick" x1="{{ t }}" x2="{{ t }}" y1="{{ road.ry + 2 }}" y2="{{ road.ry + 9 }}"/>{% endfor %}
+    {% for s in road.stones %}
+    <g transform="translate({{ s.x }},{{ road.ry + road.rh + 6 }})">
+      <path class="stone-body" d="M-15,22 L-15,6 Q-15,0 0,0 Q15,0 15,6 L15,22 Z"/>
+      <path class="stone-cap" d="M-15,8 L-15,6 Q-15,0 0,0 Q15,0 15,6 L15,8 Z"/>
+      <text class="stone-text" y="19">{{ s.km }}</text>
+    </g>
+    {% endfor %}
+    {% for m in road.markers %}
+    <a href="/findings?id={{ m.id }}" aria-label="{{ m.label }}"><title>{{ m.label }}</title>
+      <circle class="mk" cx="{{ m.x }}" cy="{{ m.y }}" r="{{ m.r }}" fill="var(--{{ m.sev|lower }})"/></a>
+    {% endfor %}
+  </svg>
+  <p class="muted" style="margin:4px 0 6px;font-size:12px">Each mark is an open finding at its chainage; click to open it. Findings about the whole package (missing documents, spreadsheet errors) are listed in Findings.</p>
+</section>
+
+<div class="grid2">
+  <section class="panel">
+    <h2>What was found</h2>
+    <table class="t">
+      <tr><th>Category</th><th>Open</th><th>Reviewed</th><th style="width:40%">By severity</th></tr>
+      {% for c in categories %}
+      <tr><td><a href="/findings?category={{ c.name|urlencode }}">{{ c.name }}</a></td><td>{{ c.open }}</td><td>{{ c.reviewed }}</td>
+        <td><div class="bar" title="{{ c.title }}">{% for s in severities %}{% if c.by[s] %}<span style="width:{{ 100 * c.by[s] / c.total }}%;background:var(--{{ s|lower }})"></span>{% endif %}{% endfor %}</div></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No findings. Run the rules from the Rules screen.</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="panel">
+    <h2>What was read</h2>
+    <dl class="facts">
+      <dt>Documents</dt><dd>{{ pkg.docs_found }} of {{ pkg.docs_expected }} expected{% if pkg.missing %} (missing: {{ pkg.missing|join(", ") }}){% endif %}</dd>
+      <dt>Files</dt><dd>{{ pkg.files }} ({{ pkg.pages }} pages)</dd>
+      <dt>Values read</dt><dd>{{ "{:,}".format(pkg.facts) }}, each linked to its page or cell</dd>
+      <dt>Checked at source</dt><dd>{{ pkg.verified_pct }}% verified; {{ pkg.needs_check }} flagged for a person to read</dd>
+      <dt>Pages that are pictures</dt><dd>{{ pkg.picture_pages }}{% if pkg.picture_pages %} (read only when the AI model is connected){% endif %}</dd>
+      <dt>Rules</dt><dd>{{ rules_on }} active of {{ rules_total }} (<a href="/rules">edit</a>)</dd>
+      <dt>Review progress</dt><dd>{{ reviewed }} of {{ total }} findings decided</dd>
+    </dl>
+  </section>
+</div>
+{% endif %}
+{% endblock %}
