@@ -6,7 +6,10 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel, Field
+import re
+import string
+
+from pydantic import BaseModel, Field, field_validator
 
 from ..store import FLAT_TABLES
 
@@ -48,6 +51,31 @@ class Rule(BaseModel):
     clause_page: str = ""
     suggested_fix: str
     message_template: str
+
+    @field_validator("clause_source")
+    @classmethod
+    def _http_only(cls, v: str) -> str:
+        v = (v or "").strip()
+        if v and not re.match(r"^https?://", v, re.I):
+            raise ValueError("source link must start with http:// or https://")
+        return v
+
+    @field_validator("message_template")
+    @classmethod
+    def _safe_template(cls, v: str) -> str:
+        """Only plain {name} placeholders with a short format (e.g. {value:.1f}); no attribute/index access."""
+        try:
+            parts = list(string.Formatter().parse(v or ""))
+        except ValueError as exc:
+            raise ValueError(f"finding text: {exc}") from exc
+        for _, name, spec, conv in parts:
+            if name is None:
+                continue
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+                raise ValueError(f"finding text: placeholder {{{name}}} must be a plain field name")
+            if conv or (spec and not re.fullmatch(r"[<>^]?\d{0,2}(\.\d{1,2})?[fdge%]?", spec)):
+                raise ValueError(f"finding text: format '{spec}' for {{{name}}} is not allowed")
+        return v
 
     # ---------------- validation of params against the real tables ----------------
     def validate_params(self, cols: dict[str, list[str]]) -> list[str]:

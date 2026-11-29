@@ -31,7 +31,7 @@
   {% if more %}<p class="muted">{{ more }} more cited value{{ 's' if more != 1 }} not shown. Open the register export for the full list.</p>{% endif %}
 
   <dl class="facts">
-    <dt>Requirement</dt><dd>{{ f.clause }}{% if f.clause_source %} (<a href="{{ f.clause_source }}" target="_blank" rel="noopener">source{% if f.clause_page %}, p.{{ f.clause_page }}{% endif %}</a>){% endif %}</dd>
+    <dt>Requirement</dt><dd>{{ f.clause }}{% if f.clause_source and f.clause_source.startswith(('http://', 'https://')) %} (<a href="{{ f.clause_source }}" target="_blank" rel="noopener">source{% if f.clause_page %}, p.{{ f.clause_page }}{% endif %}</a>){% endif %}</dd>
     <dt>Suggested action</dt><dd>{{ f.suggested_fix }}</dd>
     <dt>Documents</dt><dd>{{ f.doc_types|join(", ") }}</dd>
   </dl>

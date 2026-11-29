@@ -91,7 +91,7 @@ def render_message(rule: Rule, hit: Hit) -> str:
     vals.update(limit=_fmt_val(hit.limit), chainage=fmt_ch(hit.chainage_km))
     try:
         return string.Formatter().vformat(rule.message_template, (), _Safe(vals))
-    except (ValueError, IndexError):
+    except Exception:  # noqa: BLE001 — a bad template or value must never stop a rule run
         return rule.message_template
 
 

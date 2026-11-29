@@ -41,3 +41,39 @@ def test_bad_limit_and_id():
              severity="Minor", clause="c", suggested_fix="f", message_template="m",
              params={"table": "h_curves", "field": "radius_m", "op": ">=", "limit": "abc"})
     assert any("limit" in e for e in r.validate_params(flat_columns()))
+
+
+def _mk(**kw):
+    base = dict(rule_id="T-Z", enabled=True, check_type="threshold", title="t", category="Geometry", severity="Minor",
+                clause="c", suggested_fix="f", message_template="value {value}",
+                params={"table": "h_curves", "field": "radius_m", "op": ">=", "limit": 1})
+    base.update(kw)
+    return Rule(**base)
+
+
+@pytest.mark.parametrize("url", ["javascript:alert(1)", "data:text/html,x", "  JavaScript:alert(1)", "ftp://x"])
+def test_clause_source_must_be_http(url):
+    with pytest.raises(ValueError):
+        _mk(clause_source=url)
+
+
+def test_clause_source_ok():
+    assert _mk(clause_source="https://law.resource.org/x.pdf").clause_source.startswith("https://")
+    assert _mk(clause_source="").clause_source == ""
+
+
+@pytest.mark.parametrize("tpl", ["{value.__class__}", "{value[0]}", "{value:>999999999}", "{0}", "{value!r:{x}}"])
+def test_message_template_restricted(tpl):
+    with pytest.raises(ValueError):
+        _mk(message_template=tpl)
+
+
+def test_message_template_ok():
+    assert _mk(message_template="Radius {value} m < {limit} m at {chainage}; {value:.1f}").message_template
+
+
+def test_render_message_never_raises():
+    from dpr_ingest.rules.checks import Hit
+    from dpr_ingest.rules.engine import render_message
+    r = _mk(message_template="{value:.1f} m")
+    assert render_message(r, Hit(record_keys=["k"], values={"value": "not a number"})) == "{value:.1f} m"
