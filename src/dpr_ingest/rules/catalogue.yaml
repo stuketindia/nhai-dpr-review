@@ -270,7 +270,7 @@
                         {field: type, op: "in", value: [VUP, LVUP, SVUP, PUP, MNB, MJB, CULVERT, BOX_CULVERT, PIPE_CULVERT]}]}
   clause: "Cross-document consistency (technical schedule vs drawings), tolerance ±50 m"
   suggested_fix: "Show the structure on the Plan & Profile, or correct its chainage/type in Schedule B."
-  message_template: "{type} at {chainage} in Schedule B has no matching structure on the Plan & Profile drawings within 50 m."
+  message_template: "{type} at {chainage} in Schedule B has no matching structure on the Plan & Profile drawings (drawing shows: {nearby})."
 
 - rule_id: XD-SPAN
   enabled: true
@@ -300,11 +300,11 @@
   title: TCS segment not covered by the cost estimate's TCS sheet
   category: Cross-document
   severity: Major
-  params: {table: tcs_segments, target_doc: cost_estimate, link_type: tcs_segment,
+  params: {table: tcs_segments, target_doc: cost_estimate, link_type: tcs_segment, group_all: true,
            conditions: [{field: doc_type, op: "=", value: tcs_schedule}]}
   clause: "Cross-document consistency (TCS schedule vs cost estimate)"
   suggested_fix: "Update the cost estimate's TCS sheet to the current TCS schedule."
-  message_template: "TCS segment {from_km}–{to_km} km ({tcs_code}) has no overlapping segment in the cost estimate's TCS sheet."
+  message_template: "{count} TCS schedule segments ({span}) have no overlapping segment in the cost estimate's TCS sheet."
 
 - rule_id: XD-TCS-CODE
   enabled: true
@@ -312,10 +312,10 @@
   title: TCS type differs between TCS schedule and cost estimate
   category: Cross-document
   severity: Major
-  params: {link_type: tcs_segment, doc_a: tcs_schedule, doc_b: cost_estimate, fields: [tcs_code]}
+  params: {link_type: tcs_segment, doc_a: tcs_schedule, doc_b: cost_estimate, fields: [tcs_code], group_all: true}
   clause: "Cross-document consistency (TCS schedule vs cost estimate)"
   suggested_fix: "Use the same TCS type in both documents."
-  message_template: "TCS type differs: schedule {a} vs cost estimate {b}."
+  message_template: "{count} TCS segments have a different TCS type in the cost estimate (e.g. schedule {a} vs cost estimate {b})."
 
 - rule_id: BOQ-ARITH
   enabled: true

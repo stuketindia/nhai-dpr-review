@@ -80,6 +80,10 @@ def _abstract(fi: FileInfo, ws) -> list[Fact]:
     seen: dict[str, int] = {}
     for r in rows[header_idx + 1:]:
         sr = r[0]
+        nums = [c.value for c in r if not c.empty]
+        ints = [int(float(v)) for v in nums] if nums and all(_is_int_like(v) for v in nums) else []
+        if len(ints) >= 4 and ints[0] == 1 and ints[-1] <= 20 and all(b > a for a, b in zip(ints, ints[1:])):
+            continue  # the column-number row under the header ('1 2 3 4 5 7 8'), not an item
         if not sr.empty and _is_int_like(sr.value):
             base = f"cost:{ws.title}#{int(float(sr.value))}"
             seen[base] = seen.get(base, 0) + 1

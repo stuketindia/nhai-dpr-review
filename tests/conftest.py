@@ -15,3 +15,22 @@ def find(sample: Path, pattern: str) -> Path:
     hits = sorted(sample.rglob(pattern))
     assert hits, f"no sample file matches {pattern}"
     return hits[0]
+
+
+@pytest.fixture(scope="session")
+def package_db(sample, tmp_path_factory) -> Path:
+    """A fresh part 1 package DB for the sample (parse cache in out/ is reused, so this is ~1 minute)."""
+    from dpr_ingest.pipeline import run
+    db = tmp_path_factory.mktemp("pkg") / "nh753b.db"
+    run(sample, db, out_dir=Path(__file__).resolve().parent.parent / "out", use_llm=False)
+    return db
+
+
+@pytest.fixture
+def app_with_project(package_db, tmp_path):
+    from dpr_ingest.rules.appdb import AppDB
+    from dpr_ingest.rules.model import load_catalogue
+    app = AppDB(tmp_path / "app.db")
+    app.seed_rules(load_catalogue())
+    pid = app.add_project("NH-753B", package_db.parent, package_db)
+    return app, pid

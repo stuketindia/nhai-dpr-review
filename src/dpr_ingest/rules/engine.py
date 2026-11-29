@@ -1,0 +1,187 @@
+"""Rule engine: run every enabled rule, merge hits about the same object, store findings.
+
+Merging: if one rule hits two mentions of the same thing (e.g. a curve in the curve report AND on the
+drawing, joined by a part 1 link), the officer sees ONE finding citing both sources."""
+from __future__ import annotations
+
+import hashlib
+import json
+import string
+from datetime import datetime, timezone
+
+from ..store import Store
+from .appdb import AppDB
+from .checks import CHECKS, Hit
+from .model import SEVERITY_RANK, Rule
+
+PREFIX = "Machine-generated finding — for officer review. "
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _sha(s: str) -> str:
+    return hashlib.sha1(s.encode()).hexdigest()[:16]
+
+
+def fmt_ch(km) -> str:
+    if not isinstance(km, (int, float)) or isinstance(km, bool):
+        return "—"
+    m = round(km * 1000)
+    return f"{m // 1000}+{m % 1000:03d}"
+
+
+def _fmt_val(v):
+    if isinstance(v, float):
+        return f"{v:,.3f}".rstrip("0").rstrip(".") if abs(v) < 1e6 else f"{v:,.2f}"
+    return v
+
+
+class _Safe(dict):
+    def __missing__(self, k):
+        return "{" + k + "}"
+
+
+def render_message(rule: Rule, hit: Hit) -> str:
+    vals = {k: _fmt_val(v) for k, v in hit.values.items()}
+    vals.update(limit=_fmt_val(hit.limit), chainage=fmt_ch(hit.chainage_km))
+    try:
+        return string.Formatter().vformat(rule.message_template, (), _Safe(vals))
+    except (ValueError, IndexError):
+        return rule.message_template
+
+
+# ---------------- merging ----------------
+def _groups(st: Store, hits: list[Hit]) -> list[list[Hit]]:
+    parent: dict[str, str] = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a, b):
+        parent[find(a)] = find(b)
+
+    keys = {k for h in hits for k in h.record_keys}
+    for h in hits:
+        for k in h.record_keys[1:]:
+            union(h.record_keys[0], k)
+    for r in st.query("SELECT key_a, key_b FROM links"):
+        if r["key_a"] in keys and r["key_b"] in keys:
+            union(r["key_a"], r["key_b"])
+    out: dict[str, list[Hit]] = {}
+    for h in hits:
+        out.setdefault(find(h.record_keys[0]), []).append(h)
+    return list(out.values())
+
+
+def _finding(rule: Rule, group: list[Hit]) -> dict:
+    keys = sorted({k for h in group for k in h.record_keys})
+    facts = sorted({i for h in group for i in h.fact_ids})
+    docs = sorted({d for h in group for d in h.doc_types})
+    if rule.params.get("group_all") and len(group) > 1:
+        chs = sorted(h.chainage_km for h in group if h.chainage_km is not None)
+        span = f"{fmt_ch(chs[0])} to {fmt_ch(chs[-1])}" if chs else "see list"
+        first = group[0].model_copy(update={"values": {**group[0].values, "count": len(group), "span": span}})
+        msgs = [render_message(rule, first)]
+    elif len({str(h.values.get("field")) for h in group}) <= 1:
+        msgs = [render_message(rule, group[0])]  # same item seen in several documents: say it once
+        merged_docs = sorted({d for h in group for d in h.doc_types[:1]})
+        if len(group) > 1 and len(merged_docs) > 1:  # really the same item, found in several documents
+            msgs.append(f"(Same item in: {', '.join(merged_docs)}.)")
+    else:
+        msgs = list(dict.fromkeys(render_message(rule, h) for h in group))
+    values = [{k: v for k, v in h.values.items() if not isinstance(v, (dict, list))} for h in group]
+    chs = [h.chainage_km for h in group if h.chainage_km is not None]
+    return {"rule_id": rule.rule_id, "rule_version": rule.version, "severity": rule.severity,
+            "category": rule.category, "title": rule.title, "message": PREFIX + " ".join(msgs),
+            "record_keys": keys, "fact_ids": facts, "values": values, "limit": group[0].limit,
+            "clause": rule.clause, "clause_source": rule.clause_source, "clause_page": rule.clause_page,
+            "suggested_fix": rule.suggested_fix, "chainage_km": min(chs) if chs else None, "doc_types": docs,
+            "fingerprint": _sha(rule.rule_id + "|" + ",".join(keys)),
+            "evidence_hash": _sha(json.dumps(values, sort_keys=True, default=str))}
+
+
+def evaluate(rule: Rule, st: Store, settings: dict) -> list[dict]:
+    hits = CHECKS[rule.check_type](rule, st, settings)
+    if rule.params.get("group_all"):
+        return [_finding(rule, hits)] if hits else []
+    return [_finding(rule, g) for g in _groups(st, hits)]
+
+
+# ---------------- runs ----------------
+def run_rules(app: AppDB, project_id: int, triggered_by: str) -> int:
+    with app.lock:
+        proj = app.project(project_id)
+        st = Store(proj["package_db"])
+        settings = app.get_settings(project_id)
+        rules = app.current_rules(enabled_only=True)
+        run_id = app.x("INSERT INTO runs(project_id, started_at, triggered_by, rules_snapshot_json) VALUES(?,?,?,?)",
+                       (project_id, _now(), triggered_by, json.dumps([[r.rule_id, r.version] for r in rules])))
+        counts: dict[str, int] = {}
+        for rule in rules:
+            for f in evaluate(rule, st, settings):
+                counts[f["severity"]] = counts.get(f["severity"], 0) + 1
+                app.db.execute(
+                    "INSERT INTO findings(run_id,project_id,rule_id,rule_version,severity,category,title,message,"
+                    "record_keys_json,fact_ids_json,values_json,limit_json,clause,clause_source,clause_page,"
+                    "suggested_fix,chainage_km,doc_types_json,fingerprint,evidence_hash,created_at)"
+                    " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (run_id, project_id, f["rule_id"], f["rule_version"], f["severity"], f["category"], f["title"],
+                     f["message"], json.dumps(f["record_keys"]), json.dumps(f["fact_ids"]),
+                     json.dumps(f["values"], default=str), json.dumps(f["limit"], default=str), f["clause"],
+                     f["clause_source"], f["clause_page"], f["suggested_fix"], f["chainage_km"],
+                     json.dumps(f["doc_types"]), f["fingerprint"], f["evidence_hash"], _now()))
+        app.db.execute("UPDATE runs SET finished_at=?, counts_json=? WHERE run_id=?",
+                       (_now(), json.dumps(counts), run_id))
+        try:
+            from .review import carry_over
+            carry_over(app, run_id)
+        except ImportError:
+            pass
+        return run_id
+
+
+def latest_run(app: AppDB, project_id: int) -> int | None:
+    r = app.q("SELECT MAX(run_id) r FROM runs WHERE project_id=? AND finished_at IS NOT NULL", (project_id,))
+    return r[0]["r"] if r else None
+
+
+def _row(f: dict) -> dict:
+    for k in ("record_keys", "fact_ids", "values", "limit", "doc_types"):
+        f[k] = json.loads(f.pop(f"{k}_json") or "null")
+    return f
+
+
+def findings(app: AppDB, run_id: int | None = None, project_id: int | None = None, **filters) -> list[dict]:
+    if run_id is None:
+        project_id = project_id or (app.current_project() or {}).get("project_id")
+        run_id = latest_run(app, project_id) if project_id else None
+        if run_id is None:
+            return []
+    where, params = ["f.run_id=?"], [run_id]
+    for k, v in filters.items():
+        if v not in (None, ""):
+            where.append(f"f.{k}=?" if k != "status" else "COALESCE(r.status,'open')=?")
+            params.append(v)
+    rows = app.q("SELECT f.*, COALESCE(r.status,'open') status, r.officer, r.note, r.edited_title, r.edited_message, "
+                 "r.edited_severity, r.decided_at FROM findings f LEFT JOIN reviews r ON r.fingerprint=f.fingerprint "
+                 "AND r.project_id=f.project_id WHERE " + " AND ".join(where), tuple(params))
+    out = [_row(r) for r in rows]
+    out.sort(key=lambda f: (SEVERITY_RANK.get(f.get("edited_severity") or f["severity"], 9),
+                            f["chainage_km"] if f["chainage_km"] is not None else 1e9, f["rule_id"]))
+    return out
+
+
+def preview_rule(app: AppDB, project_id: int, rule: Rule) -> dict:
+    st = Store(app.project(project_id)["package_db"])
+    new = {f["fingerprint"]: f for f in evaluate(rule, st, app.get_settings(project_id))}
+    old = {f["fingerprint"]: f for f in findings(app, project_id=project_id, rule_id=rule.rule_id)}
+    label = lambda f: f"{fmt_ch(f['chainage_km'])} · {f['message'][len(PREFIX):][:110]}"
+    return {"before": len(old), "after": len(new),
+            "added": [label(new[k]) for k in new if k not in old][:5],
+            "removed": [label(old[k]) for k in old if k not in new][:5],
+            "added_n": len(set(new) - set(old)), "removed_n": len(set(old) - set(new))}

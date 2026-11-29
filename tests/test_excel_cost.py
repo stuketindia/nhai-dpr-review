@@ -62,3 +62,11 @@ def test_all_cost_facts_verify(ce):
     res = Counter((v.verification.value, v.reason) for v in (verify(f, ctx) for f in facts))
     assert not [k for k in res if k[0] == "failed"], res
     assert len({f.record_key for f in facts if f.record_type == "boq_item"}) >= 100
+
+
+def test_column_number_row_is_not_an_item(ce):
+    # several abstract sheets have a row '1 2 3 4 5 6 7' under the header (column numbers)
+    for f in ce[1]:
+        if f.record_type == "boq_item" and f.record_key.endswith("#1") and f.field == "qty":
+            row = {g.field: g.value_norm for g in ce[1] if g.record_key == f.record_key}
+            assert not (row.get("qty") == 2 and row.get("rate") in (5, 6)), f.record_key

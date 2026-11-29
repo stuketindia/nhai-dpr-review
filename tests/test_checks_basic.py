@@ -72,3 +72,9 @@ def test_required_document_missing(tmp_path):
     st.add_file("f1", "x", "Schedule A.pdf", "schedule_a", "h", 1, 1)
     hits = run(rule(check_type="required_document", category="Completeness", doc_types=["schedule_a", "schedule_d"]), st)
     assert [h.values["doc_type"] for h in hits] == ["schedule_d"] and hits[0].fact_ids == []
+
+
+def test_threshold_float_noise_is_not_a_breach(tmp_path):
+    st = store(tmp_path)
+    add(st, "curve_report", "c:VC#20", "v_curve", grade_in=0.033, pvi_km=123.081)
+    assert run(rule(table="v_curves", field="grade_in", op="<=", limit=3.3, scale=100, abs=True), st) == []

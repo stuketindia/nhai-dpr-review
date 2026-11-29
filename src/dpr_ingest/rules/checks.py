@@ -102,7 +102,9 @@ def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
                 continue
         else:
             limit = p["limit"]
-        breach = {">=": v < limit - tol, ">": v <= limit - tol, "<=": v > limit + tol, "<": v >= limit + tol}[op]
+        eps = 1e-9 * max(1.0, abs(limit))  # 0.033*100 must not count as 'more than 3.3'
+        t = tol + eps
+        breach = {">=": v < limit - t, ">": v <= limit - t, "<=": v > limit + t, "<": v >= limit + t}[op]
         if breach:
             used = [field] + [c["field"] for c in p.get("conditions") or [] if not c["field"].startswith("setting.")]
             if lb:
@@ -200,15 +202,23 @@ def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             linked.add(a)
         if doc_of.get(a) == p["target_doc"]:
             linked.add(b)
+    targets = [r for r in _rows(st, LINK_TABLE[p["link_type"]]) if r["doc_type"] == p["target_doc"]]
+    near_km = float(p.get("nearby_km", 0.05))
+    id_fields = ["ch_km", "from_km", "to_km", "type", "tcs_code", "hip_km", "start_km", "total_span_m"]
     hits = []
     for row in _rows(st, p["table"]):
         if not _cond_ok(row, p.get("conditions"), settings) or row["record_key"] in linked:
             continue
-        hits.append(Hit(record_keys=[row["record_key"]],
-                        fact_ids=_field_fact_ids(st, row, ["ch_km", "from_km", "to_km", "type", "tcs_code",
-                                                           "hip_km", "start_km"]),
-                        values={**_clean(row), "target_doc": p["target_doc"]}, doc_types=[row["doc_type"]],
-                        chainage_km=_chainage(row)))
+        ch = _chainage(row)
+        near = sorted((r for r in targets if ch is not None and _num(_chainage(r))
+                       and abs(_chainage(r) - ch) <= near_km), key=lambda r: abs(_chainage(r) - ch))[:2]
+        nearby = "; ".join(f"{r.get('type') or r.get('tcs_code') or ''} at {_chainage(r):.3f} km".strip()
+                           for r in near) or "nothing within {:.0f} m".format(near_km * 1000)
+        hits.append(Hit(record_keys=[row["record_key"]] + [r["record_key"] for r in near],
+                        fact_ids=_field_fact_ids(st, row, id_fields)
+                        + [i for r in near for i in _field_fact_ids(st, r, id_fields)],
+                        values={**_clean(row), "target_doc": p["target_doc"], "nearby": nearby},
+                        doc_types=[row["doc_type"]] + [r["doc_type"] for r in near][:1], chainage_km=ch))
     return hits
 
 

@@ -70,3 +70,13 @@ def test_formula_row_product_and_group_sum(tmp_path):
                     total_key_suffix="#total_civil", tolerance=0.5), st)
     assert len(hits) == 1 and hits[0].values["expected"] == 7.0 and hits[0].values["total"] == 8.0
     assert len(hits[0].record_keys) == 3
+
+
+def test_presence_reports_what_is_nearby(tmp_path):
+    st = store(tmp_path)
+    add(st, "schedule_b", "b:CULVERT@119+192", "structure", structure_type="CULVERT", ch_km=119.192)
+    add(st, "plan_profile", "pp:MNB@119+192", "structure", structure_type="MNB", ch_km=119.192)
+    r = rule(check_type="presence", category="Cross-document", table="structures", target_doc="plan_profile",
+             link_type="structure", conditions=[{"field": "doc_type", "op": "=", "value": "schedule_b"}])
+    hits = run(r, st)
+    assert len(hits) == 1 and "MNB" in hits[0].values["nearby"] and "pp:MNB@119+192" in hits[0].record_keys
