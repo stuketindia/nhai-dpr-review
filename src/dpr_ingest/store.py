@@ -67,6 +67,9 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "sheet": "_sheet", "item_no": "_item_no", "item_ref": "item_ref", "morth_ref": "morth_ref",
         "description": "description", "unit": "unit", "qty": "qty", "rate": "rate", "amount": "amount"}),
     "cost_summary": ("cost_summary", {"label": "label", "amount_inr": "amount_inr"}),
+    "deviations": ("deviation", {"sr": "sr", "clause": "clause", "item": "item", "description": "description"}),
+    "table_totals": ("table_total", {"printed_total": "printed_total",
+                                     "computed_sum": "computed_sum", "diff": "diff"}),
     "qty_traces": ("qty_trace", {
         "qty": "qty", "qty_formula": "qty_formula", "typed_in": "typed_in", "ref_sheet": "ref_sheet",
         "ref_cell": "ref_cell", "ref_value": "ref_value", "item_header_row": "item_header_row",

@@ -42,6 +42,18 @@ def _raw(v) -> str:
     return str(v).strip() if v is not None else ""
 
 
+MAX_SUM_SPAN = 5000  # rows; workbooks are untrusted input
+
+
+def sum_lines(ws, col: str, a: int, b: int) -> float | None:
+    """Sum of the numeric cells col[a..b]; None when the range is implausible (never iterate a huge range)."""
+    if not (1 <= a <= b) or b - a > MAX_SUM_SPAN or b > (ws.max_row or 0) + 1:
+        return None
+    c = column_index_from_string(col)
+    vals = [row[0] for row in ws.iter_rows(min_row=a, max_row=b, min_col=c, max_col=c, values_only=True)]
+    return float(sum(v for v in vals if isinstance(v, (int, float))))
+
+
 def _header_row(fws, row: int, cols: dict) -> tuple[str, int] | None:
     """The measurement sheet + row the abstract's item number / description point at."""
     for c in (cols.get("sr", 1), cols.get("description")):
@@ -134,9 +146,9 @@ def parse_qty_traces(fi: FileInfo) -> list[Fact]:
             sm = SUM_RANGE.match(tf) if isinstance(tf, str) else None
             if sm and sm.group(1) == sm.group(3) and isinstance(rv, (int, float)):
                 col, a, b = sm.group(1), int(sm.group(2)), int(sm.group(4))
-                vals = [rws_v[f"{col}{x}"].value for x in range(a, b + 1)]
-                nums = [v for v in vals if isinstance(v, (int, float))]
-                total = sum(nums)
+                total = sum_lines(rws_v, col, a, b)
+                if total is None:
+                    continue
                 out.append(_fact(fi, key, "lines_sum", f"SUM({col}{a}:{col}{b})", round(total, 6), rsrc,
                                  method=Method.derived, inputs=[f"{key}|ref_value"]))
                 out.append(_fact(fi, key, "sum_diff", f"{_raw(total)} vs {_raw(rv)}", round(abs(total - rv), 6), rsrc,

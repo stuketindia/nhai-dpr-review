@@ -15,19 +15,20 @@ from .parsers.excel_measure import parse_qty_traces
 from .parsers.excel_curves import parse_curve_report
 from .parsers.other import kmz_points, pptx_chunks
 from .parsers.pdf_drawings import parse_plan_profile, parse_pp_structures
-from .parsers.pdf_tables import parse_range_tables, parse_schedule_structures, parse_tcs_schedule_pdf
+from .parsers.pdf_tables import (parse_deviation_list, parse_range_tables, parse_schedule_structures,
+                                 parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "8"  # bump whenever a parser changes its output
+CACHE_VERSION = "10"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: parse_curve_report,
     DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi),
-    DocType.tcs_schedule: parse_tcs_schedule_pdf,
-    DocType.schedule_a: parse_schedule_structures,
-    DocType.schedule_b: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi),
-    DocType.schedule_d: parse_range_tables,
+    DocType.tcs_schedule: lambda fi: parse_tcs_schedule_pdf(fi) + parse_table_totals(fi),
+    DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_table_totals(fi),
+    DocType.schedule_b: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
+    DocType.schedule_d: lambda fi: parse_range_tables(fi) + parse_deviation_list(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: parse_plan_profile(fi) + parse_pp_structures(fi),
 }
 

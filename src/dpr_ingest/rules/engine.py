@@ -151,7 +151,40 @@ def _finding(rule: Rule, group: list[Hit], st: Store | None = None) -> dict:
             "evidence_hash": _sha(json.dumps(values, sort_keys=True, default=str))}
 
 
+def declared_deviation(rule: Rule, st: Store) -> dict | None:
+    """A Schedule D deviation row whose item/description mentions one of the rule's keywords."""
+    kws = [k.lower() for k in rule.params.get("deviation_keywords") or []]
+    if not kws:
+        return None
+    try:
+        rows = st.query('SELECT * FROM "deviations"')
+    except Exception:  # noqa: BLE001 — package built before deviations were parsed
+        return None
+    for d in rows:
+        text = f"{d.get('item') or ''} {d.get('description') or ''}".lower()
+        if any(k in text for k in kws):
+            return d
+    return None
+
+
+def _apply_deviation(f: dict, dev: dict | None) -> dict:
+    if not dev:
+        return f
+    note = (f" Declared as a deviation in Schedule D (Sr {dev.get('sr')}, clause {dev.get('clause')}: "
+            f"{str(dev.get('item') or '').strip()}). Severity lowered from {f['severity']} to Advisory; the officer "
+            f"should confirm the deviation is justified.")
+    f = {**f, "severity": "Advisory", "message": f["message"] + note}
+    f["fact_ids"] = sorted(set(f["fact_ids"]) | set(json.loads(dev.get("fact_ids_json") or "[]")))
+    f["record_keys"] = sorted(set(f["record_keys"]) | {dev["record_key"]})
+    return f
+
+
 def evaluate(rule: Rule, st: Store, settings: dict) -> list[dict]:
+    dev = declared_deviation(rule, st)
+    return [_apply_deviation(f, dev) for f in _evaluate(rule, st, settings)]
+
+
+def _evaluate(rule: Rule, st: Store, settings: dict) -> list[dict]:
     hits = CHECKS[rule.check_type](rule, st, settings)
     if rule.params.get("group_all"):
         return [_finding(rule, hits, st)] if hits else []

@@ -369,3 +369,90 @@ def parse_range_tables(fi: FileInfo) -> list[Fact]:
                                                              text_snippet=f"classified as {kind}")],
                             method=Method.table_parse, extractor_ver=EXTRACTOR_VER))
     return out
+
+
+# ---------- Schedule D: the list of deviations from the Manual ----------
+def parse_deviation_list(fi: FileInfo) -> list[Fact]:
+    """Rows of tables headed 'Clause No. | Details of Item | Description of Deviation' -> `deviation` records."""
+    out: list[Fact] = []
+    for st, t in _tables(fi):
+        hdr = " ".join(h.text for h in t.header).lower()
+        if "clause" not in hdr or "deviation" not in hdr:
+            continue
+        for row in t.rows:
+            cells = sorted(row, key=lambda c: c.bbox[0])
+            if not cells or not _SR.match(cells[0].text):
+                continue
+            by: dict[str, list[TCell]] = {}
+            for c in cells[1:]:
+                lab = t.label_for(c).lower()
+                fld = "clause" if "clause" in lab else "item" if "item" in lab else "description" if "deviation" in lab \
+                    else None
+                if fld:
+                    by.setdefault(fld, []).append(c)
+            sr = cells[0].text.rstrip(".")
+            key = _unique(st, f"{fi.doc_type.value}:DEV#{sr}")
+            out.append(_fact(st, t, key, "deviation", "sr", cells[0].text, cells[0].bbox, int(sr)))
+            for fld, cs in by.items():
+                raw = " ".join(c.text for c in cs)
+                out.append(_fact(st, t, key, "deviation", fld, raw, _union([c.bbox for c in cs]), raw))
+    return out
+
+
+# ---------- printed totals in any table ----------
+def parse_table_totals(fi: FileInfo) -> list[Fact]:
+    """A row starting with 'Total' -> its printed numbers, the sum of the same column's numbers in that table
+    (including the table's continuation on earlier pages), and the difference. The computed sum cites every cell it
+    adds up (method 'joined'), so it is checked like any other value."""
+    out: list[Fact] = []
+    group: list[tuple[RawTable, list[TCell]]] = []  # rows of the current table, across continuation pages
+    prev: RawTable | None = None
+    for st, t in _tables(fi):
+        rows_sorted = [sorted(r, key=lambda c: c.bbox[0]) for r in t.rows]
+        first_sr = next((int(r[0].text.rstrip(".")) for r in rows_sorted if r and _SR.match(r[0].text)), None)
+        last_sr = next((int(r[0].text.rstrip(".")) for _, r in reversed(group) if r and _SR.match(r[0].text)), None)
+        ended = any(r and r[0].text.lower().startswith("total") for _, r in group[-1:])
+        same_header = prev is not None and t.header_key == prev.header_key
+        serial_goes_on = first_sr is not None and last_sr is not None and first_sr == last_sr + 1
+        continues = prev is not None and t.page in (prev.page, prev.page + 1) and not ended \
+            and (same_header or (serial_goes_on and t.page == prev.page + 1))
+        if not continues:
+            group = []
+        rows = [sorted(r, key=lambda c: c.bbox[0]) for r in t.rows]
+        group.extend((t, r) for r in rows)
+        prev = t
+        for row in rows:
+            if not row or not row[0].text.lower().startswith("total"):
+                continue
+            for c in row[1:]:
+                printed, _ = parse_quantity(c.text)
+                if printed is None:
+                    continue
+                label = t.label_for(c)
+                cx = (c.bbox[0] + c.bbox[2]) / 2
+                members = []
+                for gt, other in group:
+                    if not other or other[0].text.lower().startswith("total"):
+                        continue
+                    for oc in other:
+                        if gt.label_for(oc) == label and abs((oc.bbox[0] + oc.bbox[2]) / 2 - cx) < 25:
+                            v, _ = parse_quantity(oc.text)
+                            if v is not None:
+                                members.append((gt, oc, v))
+                if len(members) < 2:
+                    continue
+                key = _unique(st, f"{fi.doc_type.value}:TOTAL#{t.table_id}.{len(out)}")
+                total = round(sum(v for _, _, v in members), 6)
+                f_total = _fact(st, t, key, "table_total", "printed_total", c.text, c.bbox, printed)
+                f_total.sources[0].section = f"{t.section} | column: {label}".strip(" |")
+                out.append(f_total)
+                out.append(Fact(record_type="table_total", record_key=key, field="computed_sum",
+                                value_raw=" | ".join(oc.text for _, oc, _ in members), value_norm=total,
+                                sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type,
+                                                page=gt.page, bbox=tuple(round(x, 2) for x in oc.bbox),
+                                                section=gt.section, table_id=gt.table_id, text_snippet=oc.text)
+                                         for gt, oc, _ in members],
+                                method=Method.joined, extractor_ver=EXTRACTOR_VER))
+                out.append(_fact(st, t, key, "table_total", "diff", c.text, c.bbox, round(abs(printed - total), 6),
+                                 method=Method.derived, inputs=[f"{key}|printed_total", f"{key}|computed_sum"]))
+    return out

@@ -10,7 +10,7 @@
   title: Horizontal curve radius below absolute minimum
   category: Geometry
   severity: Critical
-  params: {table: h_curves, field: radius_m, op: ">=", limit: 250, unit: m,
+  params: {deviation_keywords: ["radius", "horizontal curve"], table: h_curves, field: radius_m, op: ">=", limit: 250, unit: m,
            conditions: [{field: setting.terrain, op: "=", value: plain_rolling}]}
   clause: "IRC:SP:84-2019 Table 2.6 (plain & rolling: desirable 400 m, absolute 250 m)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
@@ -24,7 +24,7 @@
   title: Radius below desirable minimum outside a listed section
   category: Geometry
   severity: Minor
-  params: {table: h_curves, chainage_fields: [hip_km, start_km, end_km],
+  params: {deviation_keywords: ["radius", "horizontal curve"], table: h_curves, chainage_fields: [hip_km, start_km, end_km],
            conditions: [{field: radius_m, op: "<", value: 400}],
            range_kinds: [speed_deviation, deficiency], range_docs: [schedule_d, schedule_b], tolerance_km: 0,
            confidence_cap: orange, confidence_note: "interpretation to confirm: which Schedule B/D lists count as the sections SP:84 allows"}
@@ -83,7 +83,7 @@
   title: Gradient steeper than limiting gradient
   category: Geometry
   severity: Major
-  params: {table: v_curves, field: grade_in, op: "<=", limit: 3.3, scale: 100, abs: true, unit: "%"}
+  params: {deviation_keywords: ["gradient", "grade"], table: v_curves, field: grade_in, op: "<=", limit: 3.3, scale: 100, abs: true, unit: "%"}
   clause: "IRC:SP:84-2019 Table 2.8 (plain & rolling: ruling 2.5 %, limiting 3.3 %)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -395,6 +395,17 @@
   clause: "BOQ arithmetic (recapitulation)"
   suggested_fix: "Correct the recapitulation total or the sub-estimate amounts."
   message_template: "Sub-estimates add up to {expected}, but Total Civil Cost is {total}."
+
+- rule_id: PDF-TOTAL
+  enabled: true
+  check_type: threshold
+  title: Printed total does not match the sum of its column
+  category: Cross-document
+  severity: Minor
+  params: {table: table_totals, field: diff, op: "<=", limit: 0.5}
+  clause: "Internal arithmetic of the DPR's own tables"
+  suggested_fix: "Correct the printed total or the rows it adds up."
+  message_template: "A table prints a total of {printed_total}, but its rows add up to {computed_sum} (difference {diff})."
 
 - rule_id: COMP-DOCS
   enabled: true

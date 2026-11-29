@@ -59,3 +59,17 @@ def test_real_counts_pinned(tr):
     typed = sorted(f.record_key for f in tr[1] if f.field == "typed_in" and f.value_norm == 1)
     assert len(typed) == 4 and all(k.startswith("cost:Abs-Toll#") for k in typed)
     assert not [f for f in tr[1] if f.field == "in_item_block" and f.value_norm == 0]
+
+
+def test_sum_range_is_capped():
+    import time
+    import openpyxl
+    from dpr_ingest.parsers.excel_measure import sum_lines
+    ws = openpyxl.Workbook().active
+    for r in range(10, 13):
+        ws[f"I{r}"] = 2.0
+    assert sum_lines(ws, "I", 10, 12) == 6.0
+    t = time.time()
+    assert sum_lines(ws, "I", 1, 1048576) is None  # absurd range from a hostile file: skipped, not iterated
+    assert sum_lines(ws, "I", 12, 10) is None
+    assert time.time() - t < 1
