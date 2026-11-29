@@ -1,0 +1,13 @@
+<div class="impact" id="impact" aria-live="polite">
+{% if errors %}
+  <div class="error">Fix these first: {{ errors|join("; ") }}</div>
+{% elif pv %}
+  {% set diff = pv.after - pv.before %}
+  <p style="margin:0 0 6px">Now <b>{{ pv.before }}</b> finding{{ 's' if pv.before != 1 }}. With this change: <b>{{ pv.after }}</b>
+  {% if diff < 0 %}({{ -diff }} fewer){% elif diff > 0 %}({{ diff }} more){% else %}(no change){% endif %}.</p>
+  {% if pv.removed %}<p class="muted" style="margin:4px 0">Would disappear:</p><ul>{% for x in pv.removed %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+  {% if pv.added %}<p class="muted" style="margin:4px 0">Would appear:</p><ul>{% for x in pv.added %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% else %}
+  <p class="muted" style="margin:0">Press "Preview impact" to see how many findings this change adds or removes before you save it.</p>
+{% endif %}
+</div>

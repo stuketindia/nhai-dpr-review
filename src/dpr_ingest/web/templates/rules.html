@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Rules</h1>
+<p class="sub">Every check the tool runs, with its limit and source. Change a limit, switch a rule off, or add a rule. Each change asks why, is kept in the rule's history, and the findings are re-checked straight away.</p>
+<div class="rules">
+  <section>
+    <form class="filters" method="get" action="/rules">
+      <select name="category" aria-label="Category" onchange="this.form.submit()"><option value="">All categories ({{ all_count }})</option>
+        {% for c in categories %}<option {% if cat == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      <a class="btn primary" href="/rules/new">Add a rule</a>
+      <a class="btn" href="/rules/export.yaml">Download as YAML</a>
+    </form>
+    <table class="t">
+      <tr><th>Rule</th><th>Limit</th><th>Severity</th><th>Source</th><th>On</th></tr>
+      {% for x in rules %}
+      <tr {% if sel and x.rule_id == sel.rule_id %}style="background:#EEF5F1"{% endif %}>
+        <td class="{{ '' if x.enabled else 'off' }}"><a href="/rules/{{ x.rule_id }}{% if cat %}?category={{ cat|urlencode }}{% endif %}">{{ x.title }}</a><br><span class="muted" style="font-size:12px">{{ x.rule_id }} v{{ x.version }}</span></td>
+        <td class="{{ '' if x.enabled else 'off' }}">{% if x.params.limit is defined %}{{ x.params.op }} {{ x.params.limit }} {{ x.params.unit or '' }}{% elif x.params.limit_by is defined %}by {{ x.params.limit_by.field }}{% elif x.params.tolerance is defined %}± {{ x.params.tolerance }}{% else %}—{% endif %}</td>
+        <td><span class="sev {{ x.severity }}">{{ x.severity }}</span></td>
+        <td class="muted" style="font-size:12px;max-width:220px">{{ x.clause[:70] }}{% if x.clause|length > 70 %}…{% endif %}</td>
+        <td>{{ 'Yes' if x.enabled else 'No' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <details style="margin-top:14px" class="panel"><summary>Load rules from a YAML file</summary>
+      <form method="post" action="/rules/import"><textarea name="yaml" rows="6" placeholder="Paste the rules YAML here" aria-label="Rules YAML"></textarea>
+        <input type="text" name="reason" placeholder="Why (required), e.g. NHAI circular 12/2026" aria-label="Reason" style="width:100%;margin:6px 0">
+        <button class="btn" type="submit">Load rules</button></form>
+    </details>
+  </section>
+
+  <section class="panel">
+    {% if not r and not is_new %}
+      <h2>Pick a rule to see or change it</h2>
+      <p class="muted">Or add a new one. The available kinds of check are:</p>
+      <ul>{% for ct in check_types %}<li><a href="/rules/new?type={{ ct }}">{{ check_help[ct] }}</a></li>{% endfor %}</ul>
+    {% else %}
+    {% if is_new %}
+      <h2>Add a rule</h2>
+      <form method="get" action="/rules/new" class="row" style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+        <label for="ct" class="muted">Kind of check</label>
+        <select id="ct" name="type" class="f" onchange="this.form.submit()">{% for ct in check_types %}<option value="{{ ct }}" {% if ct == check_type %}selected{% endif %}>{{ check_help[ct] }}</option>{% endfor %}</select>
+      </form>
+    {% else %}
+      <h2>{{ sel.title }}</h2>
+      <p class="muted" style="margin-top:-4px">{{ sel.rule_id }}, version {{ sel.version }}. {{ check_help[check_type] }}.</p>
+    {% endif %}
+    {% if errors %}<div class="error" role="alert">Not saved. {{ errors|join("; ") }}</div>{% endif %}
+
+    <form class="rule-form" method="post" action="{{ '/rules/new' if is_new else '/rules/' ~ sel.rule_id }}">
+      {% if is_new %}<input type="hidden" name="check_type" value="{{ check_type }}">
+        <label for="rid">Rule ID (capitals, digits, dashes)</label><input id="rid" type="text" name="rule_id" value="{{ r.rule_id if r else '' }}" required pattern="[A-Za-z][A-Za-z0-9-]+">{% endif %}
+      <label for="ttl">Title</label><input id="ttl" type="text" name="title" value="{{ r.title if r else '' }}" style="width:100%" required>
+
+      {% for key, val in params.items() %}
+        {% if key == 'conditions' %}
+          <label>Only check when</label>
+          {% set conds = val + [{'field': '', 'op': '=', 'value': ''}] %}
+          {% for c in conds %}
+          <div class="cond">
+            <input type="text" name="cond_field" value="{{ c.field }}" placeholder="field or setting.terrain" aria-label="Condition field" list="cols">
+            <select class="f" name="cond_op" aria-label="Condition operator">{% for o in ops %}<option {% if c.op == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+            <input type="text" name="cond_value" value="{{ c.value|join(', ') if c.value is iterable and c.value is not string else c.value }}" placeholder="value (comma separated for 'in')" aria-label="Condition value">
+          </div>
+          {% endfor %}
+        {% elif key == 'limit_by' %}
+          <label>Limit depends on</label>
+          <div class="row"><input type="text" name="p.limit_by.field" value="{{ val.field }}" list="cols" aria-label="Limit depends on field">
+            <input type="text" name="p.limit_by.map" value="{% for k, v in (val.map or {}).items() %}{{ k }}: {{ v }}{{ ', ' if not loop.last }}{% endfor %}" placeholder="100: 73.6, 80: 38.4" aria-label="Limit for each value" style="flex:1"></div>
+        {% elif key == 'match_field' %}
+          <label>Field that must also match</label>
+          <div class="row"><input type="text" name="p.match_field.row" value="{{ val.row }}" aria-label="Field on the item"> must equal
+            <input type="text" name="p.match_field.range" value="{{ val.range }}" aria-label="Field on the listed section"></div>
+        {% elif key in ['abs', 'include_unparseable', 'group_all'] %}
+          <label><input type="checkbox" name="p.{{ key }}" {% if val %}checked{% endif %}> {{ labels.get(key, key) }}</label>
+        {% elif key == 'table' %}
+          <label for="p-table">{{ labels.table }}</label>
+          <select class="f" id="p-table" name="p.table">{% for t in cols %}<option {% if t == val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+        {% elif key == 'op' %}
+          <label for="p-op">{{ labels.op }}</label>
+          <select class="f" id="p-op" name="p.op">{% for o in ['>=', '<=', '>', '<'] %}<option {% if o == val %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+        {% else %}
+          <label for="p-{{ key }}">{{ labels.get(key, key) }}</label>
+          <input type="text" id="p-{{ key }}" name="p.{{ key }}" value="{{ val|join(', ') if val is iterable and val is not string else val }}" {% if key in ['field', 'a', 'b', 'c'] %}list="cols"{% endif %}>
+        {% endif %}
+      {% endfor %}
+      <datalist id="cols">{% for t, cs in cols.items() %}{% for c in cs %}<option value="{{ c }}">{{ t }}</option>{% endfor %}{% endfor %}</datalist>
+
+      <div class="row" style="margin-top:10px">
+        <label style="margin:0">Severity <select class="f" name="severity">{% for s in severities %}<option {% if r and r.severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+        <label style="margin:0">Category <select class="f" name="category">{% for c in categories %}<option {% if r and r.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+        <label style="margin:0"><input type="checkbox" name="enabled" {% if not r or r.enabled %}checked{% endif %}> Rule is on</label>
+      </div>
+      <label for="cl">Requirement (clause)</label><input id="cl" type="text" name="clause" value="{{ r.clause if r else '' }}" style="width:100%">
+      <div class="row"><input type="text" name="clause_source" value="{{ r.clause_source if r else '' }}" placeholder="Link to the code text" aria-label="Clause source link" style="flex:1">
+        <input type="text" name="clause_page" value="{{ r.clause_page if r else '' }}" placeholder="Page" aria-label="Clause page" style="width:80px"></div>
+      <label for="fx">Suggested action</label><input id="fx" type="text" name="suggested_fix" value="{{ r.suggested_fix if r else '' }}" style="width:100%">
+      <label for="mt">Finding text (use {value}, {limit}, {chainage} and field names)</label><textarea id="mt" name="message_template">{{ r.message_template if r else '' }}</textarea>
+      <label for="why">Why are you making this change? (required, kept in history)</label>
+      <input id="why" type="text" name="reason" required placeholder="e.g. NHAI circular 12/2026 revised the limit" style="width:100%">
+      {% if not is_new %}
+      {% include "_impact.html" %}
+      <div class="row">
+        <button class="btn" type="submit" formaction="/rules/{{ sel.rule_id }}/preview" data-preview>Preview impact</button>
+        <button class="btn primary" type="submit">Save and re-check findings</button>
+      </div>
+      {% else %}
+      <div class="row" style="margin-top:12px"><button class="btn primary" type="submit">Add rule and run it</button></div>
+      {% endif %}
+    </form>
+
+    {% if sel %}
+    <form method="post" action="/rules/{{ sel.rule_id }}/toggle" class="row" style="display:flex;gap:8px;margin-top:14px">
+      <input type="text" name="reason" placeholder="Why switch {{ 'off' if sel.enabled else 'on' }}?" aria-label="Reason for switching" required style="flex:1">
+      <button class="btn {{ 'danger' if sel.enabled else '' }}" type="submit">Switch rule {{ 'off' if sel.enabled else 'on' }}</button>
+    </form>
+    <h3 style="margin:16px 0 6px;font-size:15px">History</h3>
+    <ul class="history">{% for h in history %}<li><b>v{{ h.version }}</b>, {{ h.created_at[:16].replace('T', ' ') }}, {{ h.author }}: {{ h.reason }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% endif %}
+  </section>
+</div>
+<script>
+// "Preview impact" posts the form to the preview URL and swaps only the impact box.
+document.querySelectorAll("[data-preview]").forEach(b => b.addEventListener("click", async e => {
+  e.preventDefault();
+  const f = b.form, body = new FormData(f);
+  const r = await fetch(b.getAttribute("formaction"), { method: "POST", body });
+  document.getElementById("impact").outerHTML = await r.text();
+}));
+</script>
+{% endblock %}
