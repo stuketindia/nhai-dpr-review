@@ -68,3 +68,15 @@ def test_all_curve_facts_verify(sample, facts):
     ctx = VerifyContext(paths={fi.file_id: fi.path})
     res = Counter((v.verification.value, v.reason) for v in (verify(f, ctx) for f in facts))
     assert not [k for k in res if k[0] == "failed"], res
+
+
+def test_widening_reference_table(sample):
+    from dpr_ingest.parsers.excel_curves import parse_widening_ref
+    facts = parse_widening_ref(inspect(find(sample, "Curve Reports*.xlsx")))
+    rows = {}
+    for f in facts:
+        rows.setdefault(f.record_key, {})[f.field] = f
+    band = {r["band"].value_norm: r for r in rows.values()}
+    assert band["101 ≤ R ≤ 300"]["adopted_m"].value_norm == 1.2
+    assert band["61 ≤ R ≤ 100"]["adopted_m"].value_norm == 1.8
+    assert band["101 ≤ R ≤ 300"]["adopted_m"].sources[0].cell == "B6"

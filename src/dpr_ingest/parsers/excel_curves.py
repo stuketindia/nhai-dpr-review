@@ -8,7 +8,7 @@ from __future__ import annotations
 from ..inventory import FileInfo
 from ..models import ChainageSystem, Fact
 from ..normalize import parse_chainage, parse_quantity
-from .excel_util import cell_fact, get_sheet, open_wb, rows
+from .excel_util import XCell, cell_fact, get_sheet, open_wb, rows
 
 DESIGN = ChainageSystem.design
 
@@ -74,3 +74,33 @@ def parse_curve_report(fi: FileInfo) -> list[Fact]:
     finally:
         wb.close()
     return facts
+
+
+def parse_widening_ref(fi: FileInfo) -> list[Fact]:
+    """The 'Widening' sheet's adopted extra width by radius band (columns A-B under 'Radius | Widening')."""
+    wb = open_wb(fi)
+    out: list[Fact] = []
+    try:
+        ws = get_sheet(wb, "Widening")
+    except KeyError:
+        wb.close()
+        return out
+    try:
+        for row in ws.iter_rows(min_row=2, max_row=40, max_col=2):
+            a, b = row[0], row[1]
+            if a.value in (None, ""):
+                continue
+            band = str(a.value).strip()
+            if "r" not in band.lower():
+                continue
+            key = f"curve_report:WIDEN#{band}"
+            ca, cb = XCell(a.value, a.row, a.column), XCell(b.value, b.row, b.column)
+            out.append(cell_fact(fi, ws, ca, record_type="widening_ref", record_key=key, field="band", value_norm=band,
+                                 header="Radius"))
+            num, _ = parse_quantity(b.value)
+            if num is not None:
+                out.append(cell_fact(fi, ws, cb, record_type="widening_ref", record_key=key, field="adopted_m",
+                                     value_norm=num, unit="m", header="Widening"))
+    finally:
+        wb.close()
+    return out

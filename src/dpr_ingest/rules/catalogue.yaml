@@ -50,6 +50,36 @@
   suggested_fix: "Add this stretch to Schedule D Annexure II (Deviation in Design Speed), or design it for 100 km/h."
   message_template: "Curve at {chainage} is designed for {design_speed_kmph} km/h but lies outside every 80 km/h section listed in Schedule D."
 
+- rule_id: GEO-WIDEN-TABLE
+  enabled: true
+  check_type: threshold
+  title: Adopted extra width on curves below the manual's requirement
+  category: Geometry
+  severity: Major
+  params: {table: widening_refs, field: adopted_m, op: ">=", unit: m,
+           limit_by: {field: band, map: {"61 ≤ R ≤ 100": 0.9, "101 ≤ R ≤ 300": 0.6}}}
+  clause: "IRC:SP:84-2019 Table 2.5 (extra width per carriageway: 75–100 m 0.9 m, 101–300 m 0.6 m)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "11"
+  suggested_fix: "Adopt at least the extra width of SP:84 Table 2.5."
+  message_template: "The curve report adopts {value} m extra width for {band}, below the required {limit} m."
+
+- rule_id: GEO-EXTRA-WIDTH
+  enabled: true
+  check_type: within_range
+  title: Extra width on sharp curves not shown anywhere
+  category: Geometry
+  severity: Advisory
+  params: {table: h_curves, chainage_fields: [start_km, end_km], group_all: true,
+           conditions: [{field: radius_m, op: "<=", value: 300}, {field: doc_type, op: "=", value: curve_report}],
+           range_kinds: [widening], range_docs: [], tolerance_km: 0,
+           confidence_cap: orange, confidence_note: "relies on absence: no curve-specific extra width was found in the TCS schedule, TCS drawings or curve report; it may be provided in a document the tool does not read yet"}
+  clause: "IRC:SP:84-2019 cl. 2.7.2 and Table 2.5 (radius up to 300 m: pavement and roadway widened)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "11"
+  suggested_fix: "Show the extra width (at least 0.6 m per carriageway; the DPR's own table adopts 1.2 m) on the TCS or plan drawings for these curves."
+  message_template: "{count} curves with radius 300 m or less ({span}) need extra width under SP:84 Table 2.5, but no curve-specific widening is shown in the TCS schedule, TCS drawings or curve report."
+
 - rule_id: GEO-E-MAX
   enabled: true
   check_type: threshold
