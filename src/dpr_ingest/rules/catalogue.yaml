@@ -56,7 +56,7 @@
   title: Adopted extra width on curves below the manual's requirement
   category: Geometry
   severity: Major
-  params: {table: widening_refs, field: adopted_m, op: ">=", unit: m,
+  params: {table: widening_refs, field: adopted_m, op: ">=", unit: m, missing_ok: true,
            limit_by: {field: band, map: {"61 ≤ R ≤ 100": 0.9, "101 ≤ R ≤ 300": 0.6}}}
   clause: "IRC:SP:84-2019 Table 2.5 (extra width per carriageway: 75–100 m 0.9 m, 101–300 m 0.6 m)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
@@ -72,7 +72,7 @@
   severity: Advisory
   params: {table: h_curves, chainage_fields: [start_km, end_km], group_all: true,
            conditions: [{field: radius_m, op: "<=", value: 300}, {field: doc_type, op: "=", value: curve_report}],
-           range_kinds: [widening], range_docs: [], tolerance_km: 0,
+           range_kinds: [widening], range_docs: [], tolerance_km: 0, flag_without_ranges: true,
            confidence_cap: orange, confidence_note: "relies on absence: no curve-specific extra width was found in the TCS schedule, TCS drawings or curve report; it may be provided in a document the tool does not read yet"}
   clause: "IRC:SP:84-2019 cl. 2.7.2 and Table 2.5 (radius up to 300 m: pavement and roadway widened)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
@@ -484,7 +484,7 @@
   title: Gap or overlap in Schedule A land-use stretches
   category: Cross-document
   severity: Minor
-  params: {table: listed_sections, field: gap_to_next_m, op: "<=", limit: 0, abs: true, unit: m,
+  params: {table: listed_sections, field: gap_to_next_m, op: "<=", limit: 0, abs: true, unit: m, missing_ok: true,
            conditions: [{field: kind, op: "=", value: land_use}]}
   clause: "Schedule A land-use stretches must cover the existing road end to end"
   suggested_fix: "Close the gap or remove the overlap between consecutive land-use stretches."
@@ -527,3 +527,249 @@
   clause: "Tool data-quality note (not a DPR finding)"
   suggested_fix: "Officer to read this value in the source and confirm."
   message_template: "{field} = '{value_raw}' in {where} could not be read as a number."
+
+# ---------------- not automated yet: listed so every check gets a result (red, officer checks by hand) ----
+- rule_id: FAC-TRUCK-LAYBY
+  enabled: true
+  check_type: within_range
+  title: "Truck lay-bye in Schedule C not shown on the drawings"
+  category: Facilities
+  severity: Major
+  params: {table: facilities, chainage_fields: [ch_km], conditions: [{field: kind, op: "=", value: truck_layby}],
+           range_kinds: [drawing_truck_layby], range_docs: [plan_profile], tolerance_km: 0.1,
+           confidence_cap: orange, confidence_note: "the drawing label's chainage is read from where it sits between two chainage marks, to about 100 m"}
+  clause: "Schedule C (truck lay-byes) against the Plan & Profile drawings"
+  suggested_fix: "Show the truck lay-bye on the Plan & Profile at the Schedule C chainage, or correct Schedule C."
+  message_template: "Schedule C lists a truck lay-bye at {chainage} ({side}), but no truck lay-bye label lies within 100 m of it on the Plan & Profile (nearest: {nearest_range})."
+
+- rule_id: FAC-BUS-BAY
+  enabled: true
+  check_type: manual
+  title: "Bus bays provided at built-up locations"
+  category: Facilities
+  severity: Major
+  params: {what: "bus bays and shelters listed in Schedule C serve the villages and built-up stretches listed in Schedule A, on both sides", docs: [schedule_c, schedule_a]}
+  clause: "IRC:SP:84-2019 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: FAC-TOLL
+  enabled: true
+  check_type: manual
+  title: "Toll plaza in Schedule C matches drawings and cost"
+  category: Facilities
+  severity: Major
+  params: {what: "toll plaza chainage and number of lanes in Schedule C match the toll plaza drawings and the cost estimate", docs: [schedule_c, plan_profile, cost_estimate]}
+  clause: "Schedule C (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: FAC-PLANTATION
+  enabled: true
+  check_type: threshold
+  title: "Plantation stretch length differs from its chainages"
+  category: Facilities
+  severity: Minor
+  params: {table: listed_sections, field: length_diff_m, op: "<=", limit: 1, abs: true, unit: m,
+           conditions: [{field: kind, op: "=", value: plantation}]}
+  clause: "Schedule C plantation table: length = To − From"
+  suggested_fix: "Correct the length or the chainages of the stretch."
+  message_template: "Plantation stretch at {chainage}: the printed length differs from To − From by {value} m."
+
+- rule_id: FAC-FURNITURE-QTY
+  enabled: true
+  check_type: manual
+  title: "Schedule C road furniture quantities match the BOQ"
+  category: Facilities
+  severity: Major
+  params: {what: "numbers of km stones, hectometre stones, signs and the lengths of markings in Schedule C match the road furniture items in the cost estimate", docs: [schedule_c, cost_estimate]}
+  clause: "cross-document"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: RF-SIGNS
+  enabled: true
+  check_type: manual
+  title: "Road signs as per IRC:67"
+  category: Road furniture
+  severity: Major
+  params: {what: "the type, size and placement of the road signs on the Road Furniture drawings suit the design speed", docs: [road_furniture]}
+  clause: "IRC:67 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: RF-MARKINGS
+  enabled: true
+  check_type: manual
+  title: "Road markings as per IRC:35"
+  category: Road furniture
+  severity: Major
+  params: {what: "the lane, edge and centre-line markings and the hatching at junctions on the Road Furniture drawings", docs: [road_furniture]}
+  clause: "IRC:35 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: RF-BARRIERS
+  enabled: true
+  check_type: manual
+  title: "Crash barriers where needed"
+  category: Road furniture
+  severity: Major
+  params: {what: "crash barriers are shown at high embankments, structure approaches and the median where required", docs: [road_furniture, tcs_drawing]}
+  clause: "IRC:SP:84-2019 and IRC:119 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: PAV-MSA
+  enabled: true
+  check_type: manual
+  title: "Design traffic (msa) correctly derived"
+  category: Pavement
+  severity: Critical
+  params: {what: "the design traffic in msa uses the commercial vehicle counts, growth rates, VDF and lane distribution factor from the traffic report, as IRC:37 sets out", docs: [pavement_report, traffic_report]}
+  clause: "IRC:37-2018 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: PAV-CBR
+  enabled: true
+  check_type: manual
+  title: "Subgrade CBR used matches the test results"
+  category: Pavement
+  severity: Critical
+  params: {what: "the design subgrade CBR is supported by the soil test results reported, and the effective CBR method is stated", docs: [pavement_report]}
+  clause: "IRC:37-2018 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: PAV-LAYERS
+  enabled: true
+  check_type: manual
+  title: "Pavement layers match the TCS drawings and the BOQ"
+  category: Pavement
+  severity: Major
+  params: {what: "the layer thicknesses from the pavement design are those shown on the TCS drawings and measured in the cost estimate", docs: [pavement_report, tcs_drawing, cost_estimate]}
+  clause: "cross-document"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: PAV-PERIOD
+  enabled: true
+  check_type: manual
+  title: "Design period stated and adequate"
+  category: Pavement
+  severity: Major
+  params: {what: "the design period used for new flexible pavement is stated and meets IRC:37", docs: [pavement_report]}
+  clause: "IRC:37-2018 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: TRF-SURVEY
+  enabled: true
+  check_type: manual
+  title: "Traffic surveys complete"
+  category: Traffic
+  severity: Major
+  params: {what: "classified volume counts (duration, locations), origin–destination and axle-load surveys are reported for every homogeneous section", docs: [traffic_report]}
+  clause: "IRC:SP:19 / IRC:108 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: TRF-GROWTH
+  enabled: true
+  check_type: manual
+  title: "Traffic growth rates justified"
+  category: Traffic
+  severity: Major
+  params: {what: "the growth rates used for traffic projection are derived and justified (elasticity or past trends)", docs: [traffic_report]}
+  clause: "IRC:108 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: TRF-CAPACITY
+  enabled: true
+  check_type: manual
+  title: "Number of lanes justified by capacity"
+  category: Traffic
+  severity: Major
+  params: {what: "the projected traffic over the design period justifies the number of lanes adopted against the design service volume", docs: [traffic_report, main_report]}
+  clause: "IRC:64 / IRC:SP:84-2019 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: DS-SPEED
+  enabled: true
+  check_type: manual
+  title: "Design speeds in the Main Report match SP:84 and the drawings"
+  category: Design standards
+  severity: Major
+  params: {what: "the design speeds stated in the Main Report match IRC:SP:84 for the terrain and the speeds used on the drawings and in the curve report", docs: [main_report, plan_profile, curve_report]}
+  clause: "IRC:SP:84-2019 cl. 2.2 (to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: DS-WIDTHS
+  enabled: true
+  check_type: manual
+  title: "Cross-section widths in the Main Report match the TCS"
+  category: Design standards
+  severity: Major
+  params: {what: "the carriageway, shoulder, median and ROW widths stated in the Main Report match the TCS drawings", docs: [main_report, tcs_drawing]}
+  clause: "cross-document"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: DS-CODES
+  enabled: true
+  check_type: manual
+  title: "Current editions of the codes used"
+  category: Design standards
+  severity: Advisory
+  params: {what: "the Main Report cites the current editions of the IRC codes and MoRTH specifications it relies on", docs: [main_report]}
+  clause: "NHAI circulars (to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: STR-HFL
+  enabled: true
+  check_type: manual
+  title: "Bridge clearance above HFL"
+  category: Structures
+  severity: Critical
+  params: {what: "the vertical clearance and freeboard above the HFL for each bridge are adequate", docs: [schedule_b, plan_profile]}
+  clause: "IRC:5 (clause to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: STR-JUNCTIONS
+  enabled: true
+  check_type: manual
+  title: "Junctions in Schedule B shown on the drawings"
+  category: Structures
+  severity: Major
+  params: {what: "each major and minor junction listed in Schedule B is shown on the Plan & Profile, with its type", docs: [schedule_b, plan_profile]}
+  clause: "cross-document"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: COST-RATES
+  enabled: true
+  check_type: manual
+  title: "Rates against the current schedule of rates"
+  category: BOQ
+  severity: Major
+  params: {what: "the unit rates in the cost estimate are taken from the current schedule of rates or are analysed", docs: [cost_estimate]}
+  clause: "MoRTH / state SOR (to be confirmed)"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."
+
+- rule_id: DOC-PICTURES
+  enabled: true
+  check_type: manual
+  title: "Picture-only pages read"
+  category: Data quality
+  severity: Advisory
+  params: {what: "the scanned or picture-only pages the tool could not read as text (listed on the Documents screen)", docs: [main_report, pavement_report, traffic_report]}
+  clause: "tool note"
+  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
+  message_template: "Not automated yet."

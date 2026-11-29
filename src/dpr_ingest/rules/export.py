@@ -11,7 +11,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from ..store import Store
 from .appdb import AppDB
-from .engine import PREFIX, findings, fmt_ch
+from .engine import PREFIX, findings, fmt_ch, outcomes
 from .model import SEVERITIES
 
 LETTER_STATUSES = ("accepted", "edited")
@@ -68,6 +68,19 @@ def letter_docx(app: AppDB, project_id: int, officer: str) -> bytes:
                 d.add_paragraph(f"Officer's note: {f['note']}")
     if n == 0:
         d.add_paragraph("No observations have been accepted yet.")
+    outs = outcomes(app, project_id=project_id)
+    if outs:
+        by = {c: [o for o in outs if o["confidence"] == c] for c in ("green", "orange", "red")}
+        d.add_heading("Scope of the checks", level=2)
+        d.add_paragraph(f"{len(outs)} checks were run: {len(by['green'])} checked fully, {len(by['orange'])} checked "
+                        f"partly and {len(by['red'])} could not be done by the tool. The full list with reasons is in "
+                        "the findings register (sheet 'Checks performed').")
+        if by["red"]:
+            d.add_paragraph("Not checked by the tool (to be checked by hand):")
+            rules = {r.rule_id: r for r in app.current_rules()}
+            for o in by["red"]:
+                t = rules[o["rule_id"]].title if o["rule_id"] in rules else o["rule_id"]
+                d.add_paragraph(f"{t} ({o['rule_id']}): {o['reason']}", style="List Bullet")
     buf = io.BytesIO()
     d.save(buf)
     return buf.getvalue()
@@ -105,6 +118,30 @@ def register_xlsx(app: AppDB, project_id: int) -> bytes:
     for row in ws.iter_rows(min_row=2):
         for c in row:
             c.alignment = Alignment(wrap_text=True, vertical="top")
+    _checks_sheet(app, wb, project_id)
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def _checks_sheet(app: AppDB, wb, project_id: int) -> None:
+    """What each rule checked: so the register says what was NOT checked as clearly as what was found."""
+    ws = wb.create_sheet("Checks performed")
+    ws.append(["Rule", "Title", "Category", "Confidence", "Result", "Checked", "Not checked", "Findings", "Reason",
+               "Rule version"])
+    for c in ws[1]:
+        c.font = Font(bold=True)
+        c.fill = PatternFill("solid", fgColor="DDE3EC")
+    rules = {r.rule_id: r for r in app.current_rules()}
+    fills = {"green": "D8EEDC", "orange": "FBE3C4", "red": "F6D0CC"}
+    for o in outcomes(app, project_id=project_id):
+        r = rules.get(o["rule_id"])
+        ws.append([safe_cell(v) for v in (
+            o["rule_id"], r.title if r else "", r.category if r else "", o["confidence"], o["status"].replace("_", " "),
+            o["checked"], o["skipped"], o["findings"], o["reason"], o["rule_version"])])
+        ws.cell(ws.max_row, 4).fill = PatternFill("solid", fgColor=fills.get(o["confidence"], "FFFFFF"))
+    for col, w in zip("ABCDEFGHIJ", (18, 40, 16, 11, 16, 9, 11, 9, 90, 8)):
+        ws.column_dimensions[col].width = w
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            c.alignment = Alignment(wrap_text=True, vertical="top")

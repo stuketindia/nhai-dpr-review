@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, run_id INTEGER, proj
   suggested_fix TEXT, chainage_km REAL, doc_types_json TEXT, fingerprint TEXT, evidence_hash TEXT, created_at TEXT,
   confidence TEXT, confidence_reason TEXT);
 CREATE INDEX IF NOT EXISTS findings_run ON findings(run_id);
+CREATE TABLE IF NOT EXISTS rule_outcomes(id INTEGER PRIMARY KEY, run_id INTEGER, project_id INTEGER, rule_id TEXT,
+  rule_version INTEGER, status TEXT, confidence TEXT, reason TEXT, checked INTEGER, skipped INTEGER,
+  findings INTEGER);
+CREATE INDEX IF NOT EXISTS outcomes_run ON rule_outcomes(run_id);
 CREATE INDEX IF NOT EXISTS findings_fp ON findings(fingerprint);
 CREATE TABLE IF NOT EXISTS reviews(fingerprint TEXT, project_id INTEGER, status TEXT, officer TEXT, note TEXT,
   edited_title TEXT, edited_message TEXT, edited_severity TEXT, evidence_hash TEXT, decided_at TEXT,
@@ -82,6 +86,30 @@ class AppDB:
                 return
             for r in rules:
                 self._insert_rule(r.model_copy(update={"version": 1}), author, "seeded from IRC catalogue")
+
+    def sync_catalogue(self, rules: list[Rule]) -> int:
+        """Bring an existing app DB up to the shipped catalogue: add rules it doesn't have, and update rules
+        whose current version is still the system's. A rule an officer has edited is never touched."""
+        n = 0
+        with self.lock:
+            for r in rules:
+                cur = self.q("SELECT version, author, body_json FROM rules WHERE rule_id=? AND is_current=1",
+                             (r.rule_id,))
+                if not cur:
+                    if self.q("SELECT 1 FROM rules WHERE rule_id=?", (r.rule_id,)):
+                        continue
+                    self._insert_rule(r.model_copy(update={"version": 1}), "system", "added in a catalogue update")
+                    n += 1
+                    continue
+                if cur[0]["author"] != "system":
+                    continue
+                old = Rule.model_validate_json(cur[0]["body_json"])
+                if old.model_dump(exclude={"version"}) == r.model_dump(exclude={"version"}):
+                    continue
+                self._insert_rule(r.model_copy(update={"version": cur[0]["version"] + 1}), "system",
+                                  "catalogue update")
+                n += 1
+        return n
 
     def _insert_rule(self, r: Rule, author: str, reason: str) -> int:
         self.db.execute("UPDATE rules SET is_current=0 WHERE rule_id=?", (r.rule_id,))

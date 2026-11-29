@@ -1,4 +1,4 @@
-"""The seven check types. Each reads a rule's params and the package's flat tables and returns hits.
+"""The eight check types. Each reads a rule's params and the package's flat tables and returns hits.
 
 A hit is raw evidence (record keys, fact ids, values). The engine turns hits into findings.
 Missing or unreadable values never produce a compliance hit: they are left to the data-quality rule."""
@@ -205,6 +205,8 @@ def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
         if doc_of.get(a) == p["target_doc"]:
             linked.add(b)
     targets = [r for r in _rows(st, LINK_TABLE[p["link_type"]]) if r["doc_type"] == p["target_doc"]]
+    if not targets:  # nothing read from the target document: we cannot say anything is missing from it
+        return []
     near_km = float(p.get("nearby_km", 0.05))
     id_fields = ["ch_km", "from_km", "to_km", "type", "tcs_code", "hip_km", "start_km", "total_span_m"]
     hits = []
@@ -234,6 +236,8 @@ def check_within_range(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     ranges = [r for r in _rows(st, "listed_sections")
               if r.get("kind") in p["range_kinds"] and (not p.get("range_docs") or r["doc_type"] in p["range_docs"])
               and _num(r.get("from_km")) and _num(r.get("to_km")) and _cond_ok(r, p.get("range_conditions"), settings)]
+    if not ranges and not p.get("flag_without_ranges"):
+        return []  # no listed sections read: "outside every section" would be true of everything
     mf = p.get("match_field") or {}
     hits = []
     for row in _rows(st, p["table"]):
@@ -290,6 +294,10 @@ def check_formula(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     return hits
 
 
+def check_manual(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    return []  # not automated: the rule's outcome tells the officer to check it by hand
+
+
 CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
     CheckType.match: check_match,
     CheckType.presence: check_presence,
@@ -298,4 +306,5 @@ CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
     CheckType.threshold: check_threshold,
     CheckType.invalid_value: check_invalid_value,
     CheckType.required_document: check_required_document,
+    CheckType.manual: check_manual,
 }

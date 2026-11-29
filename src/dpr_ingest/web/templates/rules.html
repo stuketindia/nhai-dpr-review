@@ -14,7 +14,7 @@
       <tr><th>Rule</th><th>Limit</th><th>Severity</th><th>Source</th><th>On</th></tr>
       {% for x in rules %}
       <tr {% if sel and x.rule_id == sel.rule_id %}style="background:#EEF5F1"{% endif %}>
-        <td class="{{ '' if x.enabled else 'off' }}"><a href="/rules/{{ x.rule_id }}{% if cat %}?category={{ cat|urlencode }}{% endif %}">{{ x.title }}</a><br><span class="muted" style="font-size:12px">{{ x.rule_id }} v{{ x.version }}</span></td>
+        <td class="{{ '' if x.enabled else 'off' }}">{% set o = outs.get(x.rule_id) %}{% if o %}<span class="cdot {{ o.confidence }}" title="Last run: {{ o.reason }}"></span>{% endif %}<a href="/rules/{{ x.rule_id }}{% if cat %}?category={{ cat|urlencode }}{% endif %}">{{ x.title }}</a><br><span class="muted" style="font-size:12px">{{ x.rule_id }} v{{ x.version }}</span></td>
         <td class="{{ '' if x.enabled else 'off' }}">{% if x.params.limit is defined %}{{ x.params.op }} {{ x.params.limit }} {{ x.params.unit or '' }}{% elif x.params.limit_by is defined %}by {{ x.params.limit_by.field }}{% elif x.params.tolerance is defined %}± {{ x.params.tolerance }}{% else %}—{% endif %}</td>
         <td><span class="sev {{ x.severity }}">{{ x.severity }}</span></td>
         <td class="muted" style="font-size:12px;max-width:220px">{{ x.clause[:70] }}{% if x.clause|length > 70 %}…{% endif %}</td>

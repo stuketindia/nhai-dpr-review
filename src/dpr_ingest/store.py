@@ -79,6 +79,7 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "qty": "qty", "qty_formula": "qty_formula", "typed_in": "typed_in", "ref_sheet": "ref_sheet",
         "ref_cell": "ref_cell", "ref_value": "ref_value", "item_header_row": "item_header_row",
         "in_item_block": "in_item_block", "qty_diff": "qty_diff", "lines_sum": "lines_sum", "sum_diff": "sum_diff"}),
+    "facilities": ("facility", {"kind": "kind", "ch_km": "ch_km", "side": "side", "nos": "nos"}),
     "design_params": ("design_param", {
         "param": "_field", "value": "_value", "unit": "_unit",
         "applies_from_km": "applies_from_km", "applies_to_km": "applies_to_km"}),

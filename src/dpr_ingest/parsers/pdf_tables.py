@@ -308,6 +308,8 @@ def _range_kind(page_text: str, section: str, description: str, header: str = ""
     h = header.lower()
     if "land use" in h:
         return "land_use"
+    if re.search(r"\btrees?\b|plantation", h):
+        return "plantation"
     if re.search(r"\bkv\b|crossing", h):
         return "utility"
     if "carriageway" in h and "existing" in h:
@@ -439,6 +441,88 @@ def parse_deviation_list(fi: FileInfo) -> list[Fact]:
 
 
 # ---------- printed totals in any table ----------
+# ---------------- located facilities (Schedule C: truck lay-byes, bus shelters, ...) ----------------
+# the kind comes from the heading just above the table; patterns are tried on that text, the latest match wins
+FACILITY_KINDS = [(r"truck\s*lay[\s-]*b(y|ye|yes)\b|truck\s*lay[\s-]*bys?", "truck_layby"),
+                  (r"bus\s*(bays?|shelters?|stops?)", "bus_shelter"),
+                  (r"rest\s*areas?|wayside\s*amenit", "rest_area")]
+
+
+def _facility_heading(st: _Doc, t: RawTable) -> tuple[str, str, tuple, int] | None:
+    """(kind, matched heading text, its bbox, its page) from the 160 pt of text just above the table."""
+    page = st.doc[t.page - 1]
+    clip = pymupdf.Rect(0, max(0, t.bbox[1] - 160), page.rect.width, t.bbox[1])
+    text = " ".join(page.get_text("text", clip=clip).split())
+    best = None
+    for pat, kind in FACILITY_KINDS:
+        for m in re.finditer(pat, text, re.I):
+            if best is None or m.start() > best[0]:
+                best = (m.start(), kind, m.group(0))
+    if not best:
+        return None
+    hits = page.search_for(best[2], clip=clip)
+    if not hits:
+        return None
+    r = hits[-1]
+    return best[1], best[2], (r.x0, r.y0, r.x1, r.y1), t.page
+
+
+def parse_facilities(fi: FileInfo) -> list[Fact]:
+    """Rows of a table that has a Side column and one chainage column, under a facility heading, become
+    `facility` records: kind, ch_km, side, nos. The chainage system is taken only from the column header."""
+    out: list[Fact] = []
+    last: tuple[str, int, tuple] | None = None  # (header_key, page, heading) of the previous facility table
+    for st, t in _tables(fi):
+        labels = [h.text.lower() for h in t.header]
+        if not any(re.fullmatch(r"side", x.strip()) for x in labels):
+            continue
+        if any(re.search(r"\bto\b", x) for x in labels):
+            continue  # a from-to table is a listed section, not a point facility
+        head = _facility_heading(st, t)
+        if not head and last and last[0] == t.header_key and t.page == last[1] + 1:
+            head = last[2]  # the same table continued on the next page under a repeated header
+        if not head:
+            continue
+        last = (t.header_key, t.page, head)
+        kind, head_text, head_bbox, head_page = head
+        for row in t.rows:
+            cells = {}
+            for c in row:
+                lab = t.label_for(c).lower()
+                if re.fullmatch(r"side", lab.strip()):
+                    cells["side"] = c
+                elif re.search(r"chainage|^from|location", lab) and parse_chainage(c.text) is not None:
+                    cells.setdefault("ch_km", (c, lab))
+                elif re.match(r"nos?\.?$|number", lab.strip()):
+                    cells["nos"] = c
+                elif _SR.match(c.text) and "sr" in lab.replace(" ", ""):
+                    cells["sr"] = c
+            if "ch_km" not in cells:
+                continue
+            c, lab = cells["ch_km"]
+            system = "design" if "design" in lab else "existing" if "existing" in lab else None
+            sr = cells["sr"].text.rstrip(".") if "sr" in cells else c.text
+            key = _unique(st, f"{fi.doc_type.value}:FAC#{kind}.{sr}")
+            out.append(_fact(st, t, key, "facility", "ch_km", c.text, c.bbox, parse_chainage(c.text), "km", system))
+            kf = _fact(st, t, key, "facility", "kind", head_text, head_bbox, kind, method=Method.regex)
+            kf.sources[0].text_snippet = head_text
+            kf.sources[0].page = head_page
+            out.append(kf)
+            if "side" in cells:
+                out.append(_fact(st, t, key, "facility", "side", cells["side"].text, cells["side"].bbox,
+                                 cells["side"].text.upper()))
+            if "nos" in cells:
+                n, _ = parse_quantity(cells["nos"].text)
+                if n is not None:
+                    out.append(_fact(st, t, key, "facility", "nos", cells["nos"].text, cells["nos"].bbox, n))
+    return out
+
+
+def _is_total_row(row: list[TCell]) -> bool:
+    """'Total', 'Total:', 'Sub-total', 'Grand Total' as the row's first text cell."""
+    return bool(row) and bool(re.match(r"^(sub[\s-]*|grand\s+)?total\b", row[0].text.strip().lower()))
+
+
 def parse_table_totals(fi: FileInfo) -> list[Fact]:
     """A row starting with 'Total' -> its printed numbers, the sum of the same column's numbers in that table
     (including the table's continuation on earlier pages), and the difference. The computed sum cites every cell it
@@ -458,11 +542,15 @@ def parse_table_totals(fi: FileInfo) -> list[Fact]:
         if not continues:
             group = []
         rows = [sorted(r, key=lambda c: c.bbox[0]) for r in t.rows]
+        start = len(group)
         group.extend((t, r) for r in rows)
         prev = t
-        for row in rows:
+        for ri, row in enumerate(rows):
             if not row or not row[0].text.lower().startswith("total"):
                 continue
+            # a Total adds up the rows since the previous total row of the same table (sub-totals per group)
+            here = start + ri
+            since = max((i for i in range(here) if group[i][1] and _is_total_row(group[i][1])), default=-1) + 1
             for c in row[1:]:
                 printed, _ = parse_quantity(c.text)
                 if printed is None:
@@ -470,8 +558,8 @@ def parse_table_totals(fi: FileInfo) -> list[Fact]:
                 label = t.label_for(c)
                 cx = (c.bbox[0] + c.bbox[2]) / 2
                 members = []
-                for gt, other in group:
-                    if not other or other[0].text.lower().startswith("total"):
+                for gt, other in group[since:here]:
+                    if not other or _is_total_row(other):
                         continue
                     for oc in other:
                         if gt.label_for(oc) == label and abs((oc.bbox[0] + oc.bbox[2]) / 2 - cx) < 25:

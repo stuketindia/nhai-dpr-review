@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Checks</h1>
+{% if not project %}
+  <p class="sub">Upload a DPR package on the <a href="/project">Project</a> screen first.</p>
+{% else %}
+<p class="sub">Every check the tool knows about, with what it could check on this package. Nothing is skipped silently:
+  a check the tool could not do is listed in red with the reason, for an officer to do by hand.</p>
+
+<section class="panel conf-panel" aria-labelledby="chk-h">
+  <h2 id="chk-h">{{ summary.total }} checks</h2>
+  <div class="conf-row">
+    <a class="conf green" data-conf="green" href="/checks?confidence=green"><b>{{ summary.green }}</b> checked fully
+      <span>Every item the check applies to was checked, or the check plainly does not apply to this project.</span></a>
+    <a class="conf orange" data-conf="orange" href="/checks?confidence=orange"><b>{{ summary.orange }}</b> checked partly
+      <span>Some items had no readable value, or no item matched and a person should confirm there are none.</span></a>
+    <a class="conf red" data-conf="red" href="/checks?confidence=red"><b>{{ summary.red }}</b> not checked by the tool
+      <span>The data was not found or the check is not automated yet ({{ summary.manual }}). An officer checks these by hand.</span></a>
+  </div>
+</section>
+
+<form class="filters" method="get" action="/checks" style="margin:14px 0 8px">
+  <label>Category <select name="category" onchange="this.form.submit()">
+    <option value="">All</option>
+    {% for c in cats %}<option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}
+  </select></label>
+  {% if confidence %}<input type="hidden" name="confidence" value="{{ confidence }}">
+  <a href="/checks{% if category %}?category={{ category|urlencode }}{% endif %}">Show all confidence levels</a>{% endif %}
+</form>
+
+<table class="t checks">
+  <tr><th style="width:26%">Check</th><th style="width:14%">Result</th><th>What was checked</th><th style="width:9%">Findings</th></tr>
+  {% for x in rows %}
+  <tr data-conf="{{ x.confidence }}">
+    <td><span class="cdot {{ x.confidence }}" title="{{ conf_text[x.confidence] }}"></span>
+      <a href="/rules/{{ x.rule_id }}">{{ x.title }}</a><br>
+      <span class="muted" style="font-size:12px">{{ x.rule_id }} · {{ x.category }} · {{ x.clause[:60] }}</span></td>
+    <td>{{ x.status_text }}<br><span class="muted" style="font-size:12px">{{ conf_text[x.confidence] }}</span></td>
+    <td style="font-size:13px">{{ x.reason }}</td>
+    <td>{% if x.findings %}<a href="/findings?rule_id={{ x.rule_id }}">{{ x.findings }}</a>{% else %}—{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="4" class="muted">No rule run yet. Run the rules from the Rules screen.</td></tr>{% endfor %}
+</table>
+{% endif %}
+{% endblock %}

@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from ..rules.appdb import AppDB
-from ..rules.engine import findings, fmt_ch, latest_run, run_rules
+from ..rules.engine import findings, fmt_ch, latest_run, outcomes, run_rules
 from ..rules.model import SEVERITIES, load_catalogue
 from ..store import Store
 from ..viewer.app import create_app as create_viewer
@@ -41,6 +41,7 @@ class Ctx:
         self.app = AppDB(app_db)
         self.out_dir = Path(out_dir)
         self.app.seed_rules(load_catalogue())
+        self.app.sync_catalogue(load_catalogue())
         self._viewers: dict[str, FastAPI] = {}
 
     def project(self) -> dict | None:
@@ -181,7 +182,9 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
                             (run.get("finished_at") or "",))[0]["n"] if run_id else 0
         st = Store(p["package_db"])
         rules = ctx.app.current_rules()
+        from .routes_checks import checks_summary
         return ctx.page(request, "overview.html", "overview", "Overview",
+                        checks=checks_summary(outcomes(ctx.app, project_id=pid)),
                         road=road_model(fs, settings["limits_km"], p["name"]), open_counts=open_counts,
                         conf_counts=conf_counts,
                         categories=sorted(cats.values(), key=lambda c: -c["total"]),
@@ -189,8 +192,8 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
                         rule_changes=changes, rules_on=sum(r.enabled for r in rules), rules_total=len(rules),
                         reviewed=sum(1 for f in fs if f["status"] != "open"), total=len(fs))
 
-    from . import routes_export, routes_findings, routes_project, routes_rules  # noqa: E402
-    for mod in (routes_findings, routes_rules, routes_project, routes_export):
+    from . import routes_checks, routes_export, routes_findings, routes_project, routes_rules  # noqa: E402
+    for mod in (routes_findings, routes_checks, routes_rules, routes_project, routes_export):
         mod.register(web, ctx)
     web.mount("/data", _ViewerProxy(ctx))
     return web
@@ -200,10 +203,18 @@ def bootstrap(app_db: Path, out_dir: Path) -> None:
     """First start: register the sample package (if built) as project NH-753B and run the rules."""
     app = AppDB(app_db)
     app.seed_rules(load_catalogue())
+    changed = app.sync_catalogue(load_catalogue())
     pkg = Path(out_dir) / "nh753b.db"
     if not app.projects() and pkg.exists():
         pid = app.add_project("NH-753B", Path(out_dir), pkg)
         run_rules(app, pid, "first start")
+        return
+    p = app.current_project()
+    if p:  # rules updated, or the last run is from before every check reported its outcome: re-run once
+        run_id = latest_run(app, p["project_id"])
+        stale = run_id is None or not app.q("SELECT 1 FROM rule_outcomes WHERE run_id=? LIMIT 1", (run_id,))
+        if changed or stale:
+            run_rules(app, p["project_id"], "catalogue updated" if changed else "first run with check outcomes")
 
 
 def qs(**kw) -> str:

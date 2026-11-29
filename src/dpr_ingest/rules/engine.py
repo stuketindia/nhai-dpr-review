@@ -13,6 +13,7 @@ from ..store import Store
 from .appdb import AppDB
 from .checks import CHECKS, Hit
 from .model import SEVERITY_RANK, Rule
+from .outcome import outcome as rule_outcome
 
 PREFIX = "Machine-generated finding — for officer review. "
 AI_METHODS = {"llm_claim", "llm_map", "llm_link", "vision", "ocr"}
@@ -201,12 +202,30 @@ def run_rules(app: AppDB, project_id: int, triggered_by: str) -> int:
         run_id = app.x("INSERT INTO runs(project_id, started_at, triggered_by, rules_snapshot_json) VALUES(?,?,?,?)",
                        (project_id, _now(), triggered_by, json.dumps([[r.rule_id, r.version] for r in rules])))
         counts: dict = {}
+        for off in (r for r in app.current_rules() if not r.enabled):  # listed, so a switched-off check is visible
+            _save_outcome(app, run_id, project_id, {
+                "rule_id": off.rule_id, "rule_version": off.version, "status": "not_checked", "confidence": "red",
+                "checked": 0, "skipped": 0, "findings": 0,
+                "reason": f"Switched off on the Rules screen, so not checked. {off.clause}. Officer to check by hand, "
+                          "or switch it on once its limits are confirmed."})
         for rule in rules:
             try:
                 produced = evaluate(rule, st, settings)
             except Exception as exc:  # noqa: BLE001 — one bad rule must not stop the others; it is reported
-                counts.setdefault("rule_errors", {})[rule.rule_id] = f"{type(exc).__name__}: {exc}"[:200]
+                err = f"{type(exc).__name__}: {exc}"[:200]
+                counts.setdefault("rule_errors", {})[rule.rule_id] = err
+                _save_outcome(app, run_id, project_id, {
+                    "rule_id": rule.rule_id, "rule_version": rule.version, "status": "not_checked",
+                    "confidence": "red", "checked": 0, "skipped": 0, "findings": 0,
+                    "reason": f"Could not check: the check stopped with an error ({err}). Officer to check by hand."})
                 continue
+            try:
+                out = rule_outcome(rule, st, settings, n_findings=len(produced))
+            except Exception as exc:  # noqa: BLE001 — never lose the findings because the summary failed
+                out = {"rule_id": rule.rule_id, "rule_version": rule.version, "status": "issues" if produced
+                       else "passed", "confidence": "orange", "checked": 0, "skipped": 0, "findings": len(produced),
+                       "reason": f"The check ran, but what it covered could not be counted ({type(exc).__name__})."}
+            _save_outcome(app, run_id, project_id, out)
             for f in produced:
                 counts[f["severity"]] = counts.get(f["severity"], 0) + 1
                 app.db.execute(
@@ -228,6 +247,23 @@ def run_rules(app: AppDB, project_id: int, triggered_by: str) -> int:
         except ImportError:
             pass
         return run_id
+
+
+def _save_outcome(app: AppDB, run_id: int, project_id: int, o: dict) -> None:
+    app.db.execute("INSERT INTO rule_outcomes(run_id,project_id,rule_id,rule_version,status,confidence,reason,checked,"
+                   "skipped,findings) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                   (run_id, project_id, o["rule_id"], o["rule_version"], o["status"], o["confidence"], o["reason"],
+                    o["checked"], o["skipped"], o["findings"]))
+
+
+def outcomes(app: AppDB, run_id: int | None = None, project_id: int | None = None) -> list[dict]:
+    """One row per rule for the run: what it checked, with green / orange / red and the reason."""
+    if run_id is None:
+        project_id = project_id or (app.current_project() or {}).get("project_id")
+        run_id = latest_run(app, project_id) if project_id else None
+        if run_id is None:
+            return []
+    return [dict(r) for r in app.q("SELECT * FROM rule_outcomes WHERE run_id=? ORDER BY rule_id", (run_id,))]
 
 
 def latest_run(app: AppDB, project_id: int) -> int | None:

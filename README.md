@@ -20,6 +20,7 @@ Without it, everything else still runs and the dashboard says which pages were n
 | Screen | What it is for |
 |---|---|
 | Overview | The road itself: open findings plotted by chainage, how sure the tool is (green / orange / red), what was found, and what was read. |
+| Checks | Every check, and what it could check on this package: green (checked fully), orange (checked partly, with counts) or red (not checked by the tool, and why: document missing, read but none of this kind, layout not recognised, switched off, or not automated yet). Nothing is skipped silently, on any DPR. |
 | Findings | The review inbox. Each finding shows the evidence side by side (the PDF page or Excel cell, highlighted), the clause, the suggested action, and Accept / Edit / Reject. |
 | Rules | Every check, its limit and its source clause. Change a limit, switch a rule off or add a rule without code. Each change asks why, is versioned, and can be previewed ("4 findings → 0") before saving. |
 | Documents & data | Every value read from the DPR, in tables; click any value to see it highlighted in its source. |
@@ -46,7 +47,9 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## Rules shipped (editable)
 
-29 starter rules from **IRC:SP:84-2019** (four-laning manual, official text) and **IRC:SP:23** (vertical curves):
+63 checks: 41 automated and 22 listed as **manual** (not automated yet: pavement, traffic, road furniture, Schedule C
+facilities, Main Report design standards). Manual checks always show red with what the officer has to check and in
+which file, so the list of checks is complete from day one. Automated rules come from **IRC:SP:84-2019** (four-laning manual, official text) and **IRC:SP:23** (vertical curves):
 curve radius (absolute 250 m / desirable 400 m), design-speed deviations listed in Schedule D, superelevation,
 gradients (2.5 % / 3.3 %), crest and sag K-values (from SSD), VUP/LVUP/SVUP clearances, pipe culvert diameters,
 plus cross-document checks (Schedule B vs drawings, drawings vs curve report, TCS schedule vs cost estimate),

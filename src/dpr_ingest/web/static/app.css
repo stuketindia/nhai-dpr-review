@@ -167,3 +167,8 @@ form.rule-form .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: cen
   .detail { position: static; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Checks screen: one dot per check, same three colours as findings */
+.cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.cdot.green { background: var(--c-green); } .cdot.orange { background: var(--c-orange); } .cdot.red { background: var(--c-red); }
+.t.checks td { vertical-align: top; }

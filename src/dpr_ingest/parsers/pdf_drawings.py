@@ -4,7 +4,9 @@ The labels are real (often rotated) text, so values are copied, not read from pi
 line becomes one fact whose source box is that line's box. Lines are grouped to a HIP by distance."""
 from __future__ import annotations
 
+import math
 import re
+from collections import Counter
 
 import pymupdf
 
@@ -236,3 +238,96 @@ def _tfact(fi, pno, key, fld, raw, rect, norm, unit=None) -> Fact:
                                 section="dimension paired with its label by position" if unit else "TCS title",
                                 text_snippet=raw)],
                 method=Method.regex, extractor_ver=EXTRACTOR_VER)
+
+
+# ---------- located features on plan sheets: "TRUCK LAY-BYE", "BUS BAY" ... ----------
+# A label carries no chainage of its own. We place it between the two nearest chainage marks along the alignment
+# (the plan view's 50/100 m marks, not the profile's straight grid band) and keep only labels that sit alongside
+# that stretch. The chainage is derived from the label and the two marks, which are all cited.
+FEATURES = [(re.compile(r"^TRUCK$", re.I), re.compile(r"^LAY", re.I), "drawing_truck_layby"),
+            (re.compile(r"^BUS$", re.I), re.compile(r"^(BAY|SHELTER|STOP)", re.I), "drawing_bus_shelter")]
+_MARK = re.compile(r"^\d{2,3}\+\d{3}$")
+GRID_MIN = 10          # this many marks on one straight line = the profile's chainage band, not the alignment
+ALONG = (-0.25, 1.25)  # the label must sit alongside the segment between the two marks
+MAX_OFF = 2.0          # ... and within 2 segment lengths of it
+
+
+def _mark_km(s: str) -> float:
+    a, b = s.split("+")
+    return int(a) + int(b) / 1000
+
+
+def _place(marks, p) -> tuple[float, tuple, tuple] | None:
+    near = sorted(marks, key=lambda m: math.dist(p, m[:2]))
+    if len(near) < 2:
+        return None
+    a = near[0]
+    b = next((m for m in near[1:] if abs(m[2] - a[2]) > 1e-6), None)
+    if b is None:
+        return None
+    (ax, ay), (bx, by) = a[:2], b[:2]
+    seg = math.dist(a[:2], b[:2])
+    if seg < 1:
+        return None
+    t = ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / seg ** 2
+    off = abs((bx - ax) * (ay - p[1]) - (ax - p[0]) * (by - ay)) / seg
+    if not (ALONG[0] <= t <= ALONG[1]) or off > MAX_OFF * seg:
+        return None
+    return a[2] + t * (b[2] - a[2]), a, b
+
+
+def parse_pp_features(fi: FileInfo) -> list[Fact]:
+    out: list[Fact] = []
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            words = page.get_text("words")
+            raw_marks = [((w[0] + w[2]) / 2, (w[1] + w[3]) / 2, _mark_km(w[4]), w) for w in words if _MARK.match(w[4])]
+            if not raw_marks:
+                continue
+            xs = Counter(round(m[0]) for m in raw_marks)
+            ys = Counter(round(m[1]) for m in raw_marks)
+            marks = [m for m in raw_marks if xs[round(m[0])] < GRID_MIN and ys[round(m[1])] < GRID_MIN
+                     and round(m[2] * 1000) % 50 == 0]
+            n = 0
+            for i, w in enumerate(words):
+                for first, second, kind in FEATURES:
+                    if not first.match(w[4]):
+                        continue
+                    nxt = next((v for v in words[i + 1:i + 4] if second.match(v[4])
+                                and abs(v[0] - w[0]) < 40 and 0 <= v[1] - w[1] < 40), None)
+                    if nxt is None:
+                        continue
+                    label = pymupdf.Rect(w[:4]) | pymupdf.Rect(nxt[:4])
+                    placed = _place(marks, ((label.x0 + label.x1) / 2, (label.y0 + label.y1) / 2))
+                    if placed is None:
+                        continue  # a legend entry or a label away from the alignment: no chainage claimed
+                    km, a, b = placed
+                    n += 1
+                    key = f"{fi.doc_type.value}:FEAT#p{pno}.{n}"
+                    text = f"{w[4]} {nxt[4]}"
+                    ma, mb = pymupdf.Rect(a[3][:4]), pymupdf.Rect(b[3][:4])
+                    out += [
+                        _ffact(fi, pno, key, "label", text, label, text),
+                        _ffact(fi, pno, key, "mark_a_km", a[3][4], ma, a[2], "km", design=True),
+                        _ffact(fi, pno, key, "mark_b_km", b[3][4], mb, b[2], "km", design=True),
+                    ]
+                    why = f"{km:.3f} (label placed between the marks {a[3][4]} and {b[3][4]})"
+                    refs = [f"{key}|label", f"{key}|mark_a_km", f"{key}|mark_b_km"]
+                    for fld in ("from_km", "to_km"):
+                        out.append(_ffact(fi, pno, key, fld, why, label, round(km, 3), "km", design=True,
+                                          method=Method.derived, inputs=refs))
+                    out.append(_ffact(fi, pno, key, "kind", text, label, kind, method=Method.derived,
+                                      inputs=[f"{key}|label"]))
+    finally:
+        doc.close()
+    return out
+
+
+def _ffact(fi, pno, key, fld, raw, rect, norm, unit=None, design=False, method=Method.regex, inputs=None) -> Fact:
+    return Fact(record_type="listed_section", record_key=key, field=fld, value_raw=str(raw), value_norm=norm,
+                unit=unit, sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                                           bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}",
+                                           text_snippet=str(raw)[:200])],
+                method=method, inputs=inputs or [], chainage_system=ChainageSystem.design if design else None,
+                extractor_ver=EXTRACTOR_VER)

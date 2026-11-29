@@ -1,0 +1,365 @@
+"""What did each rule actually check? Every enabled rule reports an outcome on every run, so nothing is silently
+skipped — on this DPR or any other.
+
+  status      passed | issues | nothing_to_check | not_checked
+  confidence  green  = every item the rule applies to was checked (or the rule plainly does not apply here)
+              orange = checked partly (some items unreadable / unclassifiable), or no item matched and a person
+                       should confirm there really are none
+              red    = could not check: the data was not found. The reason says whether the document is not in
+                       the package or is present but nothing usable was read from it (layout not recognised).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from ..store import Store
+from .checks import LINK_TABLE, _num, _rows
+from .model import CheckType, Condition, Rule
+
+DOC_LABEL = {
+    "schedule_a": "Schedule A", "schedule_b": "Schedule B", "schedule_c": "Schedule C", "schedule_d": "Schedule D",
+    "main_report": "Main Report", "pavement_report": "Pavement Design Report",
+    "traffic_report": "Traffic Survey Report", "tcs_drawing": "TCS drawings", "tcs_schedule": "TCS schedule",
+    "plan_profile": "Plan & Profile drawings", "road_furniture": "Road Furniture drawings",
+    "curve_report": "Curve report", "cost_estimate": "Cost estimate", "presentation": "Presentation",
+    "alignment": "Alignment (KMZ)", "unknown": "Unclassified files",
+}
+# which documents feed each flat table (what part 1 parses today)
+TABLE_DOCS = {
+    "structures": ["schedule_a", "schedule_b", "plan_profile"],
+    "tcs_segments": ["tcs_schedule", "cost_estimate"],
+    "h_curves": ["curve_report", "plan_profile"],
+    "v_curves": ["curve_report", "plan_profile"],
+    "listed_sections": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "plan_profile"],
+    "facilities": ["schedule_c"],
+    "boq_items": ["cost_estimate"], "cost_summary": ["cost_estimate"], "qty_traces": ["cost_estimate"],
+    "design_params": ["main_report"], "deviations": ["schedule_d"],
+    "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule"],
+    "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
+}
+NOUN = {
+    "structures": "structures", "tcs_segments": "TCS segments", "h_curves": "horizontal curves",
+    "v_curves": "vertical curves", "listed_sections": "listed sections", "boq_items": "BOQ lines",
+    "cost_summary": "cost summary lines", "qty_traces": "BOQ quantities", "design_params": "design parameters",
+    "deviations": "deviation rows", "table_totals": "printed totals", "widening_refs": "widening table rows",
+    "tcs_sections": "TCS drawings", "facilities": "facilities",
+}
+
+
+# plain words for fields, used when a value was not available ("had no <words>")
+FIELD_WORDS = {
+    "sum_diff": "SUM total to check (the measurement total is not a plain SUM of its lines)",
+    "lines_sum": "SUM total to check (the measurement total is not a plain SUM of its lines)",
+    "qty_diff": "measurement-sheet quantity to compare with (typed in, or the reference could not be followed)",
+    "in_item_block": "item header in the measurement sheet to compare with",
+    "e_pct": "superelevation", "clearance_m": "vertical clearance", "radius_m": "radius",
+    "gap_to_next_m": "following section to measure a gap to", "length_diff_m": "length to compare",
+    "total_span_m": "span", "k_value": "K value", "grade_in": "gradient", "grade_out": "gradient",
+    "design_speed_kmph": "design speed", "adopted_m": "adopted widening", "diff": "computed sum",
+    "paved_shoulder_mm": "paved shoulder width", "carriageway_mm": "carriageway width",
+}
+
+
+def words(f: str) -> str:
+    return FIELD_WORDS.get(f, f.replace("_", " "))
+
+
+@dataclass
+class Count:
+    docs: list[str]                 # where the data comes from
+    pool: int = 0                   # items read from those documents (before the rule's conditions)
+    applicable: int = 0             # items the rule applies to
+    checked: int = 0
+    skipped: int = 0
+    skip_notes: dict[str, int] = field(default_factory=dict)
+    missing: str = ""               # why nothing could be checked (overrides the generic wording)
+    not_applicable: str = ""        # project setting says the rule does not apply
+    conds: str = ""
+
+    def skip(self, why: str) -> None:
+        self.skipped += 1
+        self.skip_notes[why] = self.skip_notes.get(why, 0) + 1
+
+
+def label(doc: str) -> str:
+    return DOC_LABEL.get(doc, doc.replace("_", " "))
+
+
+def doc_status(st: Store, docs: list[str]) -> str:
+    """Per source document: not in the package / read, but none of this kind / present, but nothing read at all."""
+    parts = []
+    for d in dict.fromkeys(docs):
+        names = [r["name"] for r in st.query("SELECT name FROM files WHERE doc_type=? ORDER BY name", (d,))]
+        n = st.query("SELECT COUNT(*) n FROM facts WHERE doc_type=? AND superseded_by IS NULL", (d,))[0]["n"]
+        shown = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+        if not names and not n:
+            parts.append(f"{label(d)}: not in the package")
+        elif n:
+            parts.append(f"{label(d)}: read ({n} values{' from ' + shown if shown else ''}), but none of the kind "
+                         "this check needs were found in it")
+        else:
+            parts.append(f"{label(d)}: present ({shown}) but nothing was read from it (layout not recognised)")
+    return "; ".join(parts)
+
+
+def _tally(st: Store, cnt: Count, results: dict[str, str | None]) -> None:
+    """results: record_key -> None (checked) or why it was not. Copies of one object joined by a part 1 link
+    (the same curve in the curve report and on the drawing) count once: checked if any copy was checked."""
+    parent: dict[str, str] = {}
+
+    def find(x):
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for lk in st.query("SELECT key_a, key_b FROM links"):
+        if lk["key_a"] in results and lk["key_b"] in results:
+            parent[find(lk["key_a"])] = find(lk["key_b"])
+    groups: dict[str, list[str | None]] = {}
+    for k, why in results.items():
+        groups.setdefault(find(k), []).append(why)
+    for whys in groups.values():
+        if any(w is None for w in whys):
+            cnt.checked += 1
+        else:
+            cnt.skip(whys[0])
+
+
+def _conds_text(conds) -> str:
+    def v(x):
+        return ", ".join(map(str, x)) if isinstance(x, (list, tuple)) else str(x)
+    return "; ".join(f"{words(c['field']) if c['field'] != 'doc_type' else 'document'} {c['op']} {v(c['value'])}"
+                     for c in conds or [])
+
+
+def _classify(row: dict, conds, settings) -> str:
+    """'in' (rule applies), 'out' (a known value excludes it) or 'unknown' (a condition field is missing)."""
+    from .checks import _OPS
+    unknown = False
+    for c in conds or []:
+        c = Condition.model_validate(c)
+        left = settings.get(c.field[8:]) if c.field.startswith("setting.") else row.get(c.field)
+        if left is None:
+            unknown = True
+            continue
+        try:
+            if not _OPS[c.op](left, c.value):
+                return "out"
+        except TypeError:
+            unknown = True
+    return "unknown" if unknown else "in"
+
+
+def _setting_block(conds, settings) -> str:
+    """If a project-setting condition fails, the rule does not apply to this project at all."""
+    from .checks import _OPS
+    for c in conds or []:
+        c = Condition.model_validate(c)
+        if c.field.startswith("setting."):
+            v = settings.get(c.field[8:])
+            try:
+                ok = v is not None and _OPS[c.op](v, c.value)
+            except TypeError:
+                ok = False
+            if not ok:
+                return f"applies only when {c.field[8:]} {c.op} {c.value}; this project has {c.field[8:]} = {v}"
+    return ""
+
+
+def _source_docs(table: str, conds) -> list[str]:
+    for c in conds or []:
+        if c.get("field") == "doc_type" and c.get("op") in ("=", "in"):
+            v = c.get("value")
+            return list(v) if isinstance(v, list) else [v]
+    return TABLE_DOCS.get(table, [])
+
+
+def _table_pool(st, table, conds, settings) -> tuple[Count, list[dict]]:
+    docs = _source_docs(table, conds)
+    rows = [r for r in _rows(st, table) if not docs or r["doc_type"] in docs]
+    cnt = Count(docs=docs, pool=len(rows), conds=_conds_text([c for c in conds or []
+                                                              if not c["field"].startswith("setting.")]))
+    cnt.not_applicable = _setting_block(conds, settings)
+    applicable = []
+    for r in rows:
+        k = _classify(r, conds, settings)
+        if k == "in":
+            applicable.append(r)
+        elif k == "unknown" and not cnt.not_applicable:
+            missing = [words(c["field"]) for c in conds if not c["field"].startswith("setting.")
+                       and r.get(c["field"]) is None]
+            cnt.skip(f"could not be classified (no {', '.join(missing) or 'value'} read)")
+    cnt.applicable = len(applicable) + cnt.skipped
+    return cnt, applicable
+
+
+# ---------------- per check type ----------------
+def _threshold(rule, st, settings) -> Count:
+    p = rule.params
+    cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
+    lb = p.get("limit_by")
+    res: dict[str, str | None] = {}
+    for r in rows:
+        why = None
+        if not _num(r.get(p["field"])):
+            why = f"had no {words(p['field'])}"
+        elif lb:
+            key = r.get(lb["field"])
+            key = str(int(key)) if _num(key) and float(key).is_integer() else str(key)
+            if (lb.get("map") or {}).get(key) is None:
+                why = f"have a {words(lb['field'])} the rule gives no limit for"
+        if why and p.get("missing_ok"):
+            continue  # the rule says a missing value means "does not apply" (e.g. the last section has no next one)
+        res[r["record_key"]] = why
+    _tally(st, cnt, res)
+    return cnt
+
+
+def _presence(rule, st, settings) -> Count:
+    p = rule.params
+    cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
+    targets = [r for r in _rows(st, LINK_TABLE[p["link_type"]]) if r["doc_type"] == p["target_doc"]]
+    if not targets:
+        cnt.docs = list(dict.fromkeys(cnt.docs + [p["target_doc"]]))
+        cnt.missing = (f"nothing of this kind was read from the {label(p['target_doc'])}, so it cannot be said "
+                       "what is missing from it")
+        return cnt
+    cnt.checked = len(rows)
+    return cnt
+
+
+def _within_range(rule, st, settings) -> Count:
+    p = rule.params
+    cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
+    rdocs = p.get("range_docs") or TABLE_DOCS["listed_sections"]
+    ranges = [r for r in _rows(st, "listed_sections") if r.get("kind") in p["range_kinds"]
+              and r["doc_type"] in rdocs and _num(r.get("from_km")) and _num(r.get("to_km"))]
+    if not ranges and not p.get("flag_without_ranges"):
+        cnt.docs = rdocs
+        cnt.missing = (f"no listed sections of kind {', '.join(p['range_kinds'])} were read from "
+                       f"{', '.join(label(d) for d in rdocs)}")
+        return cnt
+    _tally(st, cnt, {r["record_key"]: None if any(_num(r.get(f)) for f in p["chainage_fields"])
+                     else "had no chainage" for r in rows})
+    return cnt
+
+
+def _match(rule, st, settings) -> Count:
+    p = rule.params
+    table = LINK_TABLE[p["link_type"]]
+    rows = {r["record_key"]: r for r in _rows(st, table)}
+    cnt = Count(docs=[p["doc_a"], p["doc_b"]], pool=sum(1 for r in rows.values() if r["doc_type"] == p["doc_a"]))
+    pairs = 0
+    for lk in st.query("SELECT key_a, key_b FROM links WHERE record_type=?", (p["link_type"],)):
+        ra, rb = rows.get(lk["key_a"]), rows.get(lk["key_b"])
+        if not ra or not rb:
+            continue
+        if {ra["doc_type"], rb["doc_type"]} != {p["doc_a"], p["doc_b"]}:
+            continue
+        pairs += 1
+        if any(ra.get(f) is not None and rb.get(f) is not None for f in p["fields"]):
+            cnt.checked += 1
+        else:
+            cnt.skip(f"matched pairs had no {', '.join(words(f) for f in p['fields'])} on one side")
+    cnt.applicable = pairs
+    if not pairs:
+        cnt.missing = f"no {label(p['doc_a'])} item could be matched to a {label(p['doc_b'])} item"
+    return cnt
+
+
+def _formula(rule, st, settings) -> Count:
+    p = rule.params
+    rows = _rows(st, p["table"])
+    cnt = Count(docs=TABLE_DOCS.get(p["table"], []), pool=len(rows))
+    if p["kind"] == "row_product":
+        abc = (p["a"], p["b"], p["c"])
+        for r in rows:
+            have = [k for k in abc if _num(r.get(k))]
+            if len(have) == 3:
+                cnt.checked += 1
+            elif have:  # a line with some of a, b, c: a real item we could not check
+                cnt.skip(f"lines had only {', '.join(words(h) for h in have)} filled in")
+    else:
+        suffix = p["total_key_suffix"]
+        for t in (r for r in rows if r["record_key"].endswith(suffix) and _num(r.get(p["c"]))):
+            prefix = t["record_key"][: -len(suffix)]
+            if any(r["record_key"].startswith(prefix + "#") and not r["record_key"].endswith(suffix)
+                   and _num(r.get(p["c"])) for r in rows):
+                cnt.checked += 1
+            else:
+                cnt.skip("totals had no parts to add up")
+        if not cnt.checked and not cnt.skipped:
+            cnt.missing = f"no total row (key ending {suffix}) was read"
+    cnt.applicable = cnt.checked + cnt.skipped
+    return cnt
+
+
+def _invalid(rule, st, settings) -> Count:
+    docs = rule.params.get("doc_types") or []
+    if docs:
+        q = ",".join("?" * len(docs))
+        n = st.query(f"SELECT COUNT(*) n FROM facts WHERE superseded_by IS NULL AND doc_type IN ({q})",
+                     tuple(docs))[0]["n"]
+    else:
+        n = st.query("SELECT COUNT(*) n FROM facts WHERE superseded_by IS NULL")[0]["n"]
+    return Count(docs=docs or ["unknown"], pool=n, applicable=n, checked=n)
+
+
+COUNTERS = {CheckType.threshold: _threshold, CheckType.presence: _presence, CheckType.within_range: _within_range,
+            CheckType.match: _match, CheckType.formula: _formula, CheckType.invalid_value: _invalid}
+
+
+def _skips(cnt: Count) -> str:
+    return "; ".join(f"{n} {why}" for why, n in cnt.skip_notes.items())
+
+
+def outcome(rule: Rule, st: Store, settings: dict, n_findings: int) -> dict:
+    ct = rule.check_type
+    base = {"rule_id": rule.rule_id, "rule_version": rule.version, "checked": 0, "skipped": 0, "findings": n_findings}
+    if ct == CheckType.manual:
+        docs = rule.params.get("docs") or []
+        return {**base, "status": "not_checked", "confidence": "red",
+                "reason": f"Not automated yet: officer to check {rule.params.get('what', '').strip()}. "
+                          f"Where: {doc_status_any(st, docs)}."}
+    if ct == CheckType.required_document:
+        n = len(rule.params.get("doc_types") or [])
+        return {**base, "checked": n, "status": "issues" if n_findings else "passed", "confidence": "green",
+                "reason": f"package inventory read; {n} required document type(s) looked for, "
+                          f"{n_findings} missing"}
+    cnt = COUNTERS[ct](rule, st, settings)
+    base.update(checked=cnt.checked, skipped=cnt.skipped)
+    noun = NOUN.get(rule.params.get("table") or LINK_TABLE.get(rule.params.get("link_type"), ""), "items")
+    if ct == CheckType.invalid_value:
+        noun = "values"
+    status = "issues" if n_findings else "passed"
+    if cnt.not_applicable:
+        return {**base, "status": "nothing_to_check", "confidence": "green",
+                "reason": f"Does not apply to this project: the rule {cnt.not_applicable}."}
+    if cnt.missing or cnt.pool == 0:
+        why = cnt.missing or f"no {noun} were read"
+        return {**base, "status": "not_checked", "confidence": "red",
+                "reason": f"Could not check: {why}. {doc_status(st, cnt.docs)}. Officer to check by hand."}
+    if cnt.applicable == 0:
+        return {**base, "status": "nothing_to_check", "confidence": "orange",
+                "reason": f"None of the {cnt.pool} {noun} read from "
+                          f"{', '.join(label(d) for d in cnt.docs) or 'the package'} match this rule "
+                          f"({cnt.conds}); confirm there really are none."}
+    if cnt.checked == 0:
+        return {**base, "status": "not_checked", "confidence": "red",
+                "reason": f"Could not check: {_skips(cnt)}. Officer to check by hand."}
+    if cnt.skipped:
+        total = cnt.checked + cnt.skipped
+        return {**base, "status": status, "confidence": "orange",
+                "reason": f"Checked {cnt.checked} of {total} {noun}; {_skips(cnt)}. Those were not checked."}
+    return {**base, "status": status, "confidence": "green",
+            "reason": f"Checked all {cnt.checked} {noun}" + (f" ({cnt.conds})" if cnt.conds else "") + "."}
+
+
+def doc_status_any(st: Store, docs: list[str]) -> str:
+    """For manual checks: name the files present, or say the document is not in the package."""
+    parts = []
+    for d in dict.fromkeys(docs):
+        names = [r["name"] for r in st.query("SELECT name FROM files WHERE doc_type=? ORDER BY name", (d,))]
+        parts.append(f"{label(d)} ({', '.join(names[:3])})" if names else f"{label(d)} — not in the package")
+    return "; ".join(parts) or "the package"

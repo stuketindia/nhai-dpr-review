@@ -40,8 +40,20 @@
   <p class="muted" style="margin:4px 0 6px;font-size:12px">Each mark is an open finding at its chainage; click to open it. Findings about the whole package (missing documents, spreadsheet errors) are listed in Findings.</p>
 </section>
 
+<section class="panel conf-panel" aria-labelledby="checks-h">
+  <h2 id="checks-h">{{ checks.total }} checks run on this package</h2>
+  <div class="conf-row">
+    <a class="conf green" href="/checks?confidence=green"><b>{{ checks.green }}</b> checked fully
+      <span>Every item the check applies to was checked. {{ checks.issues }} checks raised findings.</span></a>
+    <a class="conf orange" href="/checks?confidence=orange"><b>{{ checks.orange }}</b> checked partly
+      <span>Some items had no readable value; the reason lists how many.</span></a>
+    <a class="conf red" href="/checks?confidence=red"><b>{{ checks.red }}</b> not checked by the tool
+      <span>Data not found or not automated yet ({{ checks.manual }}): an officer checks these by hand.</span></a>
+  </div>
+</section>
+
 <section class="panel conf-panel" aria-labelledby="conf-h">
-  <h2 id="conf-h">How sure the tool is</h2>
+  <h2 id="conf-h">How sure the tool is about each finding</h2>
   <div class="conf-row">
     <a class="conf green" data-conf="green" href="/findings?confidence=green&status=open"><b>{{ conf_counts.green }}</b> confident
       <span>Every value it relies on was re-checked at its page or cell, read exactly, against a plain rule.</span></a>

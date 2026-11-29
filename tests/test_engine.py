@@ -126,3 +126,36 @@ def test_section_length_only_where_it_means_the_span(ran):
     app, _, run_id = ran
     assert of(app, run_id, "SEC-LENGTH") == []
     assert of(app, run_id, "LANDUSE-GAP") == [] and of(app, run_id, "BUILTUP-LISTED") == []
+
+
+def test_every_enabled_rule_has_an_outcome(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    outs = {o["rule_id"]: o for o in outcomes(app, run_id)}
+    assert set(outs) == {r.rule_id for r in app.current_rules()}  # switched-off rules are listed too
+    off = outs["GEO-VC-MINLEN"]
+    assert (off["status"], off["confidence"]) == ("not_checked", "red") and "Switched off" in off["reason"]
+    assert all(o["confidence"] in ("green", "orange", "red") and o["reason"] for o in outs.values())
+    assert outs["GEO-R-ABS"]["status"] == "issues" and outs["GEO-R-ABS"]["checked"] > 0
+    assert outs["COMP-DOCS"]["confidence"] == "green"
+
+
+def test_crashing_rule_gets_red_outcome(app_with_project, monkeypatch):
+    from dpr_ingest.rules import engine
+    app, pid = app_with_project
+    real = engine.evaluate
+    monkeypatch.setattr(engine, "evaluate", lambda r, st, s: (_ for _ in ()).throw(RuntimeError("boom"))
+                        if r.rule_id == "GEO-R-ABS" else real(r, st, s))
+    run_id = engine.run_rules(app, pid, "test")
+    o = {o["rule_id"]: o for o in engine.outcomes(app, run_id)}["GEO-R-ABS"]
+    assert (o["status"], o["confidence"]) == ("not_checked", "red") and "boom" in o["reason"]
+
+
+def test_schedule_c_checks_run(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    o = {x["rule_id"]: x for x in outcomes(app, run_id)}
+    assert o["FAC-TRUCK-LAYBY"]["checked"] == 2 and o["FAC-TRUCK-LAYBY"]["status"] == "passed"  # both on drawings
+    assert o["FAC-PLANTATION"]["checked"] == 69 and o["FAC-PLANTATION"]["status"] == "passed"
+    trees = [f for f in of(app, run_id, "PDF-TOTAL") if "schedule_c" in f["doc_types"]]
+    assert len(trees) == 1 and "4,051" in trees[0]["message"].replace("4051", "4,051")

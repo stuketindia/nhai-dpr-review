@@ -8,12 +8,13 @@ from fastapi import Form, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from pydantic import ValidationError
 
-from ..rules.engine import preview_rule, run_rules
+from ..rules.engine import outcomes, preview_rule, run_rules
 from ..rules.model import CATEGORIES, OPS, SEVERITIES, CheckType, Rule, flat_columns
 
 NUMBER_KEYS = {"limit", "tolerance", "scale", "tolerance_km", "nearby_km"}
-BOOL_KEYS = {"abs", "include_unparseable", "group_all"}
-LIST_KEYS = {"fields", "chainage_fields", "range_kinds", "range_docs", "doc_types", "patterns", "exclude_patterns"}
+BOOL_KEYS = {"abs", "include_unparseable", "group_all", "flag_without_ranges", "missing_ok"}
+LIST_KEYS = {"fields", "chainage_fields", "range_kinds", "range_docs", "doc_types", "patterns", "exclude_patterns",
+             "docs"}
 LABELS = {
     "table": "Applies to table", "field": "Field checked", "op": "Must be", "limit": "Limit", "tolerance": "Tolerance",
     "scale": "Multiply value by", "abs": "Use absolute value", "unit": "Unit shown", "link_type": "Linked items",
@@ -24,6 +25,9 @@ LABELS = {
     "doc_types": "Document types", "patterns": "Error values", "include_unparseable": "Include unreadable values",
     "exclude_patterns": "Except these values", "group_all": "Report as one finding", "confidence_cap": "Cap confidence at",
     "confidence_note": "Why confidence is capped", "nearby_km": "Look-around distance (km)",
+    "flag_without_ranges": "Flag items even when no such sections are listed (absence is the finding)",
+    "missing_ok": "A missing value means the rule does not apply (not counted as unchecked)",
+    "what": "What the officer has to check", "docs": "In which documents (comma separated)",
 }
 TEMPLATES = {
     "threshold": {"table": "h_curves", "field": "radius_m", "op": ">=", "limit": 0, "tolerance": 0, "unit": "",
@@ -36,6 +40,7 @@ TEMPLATES = {
                      "range_kinds": ["speed_deviation"], "range_docs": ["schedule_d"], "tolerance_km": 0},
     "invalid_value": {"doc_types": ["cost_estimate"], "patterns": ["#REF!"]},
     "required_document": {"doc_types": ["schedule_a"]},
+    "manual": {"what": "", "docs": ["main_report"]},
 }
 CHECK_HELP = {
     "threshold": "A value must be at least / at most a limit",
@@ -45,6 +50,7 @@ CHECK_HELP = {
     "within_range": "An item must lie inside a section listed in another document",
     "invalid_value": "Error values (like #REF!) must not appear",
     "required_document": "A document must be present in the package",
+    "manual": "Not automated yet: listed so the officer checks it by hand (always shown red)",
 }
 
 
@@ -134,7 +140,9 @@ def register(web, ctx) -> None:
         shown = [r for r in rules if not cat or r.category == cat]
         r = draft or sel
         ct = check_type or (r.check_type.value if r else "threshold")
-        return ctx.page(request, "rules.html", "rules", "Rules", rules=shown, all_count=len(rules), sel=sel, r=r,
+        p = ctx.project()
+        outs = {o["rule_id"]: o for o in outcomes(ctx.app, project_id=p["project_id"])} if p else {}
+        return ctx.page(request, "rules.html", "rules", "Rules", rules=shown, outs=outs, all_count=len(rules), sel=sel, r=r,
                         is_new=is_new, check_type=ct, params=(r.params if r else TEMPLATES[ct]), errors=errors or [],
                         preview=preview, history=ctx.app.rule_history(sel.rule_id) if sel else [],
                         cols=flat_columns(), labels=LABELS, categories=CATEGORIES, severities=SEVERITIES, ops=OPS,

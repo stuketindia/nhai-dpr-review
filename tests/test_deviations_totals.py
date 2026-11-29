@@ -79,3 +79,17 @@ def test_real_total_slips_pinned(sample):
             if r["diff"].value_norm > 0.5:
                 bad[r["printed_total"].value_norm] = r["computed_sum"].value_norm
     assert bad == {24760: 24756, 29160: 29163}
+
+
+def test_subtotals_sum_only_their_own_group(sample):
+    from pathlib import Path
+    from conftest import find
+    from dpr_ingest.inventory import inspect
+    from dpr_ingest.parsers.pdf_tables import parse_table_totals
+    recs = {}
+    for f in parse_table_totals(inspect(find(sample, "Schedule C*.pdf"))):
+        recs.setdefault(f.record_key, {})[f.field] = f
+    by_printed = {r["printed_total"].value_norm: r for r in recs.values()}
+    assert by_printed[529]["computed_sum"].value_norm == 529 and by_printed[529]["diff"].value_norm == 0
+    assert by_printed[550]["computed_sum"].value_norm == 550  # Chevron group: 400 + 150 only
+    assert all(r["diff"].value_norm == 0 for r in recs.values() if r["printed_total"].value_norm in (487, 454, 61))

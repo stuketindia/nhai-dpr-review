@@ -71,3 +71,20 @@ def test_unknown_table_refused_at_query(tmp_path):
     with pytest.raises(ValueError):
         _rows(st, 'h_curves" UNION SELECT * FROM facts --')
     assert _rows(st, "h_curves") == []
+
+
+def test_sync_catalogue_adds_new_and_keeps_officer_edits(tmp_path):
+    from dpr_ingest.rules.appdb import AppDB
+    from dpr_ingest.rules.model import load_catalogue
+    cat = load_catalogue()
+    app = AppDB(tmp_path / "a.db")
+    app.seed_rules(cat[:10])  # an older catalogue
+    edited = app.rule(cat[0].rule_id)
+    app.save_rule(edited.model_copy(update={"severity": "Minor"}), "R. Rao", "local practice")
+    changed = cat[1].model_copy(update={"suggested_fix": "updated text"})
+    added = app.sync_catalogue([cat[0], changed] + cat[2:])
+    ids = {r.rule_id for r in app.current_rules()}
+    assert ids == {r.rule_id for r in cat} and added >= len(cat) - 10
+    assert app.rule(cat[0].rule_id).severity == "Minor"            # officer's edit kept
+    assert app.rule(cat[1].rule_id).suggested_fix == "updated text"  # untouched system rule updated
+    assert app.sync_catalogue([cat[0], changed] + cat[2:]) == 0      # idempotent

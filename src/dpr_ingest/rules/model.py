@@ -1,4 +1,4 @@
-"""Rules are data. A rule = one of 7 check types + parameters an officer can edit."""
+"""Rules are data. A rule = one of 8 check types + parameters an officer can edit."""
 from __future__ import annotations
 
 from enum import Enum
@@ -17,7 +17,8 @@ from ..store import FLAT_TABLES
 CATALOGUE = Path(__file__).parent / "catalogue.yaml"
 SEVERITIES = ("Critical", "Major", "Minor", "Advisory")
 SEVERITY_RANK = {s: i for i, s in enumerate(SEVERITIES)}
-CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality")
+CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality", "Facilities",
+              "Pavement", "Traffic", "Road furniture", "Design standards")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve")
 
@@ -30,6 +31,7 @@ class CheckType(str, Enum):
     within_range = "within_range"
     invalid_value = "invalid_value"
     required_document = "required_document"
+    manual = "manual"  # not automated yet: always reported as "officer to check", never silently skipped
 
 
 class Condition(BaseModel):
@@ -44,7 +46,8 @@ class Rule(BaseModel):
     enabled: bool = True
     check_type: CheckType
     title: str
-    category: Literal["Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality"]
+    category: Literal["Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality", "Facilities",
+                      "Pavement", "Traffic", "Road furniture", "Design standards"]
     severity: Literal["Critical", "Major", "Minor", "Advisory"]
     params: dict = Field(default_factory=dict)
     clause: str
@@ -179,6 +182,16 @@ class Rule(BaseModel):
         elif ct == CheckType.required_document:
             if not p.get("doc_types"):
                 errs.append("doc_types: at least one")
+        elif ct == CheckType.manual:
+            if not str(p.get("what") or "").strip():
+                errs.append("what: say what the officer has to check")
+            from ..models import DocType
+            known = {d.value for d in DocType}
+            if not p.get("docs"):
+                errs.append("docs: at least one document type")
+            for d in p.get("docs") or []:
+                if d not in known:
+                    errs.append(f"docs: unknown document type {d!r}")
         return errs
 
 
