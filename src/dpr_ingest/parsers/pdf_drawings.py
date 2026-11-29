@@ -153,6 +153,7 @@ COMPONENTS = {  # label word that anchors the component -> field
     "earthen_shoulder_mm": re.compile(r"^EARTHEN$", re.I),
 }
 PAIR_MAX_PT = 60.0
+PLAUSIBLE_MM = {"carriageway_mm": (3000, 15000), "paved_shoulder_mm": (500, 3500), "earthen_shoulder_mm": (500, 3500)}
 
 
 def _dimension_chain(lines: list[tuple[str, pymupdf.Rect]]) -> tuple[list[tuple[str, pymupdf.Rect]], str] | None:
@@ -199,8 +200,9 @@ def parse_tcs_sections(fi: FileInfo) -> list[Fact]:
             key = f"tcs_drawing:{norm}@p{pno}"
             facts = [_tfact(fi, pno, key, "tcs_code", code[0], code[1], norm)]
             for field, rx in COMPONENTS.items():
-                best = None
+                per_side = []  # each label occurrence (left / right half of the section) gets its own number
                 for ar in (r for t, r in lines if rx.match(t)):
+                    best = None
                     for members, axis in chains:
                         along = (lambda r: (r.y0 + r.y1) / 2) if axis == "y" else (lambda r: (r.x0 + r.x1) / 2)
                         across = (lambda r: (r.x0 + r.x1) / 2) if axis == "y" else (lambda r: (r.y0 + r.y1) / 2)
@@ -208,10 +210,17 @@ def parse_tcs_sections(fi: FileInfo) -> list[Fact]:
                             d_along = abs(along(r) - along(ar))
                             if d_along > PAIR_MAX_PT:
                                 continue
-                            score = (abs(across(r) - across(ar)), d_along)  # nearest chain line first
+                            # nearest chain line first (in 5 pt bands, so a hair's difference can't win),
+                            # then the number centred on the label along that line
+                            score = (round(abs(across(r) - across(ar)) / 5), d_along)
                             if best is None or score < best[0]:
                                 best = (score, t, r)
-                if best:
+                    if best:
+                        per_side.append(best)
+                lo, hi = PLAUSIBLE_MM[field]
+                per_side = [b for b in per_side if lo <= int(b[1]) <= hi]  # outside: not reported, left for a person
+                if per_side:
+                    best = min(per_side, key=lambda b: b[0])  # the label sitting most squarely on its number
                     facts.append(_tfact(fi, pno, key, field, best[1], best[2], int(best[1]), unit="mm"))
             if len(facts) > 1:
                 out += facts

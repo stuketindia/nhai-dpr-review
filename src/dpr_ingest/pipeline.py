@@ -21,7 +21,7 @@ from .parsers.pdf_text import chunks
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "12"  # bump whenever a parser changes its output
+CACHE_VERSION = "13"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: parse_tcs_sections,
