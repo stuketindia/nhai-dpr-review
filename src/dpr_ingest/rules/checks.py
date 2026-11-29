@@ -10,7 +10,7 @@ from typing import Any, Callable
 
 from pydantic import BaseModel, Field
 
-from ..store import Store
+from ..store import FLAT_TABLES, Store
 from .model import CheckType, Condition, Rule
 
 CHAINAGE_COLS = ("ch_km", "hip_km", "pvi_km", "start_km", "from_km")
@@ -41,6 +41,8 @@ def _eq(a, b) -> bool:
 
 
 def _rows(st: Store, table: str) -> list[dict]:
+    if table not in FLAT_TABLES:  # table names come from editable rules: never put an unknown one into SQL
+        raise ValueError(f"unknown table {table!r}")
     return st.query(f'SELECT * FROM "{table}" ORDER BY doc_type, record_key')
 
 

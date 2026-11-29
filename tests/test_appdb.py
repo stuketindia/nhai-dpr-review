@@ -55,3 +55,19 @@ def test_projects_and_settings(app, tmp_path):
         app.save_setting(p1, "terrain", "mountainous", author="A", reason="")
     app.save_setting(p1, "terrain", "mountainous", author="A", reason="hill section")
     assert app.get_settings(p1)["terrain"] == "mountainous"
+
+
+def test_import_validates_params(app):
+    bad = app.export_yaml().replace("table: h_curves", 'table: h_curves" UNION SELECT * FROM rules --', 1)
+    with pytest.raises(ValueError):
+        app.import_yaml(bad, author="A", reason="x")
+    assert app.rule("GEO-R-ABS").version == 1
+
+
+def test_unknown_table_refused_at_query(tmp_path):
+    from dpr_ingest.rules.checks import _rows
+    from dpr_ingest.store import Store
+    st = Store(tmp_path / "p.db"); st.init_schema(); st.build_flat_tables()
+    with pytest.raises(ValueError):
+        _rows(st, 'h_curves" UNION SELECT * FROM facts --')
+    assert _rows(st, "h_curves") == []

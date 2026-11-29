@@ -12,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-from .model import Rule
+from .model import Rule, flat_columns
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects(project_id INTEGER PRIMARY KEY, name TEXT, folder TEXT, package_db TEXT,
@@ -124,8 +124,12 @@ class AppDB:
     def import_yaml(self, text: str, author: str, reason: str) -> list[str]:
         _require(author, reason)
         changed = []
-        for d in yaml.safe_load(text) or []:
-            new = Rule.model_validate({**d, "version": 1})
+        loaded = [Rule.model_validate({**d, "version": 1}) for d in (yaml.safe_load(text) or [])]
+        cols = flat_columns()
+        problems = [f"{r.rule_id}: {e}" for r in loaded for e in r.validate_params(cols)]
+        if problems:  # same checks as the Rules form; nothing is imported if any rule is invalid
+            raise ValueError("; ".join(problems[:5]))
+        for new in loaded:
             try:
                 cur = self.rule(new.rule_id)
                 same = cur.model_dump(exclude={"version"}) == new.model_dump(exclude={"version"})
