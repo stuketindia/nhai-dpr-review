@@ -10,7 +10,8 @@ import pymupdf
 
 from ..inventory import FileInfo
 from ..models import ChainageSystem, Fact, Method, Source
-from ..normalize import parse_chainage
+from ..normalize import map_structure_type, parse_chainage, parse_spans
+from ..models import StructureType
 
 EXTRACTOR_VER = "pdf-drawings-0.1"
 GROUP_RADIUS_PT = 60.0
@@ -86,3 +87,56 @@ def _fact(fi, pno, key, fld, raw, rect, norm, unit, design=False) -> Fact:
                                 bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}", text_snippet=raw)],
                 method=Method.regex, chainage_system=ChainageSystem.design if design else None,
                 extractor_ver=EXTRACTOR_VER)
+
+
+# ---------- structure labels: "TYPE: MNB" / "CHAINAGE: 117+585" / "SPAN: 4X8m" ----------
+_TYPE = re.compile(r"^TYPE\s*:\s*(.+)$", re.I)
+_CH = re.compile(r"^CHAINAGE\s*:\s*([\d]+\s*\+\s*[\d.]+)", re.I)
+_SPAN = re.compile(r"^SPAN\s*:\s*(.+)$", re.I)
+STRUCT_RADIUS_PT = 40.0
+
+
+def parse_pp_structures(fi: FileInfo) -> list[Fact]:
+    out: list[Fact] = []
+    seen: set[str] = set()
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno in range(1, len(doc) + 1):
+            lines = _lines(doc[pno - 1])
+            types = [(m, r, t) for t, r in lines if (m := _TYPE.match(t))]
+            chs = [(m, r, t) for t, r in lines if (m := _CH.match(t))]
+            spans = [(m, r, t) for t, r in lines if (m := _SPAN.match(t))]
+            for tm, tr, ttext in types:
+                near = lambda cands: min(((m, r, t) for m, r, t in cands if _dist(r, tr) <= STRUCT_RADIUS_PT),
+                                         key=lambda x: _dist(x[1], tr), default=None)
+                ch, sp = near(chs), near(spans)
+                stype = map_structure_type(tm.group(1))
+                if ch is None or stype == StructureType.OTHER:
+                    continue
+                raw_ch = re.sub(r"\s+", "", ch[0].group(1))
+                key = f"plan_profile:{stype.value}@{raw_ch}"
+                if key in seen:
+                    continue  # same structure repeated on an overlapping sheet: first mention kept
+                seen.add(key)
+                out.append(_sfact(fi, pno, key, "structure_type", ttext, tr, stype.value))
+                out.append(_sfact(fi, pno, key, "ch_km", ch[2], ch[1], parse_chainage(raw_ch), "km", design=True))
+                if sp:
+                    out.append(_sfact(fi, pno, key, "span_arrangement", sp[2], sp[1], sp[0].group(1).strip()))
+                    parsed = parse_spans(sp[0].group(1))
+                    if parsed:
+                        ref = [f"{key}|span_arrangement"]
+                        out.append(_sfact(fi, pno, key, "span_count", sp[2], sp[1], parsed["span_count"],
+                                          method=Method.derived, inputs=ref))
+                        out.append(_sfact(fi, pno, key, "total_span_m", sp[2], sp[1], parsed["total_span_m"], "m",
+                                          method=Method.derived, inputs=ref))
+    finally:
+        doc.close()
+    return out
+
+
+def _sfact(fi, pno, key, fld, raw, rect, norm, unit=None, design=False, method=Method.regex, inputs=None) -> Fact:
+    return Fact(record_type="structure", record_key=key, field=fld, value_raw=raw, value_norm=norm, unit=unit,
+                sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                                bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}", text_snippet=raw)],
+                method=method, chainage_system=ChainageSystem.design if design else None,
+                inputs=inputs or [], extractor_ver=EXTRACTOR_VER)

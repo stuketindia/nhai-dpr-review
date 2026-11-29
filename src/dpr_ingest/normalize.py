@@ -80,6 +80,7 @@ def parse_spans(raw: str) -> dict | None:
     if raw is None:
         return None
     s = str(raw).strip()
+    s = re.sub(r"(?<=\d)\s*(?:Ø|ø|dia\.?)?\s*m\b", "", s)  # '1X1.2Øm' / '4X8m': drop the diameter sign and unit
     terms = _SPAN_TERM.findall(s)
     if not terms:
         return None

@@ -76,3 +76,9 @@ def test_numeric_fields():
     from dpr_ingest.normalize import is_numeric_field
     assert is_numeric_field("ch_km") and is_numeric_field("clearance_m") and is_numeric_field("amount")
     assert not is_numeric_field("span_arrangement") and not is_numeric_field("unit")
+
+
+def test_spans_with_diameter_symbol():
+    assert parse_spans("1X1.2Øm")["total_span_m"] == 1.2
+    assert parse_spans("4X8m")["total_span_m"] == 32.0
+    assert map_structure_type("HPC") == S.PIPE_CULVERT and map_structure_type("FOB") == S.FOB

@@ -10,6 +10,12 @@ from itertools import combinations
 from .store import Store
 
 LINKABLE = ("design", "unknown", None)
+CULVERTS = {"CULVERT", "BOX_CULVERT", "PIPE_CULVERT", "SLAB_CULVERT"}
+
+
+def _same_kind(a: str, b: str) -> bool:
+    """Same structure type; a culvert of unstated type ('CULVERT') may match any specific culvert type."""
+    return a == b or ({a, b} <= CULVERTS and "CULVERT" in (a, b))
 
 
 def _by_doc(rows: list[dict]) -> dict[str, list[dict]]:
@@ -40,10 +46,11 @@ def _structures(st: Store, tol: float) -> int:
     for da, db in combinations(sorted(docs), 2):
         for a in docs[da]:
             cands = [(abs(a["ch_km"] - b["ch_km"]), b) for b in docs[db]
-                     if b["type"] == a["type"] and abs(a["ch_km"] - b["ch_km"]) <= tol + 1e-9]
+                     if _same_kind(a["type"], b["type"]) and abs(a["ch_km"] - b["ch_km"]) <= tol + 1e-9]
             for d, b, why in _best(a, cands):
+                how = "type+chainage" if a["type"] == b["type"] else "generic culvert type+chainage"
                 st.add_link("structure", a["record_key"], b["record_key"], round(1 - d / tol, 4), round(d, 4),
-                            "type+chainage", why or "type+chainage")
+                            how, why or how)
                 n += 1
     return n
 

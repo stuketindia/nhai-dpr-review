@@ -68,3 +68,14 @@ def test_unparseable_chainage_does_not_crash_linking(tmp_path):
     st.build_flat_tables()
     assert st.query("SELECT ch_km FROM structures WHERE record_key='schedule_a:VUP@12,450'")[0]["ch_km"] is None
     link_all(st)
+
+
+def test_generic_culvert_links_to_specific_culvert_types(tmp_path):
+    st = make(tmp_path)
+    add(st, "schedule_b", "schedule_b:CULVERT@117+960", "structure", structure_type="CULVERT", ch_km=117.96)
+    add(st, "plan_profile", "plan_profile:BOX_CULVERT@117+960", "structure", structure_type="BOX_CULVERT", ch_km=117.96)
+    add(st, "plan_profile", "plan_profile:MNB@117+960", "structure", structure_type="MNB", ch_km=117.96)
+    st.build_flat_tables()
+    link_all(st)
+    links = st.query("SELECT key_a, key_b, reason FROM links WHERE record_type='structure'")
+    assert len(links) == 1 and "BOX_CULVERT" in links[0]["key_a"] + links[0]["key_b"]

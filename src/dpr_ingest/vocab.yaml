@@ -10,6 +10,7 @@ structure_types:
   MJB: ["major bridge", "mjb"]
   MNB: ["minor bridge", "mnb"]
   BOX_CULVERT: ["box culvert"]
-  PIPE_CULVERT: ["pipe culvert", "rcc pipe", "hume pipe", "npc"]
+  PIPE_CULVERT: ["pipe culvert", "rcc pipe", "hume pipe", "npc", "hpc"]
   SLAB_CULVERT: ["slab culvert"]
   CULVERT: ["culvert"]
+  FOB: ["foot over bridge", "fob"]
