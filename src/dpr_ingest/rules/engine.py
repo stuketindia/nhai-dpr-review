@@ -15,6 +15,49 @@ from .checks import CHECKS, Hit
 from .model import SEVERITY_RANK, Rule
 
 PREFIX = "Machine-generated finding — for officer review. "
+AI_METHODS = {"llm_claim", "llm_map", "llm_link", "vision", "ocr"}
+CONFIDENCE = ("green", "orange", "red")
+
+
+def assess(rule: Rule, group: list[Hit], st: Store) -> tuple[str, str]:
+    """How sure are we? green = every cited value re-checked at source, exact reading, plain rule;
+    orange = something partial (a flagged value, AI/image reading, absence, fuzzy link, interpretive rule);
+    red = the finding is about a value we could not read reliably."""
+    p = rule.params
+    if rule.check_type.value == "invalid_value" and p.get("include_unparseable"):
+        return "red", "the tool could not read this value reliably; an officer must read the source"
+    ids = sorted({i for h in group for i in h.fact_ids})
+    facts = [st.fact(i) for i in ids]
+    facts = [f for f in facts if f]
+    reasons = []
+    pattern_rule = rule.check_type.value == "invalid_value"
+    flagged = [f for f in facts if f["verification"] != "verified"
+               and not (pattern_rule and f["reason"] == "unparseable")]
+    if any(f["verification"] == "failed" for f in facts):
+        return "red", "a cited value failed its source check"
+    if flagged:
+        reasons.append(f"{len(flagged)} of {len(facts)} cited values flagged for a check "
+                       f"({', '.join(sorted({f['reason'] or 'needs check' for f in flagged}))})")
+    ai = [f for f in facts if f["method"] in AI_METHODS]
+    if ai:
+        reasons.append(f"{len(ai)} value(s) read by AI or from an image")
+    if any("nothing within" in str(h.values.get("nearby", "")) for h in group):
+        reasons.append("relies on absence: no matching label was found in the target document, which could also "
+                       "mean the tool missed it")
+    keys = sorted({k for h in group for k in h.record_keys})
+    if keys:
+        q = ",".join("?" * len(keys))
+        fuzzy = st.query(f"SELECT reason FROM links WHERE (key_a IN ({q}) OR key_b IN ({q})) AND "
+                         "(reason LIKE '%generic%' OR reason LIKE '%ambiguous%')", tuple(keys) * 2)
+        if fuzzy:
+            reasons.append("documents matched by a loose link (" + fuzzy[0]["reason"] + ")")
+    if p.get("confidence_cap") == "orange":
+        reasons.append(p.get("confidence_note") or "the rule is an interpretation to confirm")
+    if reasons:
+        return "orange", "; ".join(reasons)
+    if not facts:
+        return "green", "based on the package contents (no document values involved)"
+    return "green", f"all {len(facts)} cited values verified at their page or cell; exact reading; plain rule"
 
 
 def _now() -> str:
@@ -78,7 +121,7 @@ def _groups(st: Store, hits: list[Hit]) -> list[list[Hit]]:
     return list(out.values())
 
 
-def _finding(rule: Rule, group: list[Hit]) -> dict:
+def _finding(rule: Rule, group: list[Hit], st: Store | None = None) -> dict:
     keys = sorted({k for h in group for k in h.record_keys})
     facts = sorted({i for h in group for i in h.fact_ids})
     docs = sorted({d for h in group for d in h.doc_types})
@@ -96,7 +139,8 @@ def _finding(rule: Rule, group: list[Hit]) -> dict:
         msgs = list(dict.fromkeys(render_message(rule, h) for h in group))
     values = [{k: v for k, v in h.values.items() if not isinstance(v, (dict, list))} for h in group]
     chs = [h.chainage_km for h in group if h.chainage_km is not None]
-    return {"rule_id": rule.rule_id, "rule_version": rule.version, "severity": rule.severity,
+    conf, conf_why = assess(rule, group, st) if st is not None else ("orange", "not assessed")
+    return {"confidence": conf, "confidence_reason": conf_why, "rule_id": rule.rule_id, "rule_version": rule.version, "severity": rule.severity,
             "category": rule.category, "title": rule.title, "message": PREFIX + " ".join(msgs),
             "record_keys": keys, "fact_ids": facts, "values": values, "limit": group[0].limit,
             "clause": rule.clause, "clause_source": rule.clause_source, "clause_page": rule.clause_page,
@@ -108,8 +152,8 @@ def _finding(rule: Rule, group: list[Hit]) -> dict:
 def evaluate(rule: Rule, st: Store, settings: dict) -> list[dict]:
     hits = CHECKS[rule.check_type](rule, st, settings)
     if rule.params.get("group_all"):
-        return [_finding(rule, hits)] if hits else []
-    return [_finding(rule, g) for g in _groups(st, hits)]
+        return [_finding(rule, hits, st)] if hits else []
+    return [_finding(rule, g, st) for g in _groups(st, hits)]
 
 
 # ---------------- runs ----------------
@@ -128,13 +172,14 @@ def run_rules(app: AppDB, project_id: int, triggered_by: str) -> int:
                 app.db.execute(
                     "INSERT INTO findings(run_id,project_id,rule_id,rule_version,severity,category,title,message,"
                     "record_keys_json,fact_ids_json,values_json,limit_json,clause,clause_source,clause_page,"
-                    "suggested_fix,chainage_km,doc_types_json,fingerprint,evidence_hash,created_at)"
-                    " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    "suggested_fix,chainage_km,doc_types_json,fingerprint,evidence_hash,created_at,confidence,"
+                    "confidence_reason) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (run_id, project_id, f["rule_id"], f["rule_version"], f["severity"], f["category"], f["title"],
                      f["message"], json.dumps(f["record_keys"]), json.dumps(f["fact_ids"]),
                      json.dumps(f["values"], default=str), json.dumps(f["limit"], default=str), f["clause"],
                      f["clause_source"], f["clause_page"], f["suggested_fix"], f["chainage_km"],
-                     json.dumps(f["doc_types"]), f["fingerprint"], f["evidence_hash"], _now()))
+                     json.dumps(f["doc_types"]), f["fingerprint"], f["evidence_hash"], _now(), f["confidence"],
+                     f["confidence_reason"]))
         app.db.execute("UPDATE runs SET finished_at=?, counts_json=? WHERE run_id=?",
                        (_now(), json.dumps(counts), run_id))
         try:

@@ -78,3 +78,22 @@ def test_threshold_float_noise_is_not_a_breach(tmp_path):
     st = store(tmp_path)
     add(st, "curve_report", "c:VC#20", "v_curve", grade_in=0.033, pvi_km=123.081)
     assert run(rule(table="v_curves", field="grade_in", op="<=", limit=3.3, scale=100, abs=True), st) == []
+
+
+def test_confidence_from_evidence(tmp_path):
+    from dpr_ingest.models import Method
+    from dpr_ingest.rules.engine import assess
+    from dpr_ingest.rules.checks import Hit
+    st = store(tmp_path)
+    add(st, "curve_report", "c:HC#1", "h_curve", radius_m=230.0)
+    add(st, "main_report", "m:dp#1", "design_param", ver=Verification.needs_check, reason="text_not_in_bbox_near",
+        design_speed_kmph=80)
+    st.build_flat_tables()
+    ids = {r["record_key"]: r["id"] for r in st.query("SELECT id, record_key FROM facts")}
+    r = rule(table="h_curves", field="radius_m", op=">=", limit=250)
+    assert assess(r, [Hit(record_keys=["c:HC#1"], fact_ids=[ids["c:HC#1"]])], st)[0] == "green"
+    lvl, why = assess(r, [Hit(record_keys=["m:dp#1"], fact_ids=[ids["m:dp#1"]])], st)
+    assert lvl == "orange" and "check" in why
+    st.db.execute("UPDATE facts SET method=? WHERE id=?", (Method.llm_claim.value, ids["c:HC#1"])); st.db.commit()
+    lvl, why = assess(r, [Hit(record_keys=["c:HC#1"], fact_ids=[ids["c:HC#1"]])], st)
+    assert lvl == "orange" and "AI" in why

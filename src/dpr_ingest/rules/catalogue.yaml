@@ -26,7 +26,8 @@
   severity: Minor
   params: {table: h_curves, chainage_fields: [hip_km, start_km, end_km],
            conditions: [{field: radius_m, op: "<", value: 400}],
-           range_kinds: [speed_deviation, deficiency], range_docs: [schedule_d, schedule_b], tolerance_km: 0}
+           range_kinds: [speed_deviation, deficiency], range_docs: [schedule_d, schedule_b], tolerance_km: 0,
+           confidence_cap: orange, confidence_note: "interpretation to confirm: which Schedule B/D lists count as the sections SP:84 allows"}
   clause: "IRC:SP:84-2019 cl. 2.9.4 (radius not less than desirable minimum except in sections indicated in Schedule B)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "12"
@@ -224,7 +225,8 @@
   title: Pedestrian/cattle underpass clearance below SVUP minimum
   category: Structures
   severity: Advisory
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}]}
+  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}],
+           confidence_cap: orange, confidence_note: "the 2019 manual has no PUP class; SVUP limit applied by analogy"}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (the 2019 manual has no separate PUP class; SVUP limits used)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"

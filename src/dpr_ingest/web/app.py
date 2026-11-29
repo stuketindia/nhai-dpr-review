@@ -22,6 +22,18 @@ templates.env.filters["ch"] = fmt_ch
 templates.env.globals["severities"] = SEVERITIES
 
 
+def safe_next(target: str) -> str:
+    """Only same-site paths: no scheme/host, no backslashes or control characters (open-redirect guard)."""
+    from urllib.parse import urlsplit
+    t = target or ""
+    if not t.startswith("/") or "\\" in t or any(ord(ch) < 32 for ch in t):
+        return "/"
+    parts = urlsplit(t)
+    if parts.scheme or parts.netloc or t.startswith("//"):
+        return "/"
+    return t
+
+
 class Ctx:
     """Shared state handed to route modules."""
 
@@ -134,8 +146,7 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
 
     @web.post("/officer")
     def officer_set(officer: str = Form(...), next: str = Form("/")):
-        dest = next if next.startswith("/") and not next.startswith("//") else "/"
-        r = RedirectResponse(dest, status_code=303)
+        r = RedirectResponse(safe_next(next), status_code=303)
         r.set_cookie("officer", officer.strip()[:80], httponly=True, samesite="lax")
         return r
 
@@ -148,6 +159,7 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
         fs = findings(ctx.app, project_id=pid)
         settings = ctx.app.get_settings(pid)
         open_counts = {s: 0 for s in SEVERITIES}
+        conf_counts = {c: 0 for c in ("green", "orange", "red")}
         cats: dict[str, dict] = {}
         for f in fs:
             sev = f.get("edited_severity") or f["severity"]
@@ -157,6 +169,7 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
             c["by"][sev] += 1
             if f["status"] == "open":
                 open_counts[sev] += 1
+                conf_counts[f.get("confidence") or "orange"] += 1
                 c["open"] += 1
             else:
                 c["reviewed"] += 1
@@ -170,6 +183,7 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
         rules = ctx.app.current_rules()
         return ctx.page(request, "overview.html", "overview", "Overview",
                         road=road_model(fs, settings["limits_km"], p["name"]), open_counts=open_counts,
+                        conf_counts=conf_counts,
                         categories=sorted(cats.values(), key=lambda c: -c["total"]),
                         pkg=package_summary(st), last_run_at=(run.get("finished_at") or "").replace("T", " ")[:16],
                         rule_changes=changes, rules_on=sum(r.enabled for r in rules), rules_total=len(rules),

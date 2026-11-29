@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS runs(run_id INTEGER PRIMARY KEY, project_id INTEGER, 
 CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY, run_id INTEGER, project_id INTEGER, rule_id TEXT,
   rule_version INTEGER, severity TEXT, category TEXT, title TEXT, message TEXT, record_keys_json TEXT,
   fact_ids_json TEXT, values_json TEXT, limit_json TEXT, clause TEXT, clause_source TEXT, clause_page TEXT,
-  suggested_fix TEXT, chainage_km REAL, doc_types_json TEXT, fingerprint TEXT, evidence_hash TEXT, created_at TEXT);
+  suggested_fix TEXT, chainage_km REAL, doc_types_json TEXT, fingerprint TEXT, evidence_hash TEXT, created_at TEXT,
+  confidence TEXT, confidence_reason TEXT);
 CREATE INDEX IF NOT EXISTS findings_run ON findings(run_id);
 CREATE INDEX IF NOT EXISTS findings_fp ON findings(fingerprint);
 CREATE TABLE IF NOT EXISTS reviews(fingerprint TEXT, project_id INTEGER, status TEXT, officer TEXT, note TEXT,
@@ -61,6 +62,10 @@ class AppDB:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        cols = {r["name"] for r in self.q("PRAGMA table_info(findings)")}
+        for c in ("confidence", "confidence_reason"):  # older app DBs
+            if c not in cols:
+                self.db.execute(f"ALTER TABLE findings ADD COLUMN {c} TEXT")
         self.lock = threading.RLock()  # ingestion / rule runs / writes take this
 
     def q(self, sql: str, params: tuple = ()) -> list[dict]:

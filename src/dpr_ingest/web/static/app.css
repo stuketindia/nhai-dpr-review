@@ -82,6 +82,24 @@ svg.road .mk { stroke: #fff; stroke-width: 1; }
 svg.road a:hover .mk, svg.road a:focus .mk { stroke: var(--km-yellow); stroke-width: 3; }
 svg.road .lane-label { font: 12px var(--ui); fill: var(--ink-2); }
 
+/* ---------- confidence ---------- */
+:root { --c-green: #1F7A4D; --c-orange: #C26A00; --c-red: #B3261E; }
+.conf-panel { margin-top: 16px; }
+.conf-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.conf { display: block; text-decoration: none; color: var(--ink); border: 1px solid var(--line); border-left-width: 6px;
+  border-radius: var(--radius); padding: 10px 14px; }
+.conf b { font: 700 24px/1 var(--sign); margin-right: 4px; }
+.conf span { display: block; color: var(--ink-2); font-size: 12.5px; margin-top: 4px; }
+.conf.green { border-left-color: var(--c-green); } .conf.green b { color: var(--c-green); }
+.conf.orange { border-left-color: var(--c-orange); } .conf.orange b { color: var(--c-orange); }
+.conf.red { border-left-color: var(--c-red); } .conf.red b { color: var(--c-red); }
+.conf:hover { background: #F8FAF9; }
+.cdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }
+.cdot.green { background: var(--c-green); } .cdot.orange { background: var(--c-orange); } .cdot.red { background: var(--c-red); }
+.conf-note { font-size: 13px; padding: 6px 10px; border-radius: var(--radius); margin: 4px 0 10px; border-left: 4px solid; background: #FAFBFA; }
+.conf-note.green { border-color: var(--c-green); } .conf-note.orange { border-color: var(--c-orange); } .conf-note.red { border-color: var(--c-red); }
+@media (max-width: 1000px) { .conf-row { grid-template-columns: 1fr; } }
+
 /* ---------- tables & lists ---------- */
 table.t { width: 100%; border-collapse: collapse; background: var(--card); }
 .t th, .t td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }

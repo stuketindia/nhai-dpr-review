@@ -33,3 +33,13 @@ def test_static_served_offline(dash):
     r = c.get("/")
     assert "http://" not in r.text.split("<body")[0] and "https://" not in r.text.split("<body")[0]
     assert c.get("/static/app.css").status_code == 200 and c.get("/static/app.js").status_code == 200
+
+
+def test_overview_shows_confidence_split(dash):
+    c, app, pid = dash
+    r = c.get("/")
+    fs = findings(app, project_id=pid)
+    for level in ("green", "orange", "red"):
+        n = sum(1 for f in fs if f["confidence"] == level and f["status"] == "open")
+        assert re.search(rf'data-conf="{level}".*?<b>{n}</b>', r.text, re.S), level
+    assert "/findings?confidence=red" in r.text

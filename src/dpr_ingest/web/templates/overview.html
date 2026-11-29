@@ -40,6 +40,18 @@
   <p class="muted" style="margin:4px 0 6px;font-size:12px">Each mark is an open finding at its chainage; click to open it. Findings about the whole package (missing documents, spreadsheet errors) are listed in Findings.</p>
 </section>
 
+<section class="panel conf-panel" aria-labelledby="conf-h">
+  <h2 id="conf-h">How sure the tool is</h2>
+  <div class="conf-row">
+    <a class="conf green" data-conf="green" href="/findings?confidence=green&status=open"><b>{{ conf_counts.green }}</b> confident
+      <span>Every value it relies on was re-checked at its page or cell, read exactly, against a plain rule.</span></a>
+    <a class="conf orange" data-conf="orange" href="/findings?confidence=orange&status=open"><b>{{ conf_counts.orange }}</b> partly confident
+      <span>Something is partial: a flagged value, an AI or image reading, an absence, a loose match or an interpretive rule.</span></a>
+    <a class="conf red" data-conf="red" href="/findings?confidence=red&status=open"><b>{{ conf_counts.red }}</b> not confident
+      <span>The tool could not read the value reliably. Please read the source.</span></a>
+  </div>
+</section>
+
 <div class="grid2">
   <section class="panel">
     <h2>What was found</h2>

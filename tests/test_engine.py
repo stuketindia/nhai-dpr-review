@@ -96,3 +96,18 @@ def test_real_findings_pinned(ran):
     assert of(app, run_id, "BOQ-ARITH") == []
     near = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
     assert near and "MNB" in near[0]["message"] and "Same item" not in near[0]["message"]
+
+
+# ---- confidence (user request, 30 Nov): green = sure, orange = partly sure, red = not sure ----
+def test_confidence_levels_on_real_findings(ran):
+    app, _, run_id = ran
+    for f in of(app, run_id, "GEO-R-ABS"):
+        assert f["confidence"] == "green" and "verified" in f["confidence_reason"]
+    assert {f["confidence"] for f in of(app, run_id, "BOQ-INVALID")} == {"green"}  # the cell really says #REF!
+    assert {f["confidence"] for f in of(app, run_id, "DQ-UNREAD")} == {"red"}
+    assert {f["confidence"] for f in of(app, run_id, "GEO-R-DES")} == {"orange"}  # rule is an interpretation
+    absent = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "nothing within" in f["message"]]
+    assert absent and all(f["confidence"] == "orange" and "absence" in f["confidence_reason"] for f in absent)
+    every = findings(app, run_id=run_id)
+    assert all(f["confidence"] in ("green", "orange", "red") and f["confidence_reason"] for f in every)
+    assert len(findings(app, run_id=run_id, confidence="red")) == len(of(app, run_id, "DQ-UNREAD"))
