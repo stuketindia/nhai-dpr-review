@@ -129,6 +129,8 @@ def parse_pp_structures(fi: FileInfo) -> list[Fact]:
                                           method=Method.derived, inputs=ref))
                         out.append(_sfact(fi, pno, key, "total_span_m", sp[2], sp[1], parsed["total_span_m"], "m",
                                           method=Method.derived, inputs=ref))
+                        out.append(_sfact(fi, pno, key, "min_span_m", sp[2], sp[1], min(parsed["spans_m"]), "m",
+                                          method=Method.derived, inputs=ref))
     finally:
         doc.close()
     return out

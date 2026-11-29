@@ -113,3 +113,10 @@ def test_existing_chainages_marked_existing_and_never_joined(schb):
         if "existing" in f.value_raw.lower():
             assert f.chainage_system.value == "existing", f.value_raw
         assert len(re.findall(r"\d{2,3}\+\d{3}", f.value_raw)) <= 1, f.value_raw
+
+
+def test_min_span_and_count_diameter_format(scha, schb):
+    pipes_a = [f for f in scha[1] if f.field == "min_span_m" and ":PIPE_CULVERT@" in f.record_key]
+    assert pipes_a and min(f.value_norm for f in pipes_a) == 0.6  # Schedule A writes '1 0.6' (count, diameter)
+    vup = {f.field: f for f in schb[1] if f.record_key == "schedule_b:VUP@130+250"}
+    assert vup["min_span_m"].value_norm == 20.0

@@ -46,6 +46,7 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
     "structures": ("structure", {
         "type": "structure_type", "ch_km": "ch_km", "chainage_system": "_chainage_system",
         "span_arrangement": "span_arrangement", "span_count": "span_count", "total_span_m": "total_span_m",
+        "min_span_m": "min_span_m",
         "clearance_m": "clearance_m", "lhs_width_m": "lhs_width_m", "rhs_width_m": "rhs_width_m",
         "skew_deg": "skew_deg", "status": "remarks"}),
     "tcs_segments": ("tcs_segment", {

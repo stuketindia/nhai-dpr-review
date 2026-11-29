@@ -217,11 +217,16 @@ def _value_facts(st, t, key, rtype, fields: dict) -> list[Fact]:
         elif fld == "span_arrangement":
             out.append(_fact(st, t, key, rtype, fld, raw, bbox, raw))
             sp = parse_spans(raw)
+            m = re.fullmatch(r"(\d{1,2})\s+(\d+(?:\.\d+)?)", raw.strip())
+            if sp is None and m:  # Schedule A writes pipes as 'count diameter', e.g. '2 0.9' = two 0.9 m pipes
+                sp = parse_spans(f"{m.group(1)} x {m.group(2)}")
             if sp:
                 ref = [f"{key}|span_arrangement"]
                 out.append(_fact(st, t, key, rtype, "span_count", raw, bbox, sp["span_count"], None, None,
                                  Method.derived, ref))
                 out.append(_fact(st, t, key, rtype, "total_span_m", raw, bbox, sp["total_span_m"], "m", None,
+                                 Method.derived, ref))
+                out.append(_fact(st, t, key, rtype, "min_span_m", raw, bbox, min(sp["spans_m"]), "m", None,
                                  Method.derived, ref))
         elif fld in TEXT_FIELDS:
             out.append(_fact(st, t, key, rtype, fld, raw, bbox, raw))

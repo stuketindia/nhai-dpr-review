@@ -1,0 +1,375 @@
+# Seed rule catalogue. Loaded into the app DB on first run; after that, officers edit rules in the dashboard.
+# Limits: IRC:SP:84-2019 (Manual of Specifications & Standards for Four Laning of Highways), official text from
+# law.resource.org, and IRC:SP:23-1993 (Vertical Curves). K values: crest = SSD^2/440, sag = SSD^2/(150+3.5*SSD),
+# SSD from SP:84 Table 2.7 (100 km/h -> 180 m, 80 km/h -> 130 m).
+# Message placeholders: {value}, {limit}, {field}, {chainage}, and any column of the row.
+
+- rule_id: GEO-R-ABS
+  enabled: true
+  check_type: threshold
+  title: Horizontal curve radius below absolute minimum
+  category: Geometry
+  severity: Critical
+  params: {table: h_curves, field: radius_m, op: ">=", limit: 250, unit: m,
+           conditions: [{field: setting.terrain, op: "=", value: plain_rolling}]}
+  clause: "IRC:SP:84-2019 Table 2.6 (plain & rolling: desirable 400 m, absolute 250 m)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "12"
+  suggested_fix: "Increase the radius to at least the absolute minimum. Note: the curve report cites the SP:73 (two-lane) table; SP:84 applies to four-laning."
+  message_template: "Radius {value} m at {chainage} is below the absolute minimum of {limit} m."
+
+- rule_id: GEO-R-DES
+  enabled: true
+  check_type: within_range
+  title: Radius below desirable minimum outside a listed section
+  category: Geometry
+  severity: Minor
+  params: {table: h_curves, chainage_fields: [hip_km, start_km, end_km],
+           conditions: [{field: radius_m, op: "<", value: 400}],
+           range_kinds: [speed_deviation, deficiency], range_docs: [schedule_d, schedule_b], tolerance_km: 0}
+  clause: "IRC:SP:84-2019 cl. 2.9.4 (radius not less than desirable minimum except in sections indicated in Schedule B)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "12"
+  suggested_fix: "Either increase the radius to 400 m or list this section in Schedule B as an exception. (Interpretation to confirm.)"
+  message_template: "Radius {radius_m} m at {chainage} is below the desirable 400 m, and the location is not inside any section listed in Schedule B/D."
+
+- rule_id: GEO-SPEED-DEV
+  enabled: true
+  check_type: within_range
+  title: Curve designed below ruling speed, not listed as a deviation
+  category: Geometry
+  severity: Major
+  params: {table: h_curves, chainage_fields: [hip_km, start_km, end_km],
+           conditions: [{field: design_speed_kmph, op: "<", value: 100}],
+           range_kinds: [speed_deviation], range_docs: [schedule_d],
+           match_field: {row: design_speed_kmph, range: speed_kmph}, tolerance_km: 0}
+  clause: "IRC:SP:84-2019 cl. 2.2.2 (stretches below ruling speed to be indicated as deviation in Schedule D)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "9"
+  suggested_fix: "Add this stretch to Schedule D Annexure II (Deviation in Design Speed), or design it for 100 km/h."
+  message_template: "Curve at {chainage} is designed for {design_speed_kmph} km/h but lies outside every 80 km/h section listed in Schedule D."
+
+- rule_id: GEO-E-MAX
+  enabled: true
+  check_type: threshold
+  title: Superelevation above maximum
+  category: Geometry
+  severity: Major
+  params: {table: h_curves, field: e_pct, op: "<=", limit: 7, unit: "%"}
+  clause: "IRC:SP:84-2019 cl. 2.9.3"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "11"
+  suggested_fix: "Limit superelevation to 7 %."
+  message_template: "Superelevation {value} % at {chainage} exceeds {limit} %."
+
+- rule_id: GEO-E-5
+  enabled: true
+  check_type: threshold
+  title: Superelevation above 5 % on a curve flatter than desirable minimum
+  category: Geometry
+  severity: Minor
+  params: {table: h_curves, field: e_pct, op: "<=", limit: 5, unit: "%",
+           conditions: [{field: radius_m, op: ">=", value: 400}]}
+  clause: "IRC:SP:84-2019 cl. 2.9.3 (5 % if radius is more than desirable minimum)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "11"
+  suggested_fix: "Reduce superelevation to 5 % for radius 400 m and above."
+  message_template: "Superelevation {value} % at {chainage} on radius {radius_m} m exceeds {limit} %."
+
+- rule_id: GEO-GRADE-LIM
+  enabled: true
+  check_type: threshold
+  title: Gradient steeper than limiting gradient
+  category: Geometry
+  severity: Major
+  params: {table: v_curves, field: grade_in, op: "<=", limit: 3.3, scale: 100, abs: true, unit: "%"}
+  clause: "IRC:SP:84-2019 Table 2.8 (plain & rolling: ruling 2.5 %, limiting 3.3 %)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Flatten the grade to 3.3 % or less."
+  message_template: "Grade {value} % approaching PVI {chainage} is steeper than the limiting {limit} %."
+
+- rule_id: GEO-GRADE-RUL
+  enabled: true
+  check_type: threshold
+  title: Gradient steeper than ruling gradient
+  category: Geometry
+  severity: Advisory
+  params: {table: v_curves, field: grade_in, op: "<=", limit: 2.5, scale: 100, abs: true, unit: "%"}
+  clause: "IRC:SP:84-2019 Table 2.8 (limiting gradient only in difficult situations and for short lengths)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Confirm the steeper grade is short and justified."
+  message_template: "Grade {value} % approaching PVI {chainage} is above the ruling {limit} %."
+
+- rule_id: GEO-K-CREST
+  enabled: true
+  check_type: threshold
+  title: Crest curve K below stopping-sight-distance requirement
+  category: Geometry
+  severity: Major
+  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Crest}],
+           limit_by: {field: design_speed_kmph, map: {"100": 73.6, "80": 38.4}}, tolerance: 0.05}
+  clause: "IRC:SP:23 (summit curves, eye 1.2 m, object 0.15 m) with SSD from IRC:SP:84-2019 Table 2.7"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
+  suggested_fix: "Lengthen the crest curve so that K meets the requirement."
+  message_template: "Crest curve at PVI {chainage}: K = {value} is below {limit} for {design_speed_kmph} km/h."
+
+- rule_id: GEO-K-SAG
+  enabled: true
+  check_type: threshold
+  title: Sag curve K below headlight-sight-distance requirement
+  category: Geometry
+  severity: Major
+  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Sag}],
+           limit_by: {field: design_speed_kmph, map: {"100": 41.5, "80": 27.93}}, tolerance: 0.05}
+  clause: "IRC:SP:23 (valley curves, headlight sight distance = SSD) with SSD from IRC:SP:84-2019 Table 2.7"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
+  suggested_fix: "Lengthen the sag curve so that K meets the requirement."
+  message_template: "Sag curve at PVI {chainage}: K = {value} is below {limit} for {design_speed_kmph} km/h."
+
+- rule_id: GEO-VC-MINLEN
+  enabled: false
+  check_type: threshold
+  title: Vertical curve shorter than minimum length (limits to confirm)
+  category: Geometry
+  severity: Minor
+  params: {table: v_curves, field: length_m, op: ">=", limit_by: {field: design_speed_kmph, map: {}}}
+  clause: "IRC:SP:23 minimum length of vertical curves (table is a scanned image; values to be confirmed before enabling)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
+  suggested_fix: "Lengthen the vertical curve."
+  message_template: "Vertical curve at PVI {chainage} is {value} m long, below {limit} m."
+
+- rule_id: STR-VUP-VC
+  enabled: true
+  check_type: threshold
+  title: VUP vertical clearance below minimum
+  category: Structures
+  severity: Critical
+  params: {table: structures, field: clearance_m, op: ">=", limit: 5.5, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2 (VUP 5.5 m vertical, 20 m horizontal)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 5.5 m vertical clearance."
+  message_template: "VUP at {chainage}: vertical clearance {value} m is below {limit} m."
+
+- rule_id: STR-VUP-HC
+  enabled: true
+  check_type: threshold
+  title: VUP horizontal clearance (span) below minimum
+  category: Structures
+  severity: Major
+  params: {table: structures, field: total_span_m, op: ">=", limit: 20, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 20 m horizontal clearance."
+  message_template: "VUP at {chainage}: span {value} m is below {limit} m."
+
+- rule_id: STR-LVUP-VC
+  enabled: true
+  check_type: threshold
+  title: LVUP vertical clearance below minimum
+  category: Structures
+  severity: Critical
+  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2 (LVUP 4 m vertical, 12 m horizontal)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 4 m vertical clearance."
+  message_template: "LVUP at {chainage}: vertical clearance {value} m is below {limit} m."
+
+- rule_id: STR-LVUP-HC
+  enabled: true
+  check_type: threshold
+  title: LVUP horizontal clearance (span) below minimum
+  category: Structures
+  severity: Major
+  params: {table: structures, field: total_span_m, op: ">=", limit: 12, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 12 m horizontal clearance."
+  message_template: "LVUP at {chainage}: span {value} m is below {limit} m."
+
+- rule_id: STR-SVUP-VC
+  enabled: true
+  check_type: threshold
+  title: SVUP vertical clearance below minimum
+  category: Structures
+  severity: Major
+  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2 (SVUP 4 m vertical, 7 m horizontal)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 4 m vertical clearance."
+  message_template: "SVUP at {chainage}: vertical clearance {value} m is below {limit} m."
+
+- rule_id: STR-SVUP-HC
+  enabled: true
+  check_type: threshold
+  title: SVUP horizontal clearance (span) below minimum
+  category: Structures
+  severity: Major
+  params: {table: structures, field: total_span_m, op: ">=", limit: 7, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Provide at least 7 m horizontal clearance."
+  message_template: "SVUP at {chainage}: span {value} m is below {limit} m."
+
+- rule_id: STR-PUP-VC
+  enabled: true
+  check_type: threshold
+  title: Pedestrian/cattle underpass clearance below SVUP minimum
+  category: Structures
+  severity: Advisory
+  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}]}
+  clause: "IRC:SP:84-2019 cl. 2.10.2 (the 2019 manual has no separate PUP class; SVUP limits used)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "13"
+  suggested_fix: "Confirm whether this crossing is an SVUP (4 m) or justify the lower clearance."
+  message_template: "PUP at {chainage}: vertical clearance {value} m is below the SVUP minimum of {limit} m."
+
+- rule_id: STR-PIPE-NEW
+  enabled: true
+  check_type: threshold
+  title: New pipe culvert smaller than minimum diameter
+  category: Structures
+  severity: Major
+  params: {table: structures, field: min_span_m, op: ">=", limit: 1.2, unit: m,
+           conditions: [{field: type, op: "=", value: PIPE_CULVERT}, {field: doc_type, op: "=", value: schedule_b}]}
+  clause: "IRC:SP:84-2019 cl. 7.7(ii) (minimum diameter of new pipe culverts 1200 mm)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "69"
+  suggested_fix: "Use pipes of at least 1200 mm diameter."
+  message_template: "Pipe culvert at {chainage}: diameter {value} m is below {limit} m."
+
+- rule_id: STR-PIPE-OLD
+  enabled: true
+  check_type: threshold
+  title: Existing pipe culvert below 900 mm (must be replaced)
+  category: Structures
+  severity: Advisory
+  params: {table: structures, field: min_span_m, op: ">=", limit: 0.9, unit: m,
+           conditions: [{field: type, op: "=", value: PIPE_CULVERT}, {field: doc_type, op: "=", value: schedule_a}]}
+  clause: "IRC:SP:84-2019 cl. 7.7(iii) (culverts below 900 mm to be replaced with minimum 1200 mm pipes)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "69"
+  suggested_fix: "Confirm Schedule B replaces this culvert with pipes of at least 1200 mm."
+  message_template: "Existing pipe culvert at {chainage} (Schedule A) has diameter {value} m, below {limit} m; it must be replaced."
+
+- rule_id: XD-SCHB-DRAW
+  enabled: true
+  check_type: presence
+  title: Schedule B structure not found on the Plan & Profile drawings
+  category: Cross-document
+  severity: Major
+  params: {table: structures, target_doc: plan_profile, link_type: structure,
+           conditions: [{field: doc_type, op: "=", value: schedule_b},
+                        {field: type, op: "in", value: [VUP, LVUP, SVUP, PUP, MNB, MJB, CULVERT, BOX_CULVERT, PIPE_CULVERT]}]}
+  clause: "Cross-document consistency (technical schedule vs drawings), tolerance ±50 m"
+  suggested_fix: "Show the structure on the Plan & Profile, or correct its chainage/type in Schedule B."
+  message_template: "{type} at {chainage} in Schedule B has no matching structure on the Plan & Profile drawings within 50 m."
+
+- rule_id: XD-SPAN
+  enabled: true
+  check_type: match
+  title: Span differs between Schedule B and the drawings
+  category: Cross-document
+  severity: Major
+  params: {link_type: structure, doc_a: schedule_b, doc_b: plan_profile, fields: [total_span_m], tolerance: 0.1}
+  clause: "Cross-document consistency (technical schedule vs drawings)"
+  suggested_fix: "Make the span arrangement the same in Schedule B and the drawings."
+  message_template: "Total span differs: Schedule B {a} m vs drawing {b} m."
+
+- rule_id: XD-CURVE
+  enabled: true
+  check_type: match
+  title: Curve differs between drawing and curve report
+  category: Cross-document
+  severity: Major
+  params: {link_type: h_curve, doc_a: plan_profile, doc_b: curve_report, fields: [radius_m, design_speed_kmph], tolerance: 0.01}
+  clause: "Cross-document consistency (drawings vs design report)"
+  suggested_fix: "Make the curve parameters the same in the drawing and the curve report."
+  message_template: "{field} differs: drawing {a} vs curve report {b}."
+
+- rule_id: XD-TCS-COVER
+  enabled: true
+  check_type: presence
+  title: TCS segment not covered by the cost estimate's TCS sheet
+  category: Cross-document
+  severity: Major
+  params: {table: tcs_segments, target_doc: cost_estimate, link_type: tcs_segment,
+           conditions: [{field: doc_type, op: "=", value: tcs_schedule}]}
+  clause: "Cross-document consistency (TCS schedule vs cost estimate)"
+  suggested_fix: "Update the cost estimate's TCS sheet to the current TCS schedule."
+  message_template: "TCS segment {from_km}–{to_km} km ({tcs_code}) has no overlapping segment in the cost estimate's TCS sheet."
+
+- rule_id: XD-TCS-CODE
+  enabled: true
+  check_type: match
+  title: TCS type differs between TCS schedule and cost estimate
+  category: Cross-document
+  severity: Major
+  params: {link_type: tcs_segment, doc_a: tcs_schedule, doc_b: cost_estimate, fields: [tcs_code]}
+  clause: "Cross-document consistency (TCS schedule vs cost estimate)"
+  suggested_fix: "Use the same TCS type in both documents."
+  message_template: "TCS type differs: schedule {a} vs cost estimate {b}."
+
+- rule_id: BOQ-ARITH
+  enabled: true
+  check_type: formula
+  title: Quantity × rate does not equal amount
+  category: BOQ
+  severity: Major
+  params: {kind: row_product, table: boq_items, a: qty, b: rate, c: amount, tolerance: 1}
+  clause: "BOQ arithmetic"
+  suggested_fix: "Correct the quantity, rate or amount."
+  message_template: "{qty} × {rate} = {expected}, but the amount is {amount}."
+
+- rule_id: BOQ-INVALID
+  enabled: true
+  check_type: invalid_value
+  title: Spreadsheet error value in the cost estimate
+  category: BOQ
+  severity: Critical
+  params: {doc_types: [cost_estimate], patterns: ["#REF!", "#DIV/0!", "#VALUE!", "#N/A", "#NAME?", "#NUM!"]}
+  clause: "BOQ arithmetic (broken formula)"
+  suggested_fix: "Repair the broken formula reference and re-check the totals that depend on it."
+  message_template: "{field} in {where} is {value_raw} (a broken spreadsheet formula)."
+
+- rule_id: BOQ-RECAP
+  enabled: true
+  check_type: formula
+  title: Sub-estimates do not add up to Total Civil Cost
+  category: BOQ
+  severity: Major
+  params: {kind: group_sum, table: cost_summary, c: amount_inr, total_key_suffix: "#total_civil", tolerance: 1}
+  clause: "BOQ arithmetic (recapitulation)"
+  suggested_fix: "Correct the recapitulation total or the sub-estimate amounts."
+  message_template: "Sub-estimates add up to {expected}, but Total Civil Cost is {total}."
+
+- rule_id: COMP-DOCS
+  enabled: true
+  check_type: required_document
+  title: Required document missing from the DPR package
+  category: Completeness
+  severity: Critical
+  params: {doc_types: [main_report, schedule_a, schedule_b, schedule_c, schedule_d, tcs_schedule, tcs_drawing,
+                       plan_profile, cost_estimate, pavement_report, traffic_report]}
+  clause: "MoRTH/NHAI DPR consultancy contract — DPR-stage deliverables"
+  suggested_fix: "Ask the consultant to submit the missing document."
+  message_template: "No {doc_type} found in the package."
+
+- rule_id: DQ-UNREAD
+  enabled: true
+  check_type: invalid_value
+  title: Value the tool could not read reliably
+  category: Data quality
+  severity: Advisory
+  params: {doc_types: [], patterns: [], include_unparseable: true,
+           exclude_patterns: ["#REF!", "#DIV/0!", "#VALUE!", "#N/A", "#NAME?", "#NUM!"]}
+  clause: "Tool data-quality note (not a DPR finding)"
+  suggested_fix: "Officer to read this value in the source and confirm."
+  message_template: "{field} = '{value_raw}' in {where} could not be read as a number."
