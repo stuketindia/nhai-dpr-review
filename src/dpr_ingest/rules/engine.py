@@ -41,6 +41,8 @@ def assess(rule: Rule, group: list[Hit], st: Store) -> tuple[str, str]:
     ai = [f for f in facts if f["method"] in AI_METHODS]
     if ai:
         reasons.append(f"{len(ai)} value(s) read by AI or from an image")
+    if any(h.values.get("other_type_nearby") for h in group):
+        reasons.append("an item exists at this chainage under another type; which document is right needs a person")
     if any("nothing within" in str(h.values.get("nearby", "")) for h in group):
         reasons.append("relies on absence: no matching label was found in the target document, which could also "
                        "mean the tool missed it")
@@ -165,9 +167,14 @@ def run_rules(app: AppDB, project_id: int, triggered_by: str) -> int:
         rules = app.current_rules(enabled_only=True)
         run_id = app.x("INSERT INTO runs(project_id, started_at, triggered_by, rules_snapshot_json) VALUES(?,?,?,?)",
                        (project_id, _now(), triggered_by, json.dumps([[r.rule_id, r.version] for r in rules])))
-        counts: dict[str, int] = {}
+        counts: dict = {}
         for rule in rules:
-            for f in evaluate(rule, st, settings):
+            try:
+                produced = evaluate(rule, st, settings)
+            except Exception as exc:  # noqa: BLE001 — one bad rule must not stop the others; it is reported
+                counts.setdefault("rule_errors", {})[rule.rule_id] = f"{type(exc).__name__}: {exc}"[:200]
+                continue
+            for f in produced:
                 counts[f["severity"]] = counts.get(f["severity"], 0) + 1
                 app.db.execute(
                     "INSERT INTO findings(run_id,project_id,rule_id,rule_version,severity,category,title,message,"

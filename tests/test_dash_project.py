@@ -27,8 +27,8 @@ def test_upload_zip_creates_project_and_runs_rules(dash, sample):
             break
         time.sleep(1)
     assert s["done"] and not s["error"], s
-    proj = app.current_project()
-    assert proj["name"] == "Test package" and proj["project_id"] != pid
+    proj = next(p for p in app.projects() if p["name"] == "Test package")
+    assert proj["project_id"] != pid
     rows = app.q("SELECT COUNT(*) n FROM runs WHERE project_id=?", (proj["project_id"],))
     assert rows[0]["n"] >= 1
     assert any(f["rule_id"] == "COMP-DOCS" for f in app.q("SELECT rule_id FROM findings WHERE project_id=?",
@@ -107,3 +107,34 @@ def test_upload_budget_spans_all_archives(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(rp.UnsafeArchive):
         rp.safe_extract(z2, tmp_path, budget)
+
+
+def test_upload_does_not_switch_project_and_ai_is_explicit(dash, sample, monkeypatch):
+    import dpr_ingest.pipeline as P
+    seen = {}
+    real = P.run
+    def spy(*a, **kw):
+        seen["use_llm"] = kw.get("use_llm")
+        return real(*a, **kw)
+    monkeypatch.setattr(P, "run", spy)
+    c, app, pid = dash
+    sched_d = find(sample, "Schedule D*.pdf").read_bytes()
+    r = c.post("/project/upload", data={"name": "Second"}, files={"files": ("d.pdf", sched_d, "application/pdf")},
+               follow_redirects=False)
+    job = r.headers["location"].rsplit("=", 1)[-1]
+    for _ in range(120):
+        s = c.get(f"/project/status/{job}").json()
+        if s["done"] or s["error"]:
+            break
+        time.sleep(1)
+    assert s["done"] and seen["use_llm"] is False  # AI only when the officer ticks it
+    assert app.current_project()["project_id"] == pid  # the officer's current project is not switched under them
+    assert any(p["name"] == "Second" for p in app.projects())
+
+
+def test_settings_post_checks_project(dash, tmp_path):
+    c, app, pid = dash
+    other = app.add_project("Other", tmp_path, tmp_path / "x.db")  # becomes current
+    r = c.post("/project/settings", data={"project_id": str(pid), "terrain": "steep", "reason": "x",
+                                          "limit_from": "116.67", "limit_to": "172.9"})
+    assert r.status_code == 409 and app.get_settings(pid)["terrain"] == "plain_rolling"

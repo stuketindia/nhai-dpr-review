@@ -77,3 +77,29 @@ def test_render_message_never_raises():
     from dpr_ingest.rules.engine import render_message
     r = _mk(message_template="{value:.1f} m")
     assert render_message(r, Hit(record_keys=["k"], values={"value": "not a number"})) == "{value:.1f} m"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf")])
+def test_non_finite_numbers_refused(bad):
+    r = _mk(params={"table": "h_curves", "field": "radius_m", "op": ">=", "limit": bad})
+    assert any("finite" in e for e in r.validate_params(flat_columns()))
+    r = _mk(params={"table": "v_curves", "field": "k_value", "op": ">=",
+                    "limit_by": {"field": "design_speed_kmph", "map": {"100": bad}}})
+    assert any("finite" in e for e in r.validate_params(flat_columns()))
+
+
+def test_one_broken_rule_does_not_stop_the_run(tmp_path):
+    from rulehelp import add, store
+    from dpr_ingest.rules.appdb import AppDB
+    from dpr_ingest.rules.engine import findings, run_rules
+    st = store(tmp_path)
+    add(st, "curve_report", "c:HC#1", "h_curve", radius_m=230.0, start_km=138.7)
+    st.build_flat_tables()
+    app = AppDB(tmp_path / "a.db")
+    app.seed_rules([_mk(rule_id="A-GOOD", params={"table": "h_curves", "field": "radius_m", "op": ">=", "limit": 250}),
+                    _mk(rule_id="B-BROKEN", params={"table": "h_curves", "field": "radius_m", "op": ">=", "limit": None})])
+    pid = app.add_project("x", tmp_path, st.path)
+    run_id = run_rules(app, pid, "t")
+    assert [f["rule_id"] for f in findings(app, run_id=run_id)] == ["A-GOOD"]
+    run = app.q("SELECT finished_at, counts_json FROM runs WHERE run_id=?", (run_id,))[0]
+    assert run["finished_at"] and "B-BROKEN" in run["counts_json"]

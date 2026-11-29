@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import yaml
+import math
 import re
 import string
 
@@ -98,6 +99,8 @@ class Rule(BaseModel):
                 return
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 errs.append(f"{key}: must be a number, got {v!r}")
+            elif not math.isfinite(v):
+                errs.append(f"{key}: must be a finite number, got {v!r}")
 
         def conditions(tcols):
             for c in p.get("conditions", []) or []:
@@ -119,8 +122,8 @@ class Rule(BaseModel):
                 lb = p["limit_by"] or {}
                 field(tc, lb.get("field"), "limit_by.field")
                 for k, v in (lb.get("map") or {}).items():
-                    if isinstance(v, bool) or not isinstance(v, (int, float)):
-                        errs.append(f"limit_by.map[{k}]: must be a number, got {v!r}")
+                    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                        errs.append(f"limit_by.map[{k}]: must be a finite number, got {v!r}")
             else:
                 number("limit")
             number("tolerance", required=False)

@@ -11,13 +11,14 @@
       <label for="pname">Project name</label><input id="pname" type="text" name="name" placeholder="e.g. NH-753B Sagbara–Netrang" style="width:100%" required>
       <label for="pfiles" style="display:block;margin-top:10px">Files: PDFs, Excel, PowerPoint, KMZ, or one .zip of everything</label>
       <input id="pfiles" type="file" name="files" multiple required accept=".pdf,.xlsx,.xlsm,.pptx,.kmz,.kml,.zip,.png,.jpg,.jpeg,.tif,.tiff">
+      <label style="display:block;margin-top:8px"><input type="checkbox" name="use_ai"> Also read pages that are pictures with the AI model (sends those pages to Gemini; needs a key)</label>
       <p><button class="btn primary" type="submit">Upload and review</button></p>
     </form>
   </section>
   {% if project %}
   <section class="panel">
     <h2>Settings for {{ project.name }}</h2>
-    <form method="post" action="/project/settings">
+    <form method="post" action="/project/settings"><input type="hidden" name="project_id" value="{{ project.project_id }}">
       <label>Terrain <select class="f" name="terrain">{% for t, l in [('plain_rolling','Plain and rolling'),('mountainous','Mountainous'),('steep','Steep')] %}<option value="{{ t }}" {% if settings.terrain == t %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
       <div class="row" style="display:flex;gap:10px;margin-top:8px">
         <label>Ruling speed (km/h) <input type="number" name="ruling_speed" value="{{ settings.ruling_speed }}" style="width:90px"></label>

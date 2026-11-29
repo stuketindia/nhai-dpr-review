@@ -219,7 +219,11 @@ def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
         hits.append(Hit(record_keys=[row["record_key"]] + [r["record_key"] for r in near],
                         fact_ids=_field_fact_ids(st, row, id_fields)
                         + [i for r in near for i in _field_fact_ids(st, r, id_fields)],
-                        values={**_clean(row), "target_doc": p["target_doc"], "nearby": nearby},
+                        values={**_clean(row), "target_doc": p["target_doc"], "nearby": nearby,
+                                "issue": (f"appears on the {p['target_doc'].replace('_', ' ')} under a different type "
+                                          f"({nearby})") if near else
+                                f"has no matching item in the {p['target_doc'].replace('_', ' ')} ({nearby})",
+                                "other_type_nearby": bool(near)},
                         doc_types=[row["doc_type"]] + [r["doc_type"] for r in near][:1], chainage_km=ch))
     return hits
 

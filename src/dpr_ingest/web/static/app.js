@@ -38,7 +38,12 @@
       const r = await fetch("/project/status/" + job.dataset.job);
       const s = await r.json();
       job.querySelector(".stage").textContent = s.stage + (s.detail ? " — " + s.detail : "");
-      if (s.done || s.error) { if (!s.error) location.href = "/"; return; }
+      if (s.done || s.error) {
+        if (!s.error && s.project_id) job.querySelector(".stage").innerHTML =
+          'Done. <form method="post" action="/project/switch" style="display:inline"><input type="hidden" name="project_id" value="' +
+          Number(s.project_id) + '"><button class="btn primary" type="submit">Open the new project</button></form>';
+        return;
+      }
       setTimeout(tick, 1500);
     };
     tick();

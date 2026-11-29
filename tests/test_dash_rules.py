@@ -73,3 +73,15 @@ def test_yaml_export_import(dash):
     r = c.post("/rules/import", data={"yaml": y.text.replace("limit: 250", "limit: 240", 1), "reason": "bulk"},
                follow_redirects=False)
     assert r.status_code == 303 and app.rule("GEO-R-ABS").params["limit"] == 240
+
+
+def test_nan_and_empty_limit_refused(dash):
+    c, app, _ = dash
+    rule = app.rule("GEO-R-ABS")
+    for bad in ("nan", "inf", ""):
+        r = c.post("/rules/GEO-R-ABS", data=form_for(rule, **{"p.limit": bad}))
+        assert r.status_code == 200 and "Not saved" in r.text, bad
+    assert app.rule("GEO-R-ABS").version == 1
+    y = app.export_yaml().replace("limit: 250", "limit: .nan", 1)
+    r = c.post("/rules/import", data={"yaml": y, "reason": "x"}, follow_redirects=False)
+    assert app.rule("GEO-R-ABS").params["limit"] == 250

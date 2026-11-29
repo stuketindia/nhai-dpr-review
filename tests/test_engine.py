@@ -111,3 +111,10 @@ def test_confidence_levels_on_real_findings(ran):
     every = findings(app, run_id=run_id)
     assert all(f["confidence"] in ("green", "orange", "red") and f["confidence_reason"] for f in every)
     assert len(findings(app, run_id=run_id, confidence="red")) == len(of(app, run_id, "DQ-UNREAD"))
+
+
+def test_type_mismatch_worded_and_not_green(ran):
+    app, _, run_id = ran
+    mism = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
+    assert mism and "different type" in mism[0]["message"] and "no matching structure" not in mism[0]["message"]
+    assert mism[0]["confidence"] == "orange" and "another type" in mism[0]["confidence_reason"]

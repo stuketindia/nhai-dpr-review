@@ -272,7 +272,7 @@
                         {field: type, op: "in", value: [VUP, LVUP, SVUP, PUP, MNB, MJB, CULVERT, BOX_CULVERT, PIPE_CULVERT]}]}
   clause: "Cross-document consistency (technical schedule vs drawings), tolerance ±50 m"
   suggested_fix: "Show the structure on the Plan & Profile, or correct its chainage/type in Schedule B."
-  message_template: "{type} at {chainage} in Schedule B has no matching structure on the Plan & Profile drawings (drawing shows: {nearby})."
+  message_template: "{type} at {chainage} in Schedule B {issue}."
 
 - rule_id: XD-SPAN
   enabled: true

@@ -91,16 +91,16 @@ def _slug(name: str) -> str:
 
 
 def register(web, ctx) -> None:
-    def run_job(job: str, name: str, folder: Path, officer: str) -> None:
+    def run_job(job: str, name: str, folder: Path, officer: str, use_ai: bool = False) -> None:
         from ..pipeline import run
         st = JOBS[job]
         try:
             st.update(stage="Reading files", detail="parsing, checking every value at its source")
             pkg = folder / "package.db"
             with INGEST_LOCK:  # not the app DB lock: parsing touches only this package's own DB
-                run(folder / "files", pkg, out_dir=folder)
+                run(folder / "files", pkg, out_dir=folder, use_llm=use_ai)  # AI only when the officer asked
             st.update(stage="Checking rules", detail="")
-            pid = ctx.app.add_project(name, folder, pkg)
+            pid = ctx.app.add_project(name, folder, pkg, make_current=False)  # never switch under an open form
             run_rules(ctx.app, pid, f"package uploaded by {officer}")
             st.update(stage="Done", done=True, project_id=pid)
         except Exception as exc:  # noqa: BLE001 — reported to the officer on the screen
@@ -145,7 +145,8 @@ def register(web, ctx) -> None:
             return HTMLResponse("No supported files found (PDF, Excel, PowerPoint, KMZ, images).", status_code=400)
         job = uuid.uuid4().hex[:12]
         JOBS[job] = {"stage": "Queued", "detail": "", "done": False, "error": "", "project_id": None}
-        threading.Thread(target=run_job, args=(job, name, folder, ctx.officer(request)), daemon=True).start()
+        use_ai = form.get("use_ai") == "on"
+        threading.Thread(target=run_job, args=(job, name, folder, ctx.officer(request), use_ai), daemon=True).start()
         return RedirectResponse(f"/project?job={job}", status_code=303)
 
     @web.get("/project/status/{job}")
@@ -157,6 +158,9 @@ def register(web, ctx) -> None:
         form = await request.form()
         p = ctx.project()
         reason = (form.get("reason") or "").strip()
+        if p and form.get("project_id") and form.get("project_id") != str(p["project_id"]):
+            return HTMLResponse("The current project changed since this form was opened. Reload and try again.",
+                                status_code=409)
         if not p or not reason:
             return HTMLResponse("Say why the settings are changing (it is kept in the history).", status_code=400)
         cur = ctx.app.get_settings(p["project_id"])

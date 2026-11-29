@@ -1,6 +1,7 @@
 """Rules screen: list, edit (reason required), preview impact, history, new-rule wizard, YAML export/import."""
 from __future__ import annotations
 
+import math
 import re
 
 from fastapi import Form, Request
@@ -50,6 +51,8 @@ CHECK_HELP = {
 def _num(s: str):
     try:
         v = float(s)
+        if not math.isfinite(v):
+            return v  # kept as-is so validation reports it
         return int(v) if v.is_integer() and "." not in s else v
     except (TypeError, ValueError):
         return s
@@ -85,7 +88,10 @@ def params_from_form(form, base: dict) -> dict:
         elif raw is None:
             continue
         elif key in NUMBER_KEYS:
-            p[key] = _num(raw.strip()) if raw.strip() != "" else 0
+            if raw.strip() == "":
+                p[key] = None if key == "limit" else (1 if key == "scale" else 0)  # an empty limit is an error
+            else:
+                p[key] = _num(raw.strip())
         elif key in LIST_KEYS:
             p[key] = [x.strip() for x in raw.split(",") if x.strip()]
         else:

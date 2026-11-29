@@ -141,11 +141,13 @@ class AppDB:
         return changed
 
     # ---------------- projects & settings ----------------
-    def add_project(self, name: str, folder: Path, package_db: Path) -> int:
+    def add_project(self, name: str, folder: Path, package_db: Path, make_current: bool = True) -> int:
         with self.lock:
-            self.db.execute("UPDATE projects SET is_current=0")
-            return self.x("INSERT INTO projects(name,folder,package_db,created_at,is_current) VALUES(?,?,?,?,1)",
-                          (name, str(folder), str(package_db), now()))
+            if make_current or not self.current_project():
+                self.db.execute("UPDATE projects SET is_current=0")
+                make_current = True
+            return self.x("INSERT INTO projects(name,folder,package_db,created_at,is_current) VALUES(?,?,?,?,?)",
+                          (name, str(folder), str(package_db), now(), int(make_current)))
 
     def projects(self) -> list[dict]:
         return self.q("SELECT * FROM projects ORDER BY project_id")
