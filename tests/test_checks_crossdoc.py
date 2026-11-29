@@ -80,3 +80,16 @@ def test_presence_reports_what_is_nearby(tmp_path):
              link_type="structure", conditions=[{"field": "doc_type", "op": "=", "value": "schedule_b"}])
     hits = run(r, st)
     assert len(hits) == 1 and "MNB" in hits[0].values["nearby"] and "pp:MNB@119+192" in hits[0].record_keys
+
+
+def test_within_range_filters_ranges(tmp_path):
+    st = store(tmp_path)
+    add(st, "schedule_a", "a:LU#1", "listed_section", from_km=121.2, to_km=121.7, kind="land_use", land_use="built-up area")
+    add(st, "schedule_a", "a:LU#2", "listed_section", from_km=121.7, to_km=122.3, kind="land_use", land_use="agriculture")
+    add(st, "schedule_a", "a:LOC#1", "listed_section", from_km=121.2, to_km=121.7, kind="built_up_location")
+    add(st, "schedule_a", "a:LOC#2", "listed_section", from_km=121.8, to_km=122.0, kind="built_up_location")
+    r = rule(check_type="within_range", table="listed_sections", chainage_fields=["from_km", "to_km"],
+             conditions=[{"field": "kind", "op": "=", "value": "built_up_location"}],
+             range_kinds=["land_use"], range_docs=["schedule_a"],
+             range_conditions=[{"field": "land_use", "op": "=", "value": "built-up area"}])
+    assert [h.record_keys for h in run(r, st)] == [["a:LOC#2"]]  # inside agriculture, not built-up

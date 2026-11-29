@@ -167,6 +167,8 @@ class Rule(BaseModel):
                 errs.append("chainage_fields: at least one")
             if not p.get("range_kinds"):
                 errs.append("range_kinds: at least one")
+            for c in p.get("range_conditions", []) or []:
+                field(cols.get("listed_sections"), c.get("field"), "range_conditions")
             if p.get("match_field"):
                 field(tc, p["match_field"].get("row"), "match_field.row")
                 field(cols.get("listed_sections"), p["match_field"].get("range"), "match_field.range")

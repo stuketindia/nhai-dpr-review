@@ -62,7 +62,8 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "min_k_headlight": "min_k_headlight", "grade_in": "grade_in", "grade_out": "grade_out"}),
     "listed_sections": ("listed_section", {
         "from_km": "from_km", "to_km": "to_km", "length_m": "length_m", "speed_kmph": "speed_kmph",
-        "kind": "kind", "description": "description"}),
+        "kind": "kind", "description": "description", "land_use": "land_use", "length_diff_m": "length_diff_m",
+        "gap_to_next_m": "gap_to_next_m"}),
     "boq_items": ("boq_item", {
         "sheet": "_sheet", "item_no": "_item_no", "item_ref": "item_ref", "morth_ref": "morth_ref",
         "description": "description", "unit": "unit", "qty": "qty", "rate": "rate", "amount": "amount"}),

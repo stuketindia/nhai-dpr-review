@@ -304,7 +304,16 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
 _SPEED = re.compile(r"^(\d{2,3})\s*(?:km/?h|kmph)$", re.I)
 
 
-def _range_kind(page_text: str, section: str, description: str) -> str:
+def _range_kind(page_text: str, section: str, description: str, header: str = "") -> str:
+    h = header.lower()
+    if "land use" in h:
+        return "land_use"
+    if re.search(r"\bkv\b|crossing", h):
+        return "utility"
+    if "carriageway" in h and "existing" in h:
+        return "existing_lanes"
+    if "location" in h and "existing" in h:
+        return "built_up_location"
     if re.search(r"deviation\s+in\s+design\s*speed", page_text, re.I):
         return "speed_deviation"
     if re.search(r"sharp\s+curve", description, re.I):
@@ -318,25 +327,32 @@ def parse_range_tables(fi: FileInfo) -> list[Fact]:
     """Rows holding a FROM and a TO chainage become `listed_section` records (sections another document lists)."""
     out: list[Fact] = []
     page_text: dict[int, str] = {}
+    land_use: list[tuple[str, float, float, TCell, Fact, _Doc, RawTable]] = []
     for st, t in _tables(fi):
         if t.page not in page_text:
             page_text[t.page] = st.doc[t.page - 1].get_text()
+        header_text = " ".join(h.text for h in t.header)
         for n, row in enumerate(t.rows, start=1):
             cells = sorted(row, key=lambda c: c.bbox[0])
             if not cells or not _SR.match(cells[0].text):
                 continue
             chs, speed, length, desc = [], None, None, []
+            length_label = ""
             for c in cells[1:]:
                 label = t.label_for(c)
                 m = map_label(label)
-                norm, system = _chainage(c.text, m[1] if m and m[0] in CH_FIELDS else None)
+                # the chainage system comes only from words in the header (or cell), never from 'From'/'To' alone
+                low = label.lower()
+                hdr_system = "existing" if "existing" in low else "design" if "design" in low else None
+                norm, system = _chainage(c.text, hdr_system)
                 if norm is not None and "+" in c.text:
                     chs.append((c, norm, system or "unknown"))
                 elif _SPEED.match(c.text):
                     speed = c
                 elif m and m[0] == "length_m":
-                    length = c
-                else:
+                    if length is None:  # the first length column; others (e.g. LT next to 11 KV) are not mixed in
+                        length, length_label = c, label
+                elif parse_quantity(c.text)[0] is None:
                     desc.append(c)
             pair = None
             for sys_pref in ("design", "unknown", "existing"):
@@ -348,7 +364,7 @@ def parse_range_tables(fi: FileInfo) -> list[Fact]:
                 continue
             key = _unique(st, f"{fi.doc_type.value}:SEC#{t.page}.{n}")
             description = " ".join(c.text for c in desc)
-            kind = _range_kind(page_text[t.page], t.section, description)
+            kind = _range_kind(page_text[t.page], t.section, description, header_text)
             (a, a_km, a_sys), (b, b_km, _) = pair
             out.append(_fact(st, t, key, "listed_section", "from_km", a.text, a.bbox, a_km, "km", a_sys))
             out.append(_fact(st, t, key, "listed_section", "to_km", b.text, b.bbox, b_km, "km", a_sys))
@@ -357,10 +373,27 @@ def parse_range_tables(fi: FileInfo) -> list[Fact]:
                                  int(_SPEED.match(speed.text).group(1)), "km/h"))
             if length is not None:
                 num, unit = parse_quantity(length.text)
+                if num is not None and re.search(r"\bkm\b", length_label, re.I):
+                    num = round(num * 1000, 3)  # the column is in km; stored in m (raw text kept as printed)
                 out.append(_fact(st, t, key, "listed_section", "length_m", length.text, length.bbox, num, "m"))
+                if num is not None:
+                    span = round(abs(b_km - a_km) * 1000, 3)
+                    out.append(_fact(st, t, key, "listed_section", "length_diff_m", length.text, length.bbox,
+                                     round(abs(num - span), 3), "m", method=Method.derived,
+                                     inputs=[f"{key}|from_km", f"{key}|to_km", f"{key}|length_m"]))
             if desc:
-                out.append(_fact(st, t, key, "listed_section", "description", description, _union([c.bbox for c in desc]),
-                                 description))
+                # each part cites its own cell (joined), so scattered cells are verified one by one
+                out.append(Fact(record_type="listed_section", record_key=key, field="description",
+                                value_raw=" | ".join(c.text for c in desc), value_norm=description,
+                                sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type,
+                                                page=t.page, bbox=tuple(round(v, 2) for v in c.bbox),
+                                                section=t.section, table_id=t.table_id, text_snippet=c.text)
+                                         for c in desc],
+                                method=Method.joined, extractor_ver=EXTRACTOR_VER))
+            if kind == "land_use" and desc:
+                out.append(_fact(st, t, key, "listed_section", "land_use", desc[0].text, desc[0].bbox,
+                                 desc[0].text.strip().lower()))
+                land_use.append((key, a_km, b_km, b, None, st, t))
             # the kind is our classification of the table, cited to the row's first chainage cell
             out.append(Fact(record_type="listed_section", record_key=key, field="kind", value_raw=a.text,
                             value_norm=kind, sources=[Source(file_id=fi.file_id, file_name=fi.name,
@@ -368,6 +401,12 @@ def parse_range_tables(fi: FileInfo) -> list[Fact]:
                                                              section=t.section, table_id=t.table_id,
                                                              text_snippet=f"classified as {kind}")],
                             method=Method.table_parse, extractor_ver=EXTRACTOR_VER))
+    # land-use stretches must join end to end: gap (or overlap) to the next stretch, in metres
+    land_use.sort(key=lambda x: x[1])
+    for (key, _, to_km, to_cell, _, st, t), nxt in zip(land_use, land_use[1:]):
+        gap = round((nxt[1] - to_km) * 1000, 3)
+        out.append(_fact(st, t, key, "listed_section", "gap_to_next_m", to_cell.text, to_cell.bbox, gap, "m",
+                         method=Method.derived, inputs=[f"{key}|to_km", f"{nxt[0]}|from_km"]))
     return out
 
 

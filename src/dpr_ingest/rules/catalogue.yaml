@@ -466,6 +466,44 @@
   suggested_fix: "Correct the printed total or the rows it adds up."
   message_template: "A table prints a total of {printed_total}, but its rows add up to {computed_sum} (difference {diff})."
 
+- rule_id: SEC-LENGTH
+  enabled: true
+  check_type: threshold
+  title: Printed length differs from its chainages
+  category: Cross-document
+  severity: Minor
+  params: {table: listed_sections, field: length_diff_m, op: "<=", limit: 1, unit: m,
+           conditions: [{field: kind, op: in, value: [land_use, existing_lanes, speed_deviation, realignment]}]}
+  clause: "Internal arithmetic of the DPR's own tables (length = to − from). Only tables whose length column means the chainage span are checked; both-side totals, utility lines and barrier lengths are not."
+  suggested_fix: "Correct the length or the chainages of this row."
+  message_template: "Row {from_km}–{to_km} km prints a length of {length_m} m, which differs from its chainages by {value} m."
+
+- rule_id: LANDUSE-GAP
+  enabled: true
+  check_type: threshold
+  title: Gap or overlap in Schedule A land-use stretches
+  category: Cross-document
+  severity: Minor
+  params: {table: listed_sections, field: gap_to_next_m, op: "<=", limit: 0, abs: true, unit: m,
+           conditions: [{field: kind, op: "=", value: land_use}]}
+  clause: "Schedule A land-use stretches must cover the existing road end to end"
+  suggested_fix: "Close the gap or remove the overlap between consecutive land-use stretches."
+  message_template: "Land-use stretch ending at {to_km} km leaves a gap/overlap of {value} m before the next stretch."
+
+- rule_id: BUILTUP-LISTED
+  enabled: true
+  check_type: within_range
+  title: Built-up location outside a built-up land-use stretch
+  category: Cross-document
+  severity: Minor
+  params: {table: listed_sections, chainage_fields: [from_km, to_km],
+           conditions: [{field: kind, op: "=", value: built_up_location}],
+           range_kinds: [land_use], range_docs: [schedule_a],
+           range_conditions: [{field: land_use, op: "=", value: built-up area}]}
+  clause: "Schedule A internal consistency (built-up locations vs land use)"
+  suggested_fix: "Make the built-up location list and the land-use table agree."
+  message_template: "Built-up location {description} at {from_km}–{to_km} km is not inside any stretch the land-use table marks as built-up."
+
 - rule_id: COMP-DOCS
   enabled: true
   check_type: required_document

@@ -118,3 +118,11 @@ def test_type_mismatch_worded_and_not_green(ran):
     mism = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
     assert mism and "different type" in mism[0]["message"] and "no matching structure" not in mism[0]["message"]
     assert mism[0]["confidence"] == "orange" and "another type" in mism[0]["confidence_reason"]
+
+
+def test_section_length_only_where_it_means_the_span(ran):
+    """Spot-check 30 Nov: 84 of 91 Schedule B 'length' mismatches were both-side totals (exactly 2x the span) and the
+    rest utility/barrier lengths; the rule only checks tables whose length column is the chainage span."""
+    app, _, run_id = ran
+    assert of(app, run_id, "SEC-LENGTH") == []
+    assert of(app, run_id, "LANDUSE-GAP") == [] and of(app, run_id, "BUILTUP-LISTED") == []

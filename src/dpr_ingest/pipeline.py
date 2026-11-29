@@ -21,13 +21,13 @@ from .parsers.pdf_text import chunks
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "13"  # bump whenever a parser changes its output
+CACHE_VERSION = "14"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: parse_tcs_sections,
     DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi),
     DocType.tcs_schedule: lambda fi: parse_tcs_schedule_pdf(fi) + parse_table_totals(fi),
-    DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_table_totals(fi),
+    DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_b: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_d: lambda fi: parse_range_tables(fi) + parse_deviation_list(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: parse_plan_profile(fi) + parse_pp_structures(fi),

@@ -233,7 +233,7 @@ def check_within_range(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     tol = float(p.get("tolerance_km", 0) or 0)
     ranges = [r for r in _rows(st, "listed_sections")
               if r.get("kind") in p["range_kinds"] and (not p.get("range_docs") or r["doc_type"] in p["range_docs"])
-              and _num(r.get("from_km")) and _num(r.get("to_km"))]
+              and _num(r.get("from_km")) and _num(r.get("to_km")) and _cond_ok(r, p.get("range_conditions"), settings)]
     mf = p.get("match_field") or {}
     hits = []
     for row in _rows(st, p["table"]):
