@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Search</h1>
+<form class="filters" method="get" action="/search"><input type="text" name="q" value="{{ q }}" placeholder="A chainage like 130+250, or words like vehicular underpass" aria-label="Search all documents" style="min-width:420px" autofocus>
+  <button class="btn primary" type="submit">Search</button></form>
+{% if q %}<p class="sub">{{ hits|length }} passage{{ 's' if hits|length != 1 }} found{% if hits|length == 40 %} (first 40){% endif %}.</p>{% endif %}
+{% for h in hits %}
+<div class="panel" style="margin-bottom:10px"><div class="muted" style="font-size:12px">{{ h.file }}, page {{ h.page }}{% if h.section %}, {{ h.section[:80] }}{% endif %}{% if h.verification != 'verified' %} <span class="cdot orange" title="read from an image, check it"></span>{% endif %}</div>
+  <div>{{ h.text[:700] }}{% if h.text|length > 700 %}…{% endif %}</div></div>
+{% else %}{% if q %}<p class="muted">Nothing found. Try a shorter phrase or a chainage written like 130+250.</p>{% endif %}{% endfor %}
+{% endblock %}

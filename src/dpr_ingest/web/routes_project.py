@@ -1,5 +1,169 @@
-"""project screen (filled in by its own task)."""
+"""Project screen: upload a DPR package (files or zip) and run it; project settings; switching projects; search."""
+from __future__ import annotations
+
+import re
+import shutil
+import threading
+import time
+import uuid
+import zipfile
+from pathlib import Path, PurePosixPath
+
+from fastapi import Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+
+from ..inventory import SUPPORTED
+from ..rules.engine import run_rules
+from ..store import Store
+
+MAX_UPLOAD_BYTES = 2_500_000_000  # whole package, unzipped
+MAX_FILES = 2000
+JOBS: dict[str, dict] = {}
+INGEST_LOCK = threading.Lock()  # one package parsed at a time; officers keep working meanwhile
+
+
+class UnsafeArchive(ValueError):
+    pass
+
+
+def safe_extract(zf: zipfile.ZipFile, dest: Path) -> list[Path]:
+    """Extract only plain files that stay inside dest; refuse the whole archive otherwise (zip-slip, bombs)."""
+    infos = [i for i in zf.infolist() if not i.is_dir()]
+    if len(infos) > MAX_FILES:
+        raise UnsafeArchive(f"unsafe archive: more than {MAX_FILES} files")
+    if sum(i.file_size for i in infos) > MAX_UPLOAD_BYTES:
+        raise UnsafeArchive("unsafe archive: too large when unpacked")
+    dest = dest.resolve()
+    plan = []
+    for i in infos:
+        p = PurePosixPath(i.filename.replace("\\", "/"))
+        if p.is_absolute() or ".." in p.parts or (i.external_attr >> 16) & 0o170000 == 0o120000:
+            raise UnsafeArchive(f"unsafe archive entry: {i.filename}")
+        target = (dest / Path(*p.parts)).resolve()
+        if dest not in target.parents:
+            raise UnsafeArchive(f"unsafe archive entry: {i.filename}")
+        plan.append((i, target))
+    out = []
+    for i, target in plan:
+        if target.suffix.lower() not in SUPPORTED:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with zf.open(i) as src, open(target, "wb") as dst:
+            shutil.copyfileobj(src, dst)
+        out.append(target)
+    return out
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")[:40] or "package"
 
 
 def register(web, ctx) -> None:
-    pass
+    def run_job(job: str, name: str, folder: Path, officer: str) -> None:
+        from ..pipeline import run
+        st = JOBS[job]
+        try:
+            st.update(stage="Reading files", detail="parsing, checking every value at its source")
+            pkg = folder / "package.db"
+            with INGEST_LOCK:  # not the app DB lock: parsing touches only this package's own DB
+                run(folder / "files", pkg, out_dir=folder)
+            st.update(stage="Checking rules", detail="")
+            pid = ctx.app.add_project(name, folder, pkg)
+            run_rules(ctx.app, pid, f"package uploaded by {officer}")
+            st.update(stage="Done", done=True, project_id=pid)
+        except Exception as exc:  # noqa: BLE001 — reported to the officer on the screen
+            st.update(stage="Failed", error=f"{type(exc).__name__}: {exc}"[:300], done=False)
+
+    @web.get("/project", response_class=HTMLResponse)
+    def project_page(request: Request, job: str = ""):
+        p = ctx.project()
+        runs = ctx.app.q("SELECT run_id, started_at, triggered_by, counts_json FROM runs WHERE project_id=? "
+                         "ORDER BY run_id DESC LIMIT 10", (p["project_id"],)) if p else []
+        return ctx.page(request, "project.html", "project", "Project", job=job if job in JOBS else "",
+                        settings=ctx.app.get_settings(p["project_id"]) if p else {}, runs=runs,
+                        settings_history=ctx.app.settings_history(p["project_id"])[:8] if p else [])
+
+    @web.post("/project/upload")
+    async def upload(request: Request):
+        form = await request.form()
+        name = (form.get("name") or "").strip() or "DPR package"
+        files: list[UploadFile] = [f for f in form.getlist("files") if hasattr(f, "filename") and f.filename]
+        if not files:
+            return HTMLResponse("Choose at least one file or a .zip of the package.", status_code=400)
+        folder = ctx.out_dir / "projects" / f"{time.strftime('%Y%m%d-%H%M%S')}-{_slug(name)}"
+        dest = folder / "files"
+        dest.mkdir(parents=True, exist_ok=True)
+        total = 0
+        try:
+            for f in files:
+                data = await f.read()
+                total += len(data)
+                if total > MAX_UPLOAD_BYTES:
+                    raise UnsafeArchive("unsafe upload: package too large")
+                fname = PurePosixPath(f.filename.replace("\\", "/")).name
+                if fname.lower().endswith(".zip"):
+                    import io
+                    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+                        safe_extract(zf, dest)
+                elif Path(fname).suffix.lower() in SUPPORTED:
+                    (dest / fname).write_bytes(data)
+        except (UnsafeArchive, zipfile.BadZipFile) as exc:
+            shutil.rmtree(folder, ignore_errors=True)
+            return HTMLResponse(f"Upload refused: {exc}", status_code=400)
+        if not any(dest.rglob("*")):
+            shutil.rmtree(folder, ignore_errors=True)
+            return HTMLResponse("No supported files found (PDF, Excel, PowerPoint, KMZ, images).", status_code=400)
+        job = uuid.uuid4().hex[:12]
+        JOBS[job] = {"stage": "Queued", "detail": "", "done": False, "error": "", "project_id": None}
+        threading.Thread(target=run_job, args=(job, name, folder, ctx.officer(request)), daemon=True).start()
+        return RedirectResponse(f"/project?job={job}", status_code=303)
+
+    @web.get("/project/status/{job}")
+    def status(job: str):
+        return JSONResponse(JOBS.get(job, {"stage": "Unknown job", "done": False, "error": "unknown job"}))
+
+    @web.post("/project/settings")
+    async def settings(request: Request):
+        form = await request.form()
+        p = ctx.project()
+        reason = (form.get("reason") or "").strip()
+        if not p or not reason:
+            return HTMLResponse("Say why the settings are changing (it is kept in the history).", status_code=400)
+        cur = ctx.app.get_settings(p["project_id"])
+        new = {"terrain": form.get("terrain", cur["terrain"])}
+        try:
+            for k in ("ruling_speed", "min_speed"):
+                if form.get(k):
+                    new[k] = int(float(form.get(k)))
+            if form.get("limit_from") and form.get("limit_to"):
+                new["limits_km"] = [float(form.get("limit_from")), float(form.get("limit_to"))]
+        except ValueError:
+            return HTMLResponse("Speeds and chainage limits must be numbers.", status_code=400)
+        for k, v in new.items():
+            if v != cur.get(k):
+                ctx.app.save_setting(p["project_id"], k, v, ctx.officer(request), reason)
+        run_rules(ctx.app, p["project_id"], f"settings changed by {ctx.officer(request)}")
+        return RedirectResponse("/project?msg=Settings saved; findings updated.", status_code=303)
+
+    @web.post("/project/switch")
+    async def switch(request: Request):
+        form = await request.form()
+        try:
+            pid = int(form.get("project_id"))
+        except (TypeError, ValueError):
+            return RedirectResponse("/", status_code=303)
+        if any(p["project_id"] == pid for p in ctx.app.projects()):
+            ctx.app.set_current(pid)
+        return RedirectResponse("/", status_code=303)
+
+    @web.get("/search", response_class=HTMLResponse)
+    def search(request: Request, q: str = ""):
+        p = ctx.project()
+        hits = []
+        if q.strip() and p:
+            st = Store(p["package_db"])
+            names = {r["file_id"]: r["name"] for r in st.query("SELECT file_id, name FROM files")}
+            for h in st.search('"' + q.replace('"', '""') + '"', limit=40):
+                h["file"] = names.get(h["file_id"], h["file_id"])
+                hits.append(h)
+        return ctx.page(request, "search.html", "search", "Search", q=q, hits=hits)

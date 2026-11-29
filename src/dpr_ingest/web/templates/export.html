@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Export</h1>
+<p class="sub">{{ counts.accepted + counts.edited }} of {{ total }} findings are accepted or edited and will go into the letter. {{ counts.open }} still open, {{ counts.rejected }} rejected.</p>
+<div class="grid2" style="margin-top:0">
+  <section class="panel"><h2>Observation letter</h2>
+    <p>A Word document for the consultant: accepted and edited observations, grouped by severity, each with page or cell references, the requirement and the suggested action. Marked as a machine-assisted review.</p>
+    <a class="btn primary" href="/export/letter.docx">Download letter (.docx)</a></section>
+  <section class="panel"><h2>Findings register</h2>
+    <p>Every finding from the latest run with its status, officer, note, references and rule version, for the file.</p>
+    <a class="btn" href="/export/register.xlsx">Download register (.xlsx)</a></section>
+</div>
+{% endblock %}

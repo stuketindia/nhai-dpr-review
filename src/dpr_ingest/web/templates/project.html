@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Project</h1>
+<p class="sub">Upload a DPR package to review it, or change this project's settings.</p>
+{% if job %}<div class="panel" data-job="{{ job }}" role="status" style="margin-bottom:16px"><b>Processing the package.</b> <span class="stage">Starting</span>
+  <p class="muted" style="margin:4px 0 0">Every value is read and checked at its page or cell. Large drawing sets take a few minutes.</p></div>{% endif %}
+<div class="grid2" style="margin-top:0">
+  <section class="panel">
+    <h2>Upload a package</h2>
+    <form method="post" action="/project/upload" enctype="multipart/form-data">
+      <label for="pname">Project name</label><input id="pname" type="text" name="name" placeholder="e.g. NH-753B Sagbara–Netrang" style="width:100%" required>
+      <label for="pfiles" style="display:block;margin-top:10px">Files: PDFs, Excel, PowerPoint, KMZ, or one .zip of everything</label>
+      <input id="pfiles" type="file" name="files" multiple required accept=".pdf,.xlsx,.xlsm,.pptx,.kmz,.kml,.zip,.png,.jpg,.jpeg,.tif,.tiff">
+      <p><button class="btn primary" type="submit">Upload and review</button></p>
+    </form>
+  </section>
+  {% if project %}
+  <section class="panel">
+    <h2>Settings for {{ project.name }}</h2>
+    <form method="post" action="/project/settings">
+      <label>Terrain <select class="f" name="terrain">{% for t, l in [('plain_rolling','Plain and rolling'),('mountainous','Mountainous'),('steep','Steep')] %}<option value="{{ t }}" {% if settings.terrain == t %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <div class="row" style="display:flex;gap:10px;margin-top:8px">
+        <label>Ruling speed (km/h) <input type="number" name="ruling_speed" value="{{ settings.ruling_speed }}" style="width:90px"></label>
+        <label>Minimum speed (km/h) <input type="number" name="min_speed" value="{{ settings.min_speed }}" style="width:90px"></label></div>
+      <div class="row" style="display:flex;gap:10px;margin-top:8px">
+        <label>Project from (km) <input type="number" step="0.001" name="limit_from" value="{{ settings.limits_km[0] }}" style="width:110px"></label>
+        <label>to (km) <input type="number" step="0.001" name="limit_to" value="{{ settings.limits_km[1] }}" style="width:110px"></label></div>
+      <label style="display:block;margin-top:8px">Why (required) <input type="text" name="reason" required style="width:100%"></label>
+      <p><button class="btn" type="submit">Save settings and re-check</button></p>
+    </form>
+    {% if settings_history %}<details><summary class="muted">Settings history</summary><ul class="history">
+      {% for h in settings_history %}<li>{{ h.created_at[:16].replace('T',' ') }}: {{ h.key }} = {{ h.value_json }} by {{ h.author }} ({{ h.reason }})</li>{% endfor %}</ul></details>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% if runs %}
+<section class="panel" style="margin-top:16px"><h2>Rule runs</h2>
+  <table class="t"><tr><th>Run</th><th>When</th><th>Why</th><th>Findings</th></tr>
+  {% for r in runs %}<tr><td>{{ r.run_id }}</td><td>{{ r.started_at[:16].replace('T',' ') }}</td><td>{{ r.triggered_by }}</td><td class="muted">{{ r.counts_json }}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,78 @@
+import io
+import time
+import zipfile
+
+from conftest import find
+
+
+def _zip(entries: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in entries.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+def test_upload_zip_creates_project_and_runs_rules(dash, sample):
+    c, app, pid = dash
+    sched_d = find(sample, "Schedule D*.pdf").read_bytes()
+    r = c.post("/project/upload", data={"name": "Test package"},
+               files={"files": ("pkg.zip", _zip({"pkg/Schedule D (NH-753B).pdf": sched_d}), "application/zip")},
+               follow_redirects=False)
+    assert r.status_code == 303
+    job = r.headers["location"].rsplit("=", 1)[-1]
+    for _ in range(120):
+        s = c.get(f"/project/status/{job}").json()
+        if s["done"] or s["error"]:
+            break
+        time.sleep(1)
+    assert s["done"] and not s["error"], s
+    proj = app.current_project()
+    assert proj["name"] == "Test package" and proj["project_id"] != pid
+    rows = app.q("SELECT COUNT(*) n FROM runs WHERE project_id=?", (proj["project_id"],))
+    assert rows[0]["n"] >= 1
+    assert any(f["rule_id"] == "COMP-DOCS" for f in app.q("SELECT rule_id FROM findings WHERE project_id=?",
+                                                           (proj["project_id"],)))
+
+
+def test_zip_slip_refused(dash, tmp_path):
+    c, app, pid = dash
+    before = len(app.projects())
+    r = c.post("/project/upload", data={"name": "evil"},
+               files={"files": ("e.zip", _zip({"../../evil.txt": b"x"}), "application/zip")})
+    assert r.status_code == 400 and "unsafe" in r.text.lower()
+    assert len(app.projects()) == before
+    assert not (tmp_path / "evil.txt").exists()
+
+
+def test_settings_need_reason(dash):
+    c, app, pid = dash
+    r = c.post("/project/settings", data={"terrain": "mountainous", "reason": ""})
+    assert r.status_code == 400
+    r = c.post("/project/settings", data={"terrain": "mountainous", "ruling_speed": "60", "min_speed": "40",
+                                          "limit_from": "116.67", "limit_to": "172.9", "reason": "hill stretch"},
+               follow_redirects=False)
+    assert r.status_code == 303 and app.get_settings(pid)["terrain"] == "mountainous"
+
+
+def test_export_downloads(dash):
+    c, _, _ = dash
+    assert c.get("/export").status_code == 200
+    r = c.get("/export/letter.docx")
+    assert r.status_code == 200 and "wordprocessingml" in r.headers["content-type"]
+    r = c.get("/export/register.xlsx")
+    assert r.status_code == 200 and "spreadsheetml" in r.headers["content-type"]
+
+
+def test_search_page(dash):
+    c, _, _ = dash
+    r = c.get("/search?q=130%2B250")
+    assert r.status_code == 200 and "Schedule B" in r.text
+    assert c.get("/search").status_code == 200
+
+
+def test_switch_project(dash, tmp_path):
+    c, app, pid = dash
+    other = app.add_project("Other", tmp_path, tmp_path / "none.db")
+    c.post("/project/switch", data={"project_id": str(pid)})
+    assert app.current_project()["project_id"] == pid
