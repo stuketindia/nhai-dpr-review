@@ -1,0 +1,55 @@
+<section class="detail" id="detail" aria-live="polite">
+  {% set sev = f.edited_severity or f.severity %}
+  <div class="row1" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span class="sev {{ sev }}">{{ sev }}</span>
+    <span class="status {{ f.status }}">{{ f.status }}{% if f.status != 'open' and f.officer %} by {{ f.officer }}{% endif %}</span>
+    <span class="muted">{{ f.rule_id }} v{{ f.rule_version }}{% if f.chainage_km is not none %}, Ch. {{ f.chainage_km|ch }}{% endif %}</span>
+  </div>
+  <h2 style="margin-top:8px">{{ f.edited_title or f.title }}</h2>
+  {% if machine %}<span class="machine">Machine-generated finding, for officer review</span>{% endif %}
+  <div class="conf-note {{ f.confidence }}"><span class="cdot {{ f.confidence }}"></span>
+    <b>{{ {'green': 'Confident', 'orange': 'Partly confident', 'red': 'Not confident'}[f.confidence] }}.</b> {{ f.confidence_reason }}</div>
+  <p>{{ body }}</p>
+  {% if f.note and f.note == 'evidence changed since review' %}<div class="error">The evidence changed since this was last reviewed. Please look again.</div>{% endif %}
+
+  <h3 style="margin:14px 0 4px;font-size:15px">Evidence</h3>
+  <div class="evidence">
+    {% for e in ev %}
+    <div class="ev">
+      <header><b>{{ e.file }}</b>{% if e.sheet %}, sheet {{ e.sheet }}, cell {{ e.cell }}{% else %}, page {{ e.page }}{% endif %}<br>
+        {{ e.field }} = <b>{{ e.value }}</b> <span class="cdot {{ 'green' if e.verification == 'verified' else 'orange' }}" title="{{ e.verification }}"></span>
+        <a href="/data/fact/{{ e.fact_id }}" target="_blank" rel="noopener">open</a></header>
+      {% if e.xl %}
+      <div class="xl"><table><tr><th></th>{% for l in e.xl.letters %}<th>{{ l }}</th>{% endfor %}</tr>
+        {% for r in e.xl.rows %}<tr><th>{{ r.n }}</th>{% for c in r.cells %}<td {% if c.hl %}class="hl"{% endif %}>{{ c.v }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+      {% elif e.page %}
+      <img loading="lazy" src="/data/render?source_id={{ e.source_id }}" alt="{{ e.file }} page {{ e.page }}, {{ e.field }} highlighted">
+      {% endif %}
+    </div>
+    {% else %}<p class="muted">This finding is about the package as a whole; there is no single page to show.</p>{% endfor %}
+  </div>
+  {% if more %}<p class="muted">{{ more }} more cited value{{ 's' if more != 1 }} not shown. Open the register export for the full list.</p>{% endif %}
+
+  <dl class="facts">
+    <dt>Requirement</dt><dd>{{ f.clause }}{% if f.clause_source %} (<a href="{{ f.clause_source }}" target="_blank" rel="noopener">source{% if f.clause_page %}, p.{{ f.clause_page }}{% endif %}</a>){% endif %}</dd>
+    <dt>Suggested action</dt><dd>{{ f.suggested_fix }}</dd>
+    <dt>Documents</dt><dd>{{ f.doc_types|join(", ") }}</dd>
+  </dl>
+
+  <form class="actions" method="post" action="/findings/{{ f.id }}/decide" data-target="#detail">
+    {% if error %}<div class="error" style="width:100%">{{ error }}</div>{% endif %}
+    <textarea name="note" aria-label="Note for the consultant or the file" placeholder="Note (optional)">{{ f.note if f.note and f.note != 'evidence changed since review' else '' }}</textarea>
+    <button class="btn primary" name="status" value="accepted" type="submit">Accept</button>
+    <button class="btn danger" name="status" value="rejected" type="submit">Reject</button>
+    <details style="width:100%"><summary>Edit before accepting</summary>
+      <label>Title <input type="text" name="edited_title" value="{{ f.edited_title or '' }}" style="width:100%"></label>
+      <label>Observation text <textarea name="edited_message">{{ f.edited_message or '' }}</textarea></label>
+      <label>Severity <select class="f" name="edited_severity"><option value="">unchanged</option>
+        {% for s in severities %}<option {% if f.edited_severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+      <button class="btn" name="status" value="edited" type="submit">Save edited observation</button>
+    </details>
+  </form>
+  {% if history %}<details><summary class="muted">Decision history</summary><ul class="history">
+    {% for h in history %}<li>{{ h.decided_at[:16].replace('T', ' ') }}: {{ h.status }} by {{ h.officer }}{% if h.note %} ({{ h.note }}){% endif %}</li>{% endfor %}
+  </ul></details>{% endif %}
+</section>

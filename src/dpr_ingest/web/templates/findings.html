@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Findings</h1>
+{% if not project %}<p class="sub">No project yet. Upload a package on the <a href="/project">Project</a> screen.</p>{% else %}
+<p class="sub">{{ items|length }} shown of {{ total }}. Press <span class="kbd">J</span> and <span class="kbd">K</span> to move through the list.</p>
+<form class="filters" method="get" action="/findings">
+  <select name="severity" aria-label="Severity"><option value="">Any severity</option>{% for s in severities %}<option {% if params.severity == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <select name="confidence" aria-label="Confidence"><option value="">Any confidence</option>
+    {% for c, label in [('green','Confident'),('orange','Partly confident'),('red','Not confident')] %}<option value="{{ c }}" {% if params.confidence == c %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select name="status" aria-label="Status"><option value="">Any status</option>{% for s in ['open','accepted','edited','rejected'] %}<option {% if params.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+  <select name="category" aria-label="Category"><option value="">Any category</option>{% for c in categories %}<option {% if params.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+  <select name="rule_id" aria-label="Rule"><option value="">Any rule</option>{% for r in rules %}<option {% if params.rule_id == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <select name="doc" aria-label="Document"><option value="">Any document</option>{% for d in docs %}<option {% if params.doc == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+  <input type="text" name="q" value="{{ params.q }}" placeholder="Search text" aria-label="Search findings">
+  {% if params.ch %}<input type="hidden" name="ch" value="{{ params.ch }}"><span class="muted">near km {{ params.ch }}</span>{% endif %}
+  <button class="btn" type="submit">Filter</button> <a href="/findings">Clear</a>
+</form>
+<div class="inbox">
+  <div class="list" role="list">
+    {% for f in items %}
+    {% set sev = f.edited_severity or f.severity %}
+    <a class="item" role="listitem" href="{{ link(f) }}" {% if sel and f.id == sel.id %}aria-current="true"{% endif %}>
+      <div class="row1"><span class="sev {{ sev }}">{{ sev }}</span><span class="cdot {{ f.confidence }}" title="{{ f.confidence_reason }}"></span>
+        <span class="muted" style="margin-left:auto">{% if f.chainage_km is not none %}Ch. {{ f.chainage_km|ch }}{% endif %}</span>
+        {% if f.status != 'open' %}<span class="status {{ f.status }}">{{ f.status }}</span>{% endif %}</div>
+      <div class="ttl">{{ f.edited_title or f.title }}</div>
+      <div class="meta">{{ f.rule_id }}, {{ f.doc_types|join(", ") }}</div>
+    </a>
+    {% else %}<p class="muted" style="padding:12px">No findings match these filters.</p>{% endfor %}
+  </div>
+  {% if sel %}{% include "_finding_detail.html" %}{% else %}<section class="detail"><p class="muted">Select a finding to see its evidence.</p></section>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

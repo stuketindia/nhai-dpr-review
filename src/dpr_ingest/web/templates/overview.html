@@ -5,7 +5,7 @@
   <p class="sub">Upload a DPR package on the <a href="/project">Project</a> screen to start a review.</p>
 {% else %}
 <h1>{{ project.name }}</h1>
-<p class="sub">{{ road.title }}. Design chainage {{ road.from_label }} to {{ road.to_label }}.
+<p class="sub">Design chainage {{ road.from_label }} to {{ road.to_label }}.
   Last checked {{ last_run_at or "never" }}{% if rule_changes %}; {{ rule_changes }} rule change{{ 's' if rule_changes != 1 }} since then{% endif %}.</p>
 
 <section class="road-wrap" aria-labelledby="road-h">
