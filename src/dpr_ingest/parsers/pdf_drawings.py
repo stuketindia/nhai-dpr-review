@@ -142,3 +142,88 @@ def _sfact(fi, pno, key, fld, raw, rect, norm, unit=None, design=False, method=M
                                 bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}", text_snippet=raw)],
                 method=method, chainage_system=ChainageSystem.design if design else None,
                 inputs=inputs or [], extractor_ver=EXTRACTOR_VER)
+
+
+# ---------- TCS drawings: component widths from the dimension chain ----------
+_TCS_CODE = re.compile(r"^TCS\s*-\s*(\d+)\s*\(?\s*([A-Z])?\s*\)?$")  # 'TCS-1', 'TCS-7 (A)', 'TCS- 9 (A)', 'TCS-11(A)'
+_DIM = re.compile(r"^\d{3,5}$")
+COMPONENTS = {  # label word that anchors the component -> field
+    "carriageway_mm": re.compile(r"^CARR?IA?GEWAY$", re.I),
+    "paved_shoulder_mm": re.compile(r"^PAVED$", re.I),
+    "earthen_shoulder_mm": re.compile(r"^EARTHEN$", re.I),
+}
+PAIR_MAX_PT = 60.0
+
+
+def _dimension_chain(lines: list[tuple[str, pymupdf.Rect]]) -> tuple[list[tuple[str, pymupdf.Rect]], str] | None:
+    """The longest run of mm numbers lined up in one column (or row): the drawing's dimension chain."""
+    dims = [(t, r) for t, r in lines if _DIM.match(t) and r.get_area() > 0]
+    best, axis = [], ""
+    for t0, r0 in dims:
+        col = [(t, r) for t, r in dims if abs(r.x0 - r0.x0) < 4]  # same column -> chain runs along y
+        row = [(t, r) for t, r in dims if abs(r.y0 - r0.y0) < 4]  # same row -> chain runs along x
+        if len(col) > len(best):
+            best, axis = col, "y"
+        if len(row) > len(best):
+            best, axis = row, "x"
+    return (best, axis) if len(best) >= 3 else None
+
+
+def _chains(lines: list[tuple[str, pymupdf.Rect]]) -> list[tuple[list[tuple[str, pymupdf.Rect]], str]]:
+    """Every dimension chain on the sheet: 3+ mm numbers lined up in one column (axis y) or one row (axis x)."""
+    dims = [(t, r) for t, r in lines if _DIM.match(t) and r.get_area() > 0]
+    out, seen = [], set()
+    for t0, r0 in dims:
+        for axis, same in (("y", lambda r: abs(r.x0 - r0.x0) < 4), ("x", lambda r: abs(r.y0 - r0.y0) < 4)):
+            members = [(t, r) for t, r in dims if same(r)]
+            sig = (axis, tuple(sorted(id(r) for _, r in members)))
+            if len(members) >= 3 and sig not in seen:
+                seen.add(sig)
+                out.append((members, axis))
+    return out
+
+
+def parse_tcs_sections(fi: FileInfo) -> list[Fact]:
+    """Component widths of each TCS sheet. Each label is paired with the dimension chain line closest to it (sheets
+    can carry a main-road and a service-road chain), then with the number on that chain nearest along the chain."""
+    out: list[Fact] = []
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno in range(1, len(doc) + 1):
+            lines = [(t, r) for t, r in _lines(doc[pno - 1]) if r.get_area() > 0]
+            code = next(((t, r, _TCS_CODE.match(t)) for t, r in lines if _TCS_CODE.match(t)), None)
+            chains = _chains(lines)
+            if not code or not chains:
+                continue
+            norm = f"TCS-{code[2].group(1)}{code[2].group(2) or ''}"  # same spelling as the TCS schedule
+            key = f"tcs_drawing:{norm}@p{pno}"
+            facts = [_tfact(fi, pno, key, "tcs_code", code[0], code[1], norm)]
+            for field, rx in COMPONENTS.items():
+                best = None
+                for ar in (r for t, r in lines if rx.match(t)):
+                    for members, axis in chains:
+                        along = (lambda r: (r.y0 + r.y1) / 2) if axis == "y" else (lambda r: (r.x0 + r.x1) / 2)
+                        across = (lambda r: (r.x0 + r.x1) / 2) if axis == "y" else (lambda r: (r.y0 + r.y1) / 2)
+                        for t, r in members:
+                            d_along = abs(along(r) - along(ar))
+                            if d_along > PAIR_MAX_PT:
+                                continue
+                            score = (abs(across(r) - across(ar)), d_along)  # nearest chain line first
+                            if best is None or score < best[0]:
+                                best = (score, t, r)
+                if best:
+                    facts.append(_tfact(fi, pno, key, field, best[1], best[2], int(best[1]), unit="mm"))
+            if len(facts) > 1:
+                out += facts
+    finally:
+        doc.close()
+    return out
+
+
+def _tfact(fi, pno, key, fld, raw, rect, norm, unit=None) -> Fact:
+    return Fact(record_type="tcs_section", record_key=key, field=fld, value_raw=raw, value_norm=norm, unit=unit,
+                sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                                bbox=tuple(round(v, 2) for v in rect), table_id=f"p{pno}",
+                                section="dimension paired with its label by position" if unit else "TCS title",
+                                text_snippet=raw)],
+                method=Method.regex, extractor_ver=EXTRACTOR_VER)

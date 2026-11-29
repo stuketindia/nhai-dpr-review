@@ -171,6 +171,35 @@
   suggested_fix: "Lengthen the vertical curve."
   message_template: "Vertical curve at PVI {chainage} is {value} m long, below {limit} m."
 
+- rule_id: TCS-CW
+  enabled: true
+  check_type: threshold
+  title: Carriageway narrower than two 3.5 m lanes
+  category: Geometry
+  severity: Major
+  params: {table: tcs_sections, field: carriageway_mm, op: ">=", limit: 7000, unit: mm,
+           confidence_cap: orange, confidence_note: "the width is read from the drawing's dimension chain and paired with its label by position"}
+  clause: "IRC:SP:84-2019 cl. 2.4 (lane width 3.5 m)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "9"
+  suggested_fix: "Provide at least 7.0 m carriageway per direction (2 lanes × 3.5 m)."
+  message_template: "{tcs_code} drawing shows a {value} mm carriageway, below {limit} mm."
+
+- rule_id: TCS-PS
+  enabled: true
+  check_type: threshold
+  title: Paved shoulder narrower than the manual's 2.5 m
+  category: Geometry
+  severity: Major
+  params: {table: tcs_sections, field: paved_shoulder_mm, op: ">=", limit: 2500, unit: mm,
+           deviation_keywords: ["paved shoulder", "shoulder"],
+           confidence_cap: orange, confidence_note: "the width is read from the drawing's dimension chain and paired with its label by position"}
+  clause: "IRC:SP:84-2019 Table 2.3 (paved shoulder 2.5 m in plain and rolling terrain)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
+  clause_page: "10"
+  suggested_fix: "Provide a 2.5 m paved shoulder, or justify the narrower width as a deviation."
+  message_template: "{tcs_code} drawing shows a {value} mm paved shoulder, below the {limit} mm required."
+
 - rule_id: STR-VUP-VC
   enabled: true
   check_type: threshold
