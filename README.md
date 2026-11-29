@@ -1,0 +1,86 @@
+# DPR Review: machine-assisted appraisal of highway DPRs
+
+NHAI Hackathon 8.0 entry. The tool reads every file in a Detailed Project Report package, checks every value
+against the codes and against the other documents, and gives the officer cited findings to accept, edit or reject.
+It assists the DPR experts; it does not replace them.
+
+## Run it
+
+```bash
+uv sync
+uv run python -m dpr_ingest run data/extracted --db out/nh753b.db   # read the package (≈1–5 min)
+uv run python -m dpr_ingest dashboard                                # open http://127.0.0.1:8800
+```
+
+Set `GEMINI_API_KEY` before `run` to also read the pages that are pictures and the design values written in prose.
+Without it, everything else still runs and the dashboard says which pages were not read.
+
+## What the officer sees
+
+| Screen | What it is for |
+|---|---|
+| Overview | The road itself: open findings plotted by chainage, how sure the tool is (green / orange / red), what was found, and what was read. |
+| Findings | The review inbox. Each finding shows the evidence side by side (the PDF page or Excel cell, highlighted), the clause, the suggested action, and Accept / Edit / Reject. |
+| Rules | Every check, its limit and its source clause. Change a limit, switch a rule off or add a rule without code. Each change asks why, is versioned, and can be previewed ("4 findings → 0") before saving. |
+| Documents & data | Every value read from the DPR, in tables; click any value to see it highlighted in its source. |
+| Search | Find any chainage or phrase across all documents. |
+| Export | The observation letter (.docx, accepted findings only) and the findings register (.xlsx). |
+| Project | Upload a package (files or a .zip), project settings, run history. |
+
+## How it avoids hallucination
+
+1. **Values are copied, not guessed.** About 99 % of the sample is born-digital, so values come from the PDF text layer
+   or the Excel cell. Every value is stored with its page and box (or sheet and cell) and **re-checked at that exact place**
+   before it is kept. Values that are not where we say they are are rejected.
+2. **Rules are code plus data.** No AI model decides pass or fail.
+3. **AI is used only where it must be** (pictures of tables, prose), and anything it returns must be found
+   word-for-word on the page, or it is rejected.
+4. **Every finding carries a confidence level and its reason:**
+   - 🟢 *Confident*: every cited value verified at source, read exactly, plain rule.
+   - 🟠 *Partly confident*: a value flagged for a check, an AI or image reading, an absence ("no matching label on the
+     drawing"), a loose cross-document match, or a rule that is an interpretation.
+   - 🔴 *Not confident*: a value the tool could not read reliably. The officer must read the source.
+5. **Nothing is "fixed" to make documents agree.** Disagreements between documents are the findings.
+6. An exception agent re-reads suspected reading errors. It may only re-locate the same value; it can never choose a
+   different one.
+
+## Rules shipped (editable)
+
+29 starter rules from **IRC:SP:84-2019** (four-laning manual, official text) and **IRC:SP:23** (vertical curves):
+curve radius (absolute 250 m / desirable 400 m), design-speed deviations listed in Schedule D, superelevation,
+gradients (2.5 % / 3.3 %), crest and sag K-values (from SSD), VUP/LVUP/SVUP clearances, pipe culvert diameters,
+plus cross-document checks (Schedule B vs drawings, drawings vs curve report, TCS schedule vs cost estimate),
+BOQ arithmetic and spreadsheet errors, and package completeness.
+
+## On the NH-753B sample
+
+171 findings, including:
+- 4 curves at **230 m radius**, below SP:84's 250 m absolute minimum. The curve report cites the two-lane SP:73 table.
+- 9 curves designed at 80 km/h **outside every 80 km/h section listed in Schedule D**.
+- **89 broken spreadsheet cells (`#REF!`)** across 43 BOQ lines.
+- The cost estimate's **TCS sheet does not match the TCS schedule** (72 segments uncovered).
+- 23 Schedule B structures not found on the drawings, or shown there as a different type (e.g. culvert vs MNB at 119+192).
+- Schedule D's printed deviation total (24,760 m) is 4 m more than its rows (24,756 m). Not yet a rule; noted.
+
+## Layout
+
+```
+src/dpr_ingest/
+  parsers/        part 1: PDF tables, drawing labels, Excel, text, PPTX/KMZ
+  verify.py       re-checks every value at its source
+  store.py        facts + sources + rule-ready tables (SQLite)
+  link.py         matches the same item across documents
+  agent/          re-read tickets (exception agent)
+  rules/          part 2: rule model, catalogue.yaml, checks, engine, reviews, export, app DB
+  web/            dashboard (FastAPI + Jinja, offline, no CDN)
+  viewer/         click-to-source page renderer
+docs/superpowers/ design specs and build plans
+```
+
+## Known limits
+
+- Tested on one package (NH-753B). Other layouts may need parser rules.
+- The SP:23 minimum vertical-curve length table is a scanned image; that rule ships switched off until confirmed.
+- Picture pages and prose values need the Gemini key.
+- No login or approval workflow: the officer's name is recorded on every decision and rule change.
+- Accuracy figures need the hand-labelled test set (`uv run python -m dpr_ingest gold-template`).
