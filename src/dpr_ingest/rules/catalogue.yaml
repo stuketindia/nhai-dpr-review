@@ -622,14 +622,43 @@
 
 - rule_id: PAV-MSA
   enabled: true
-  check_type: manual
-  title: "Design traffic (msa) correctly derived"
+  check_type: threshold
+  title: "Adopted design traffic below the cumulative MSA of the design period"
   category: Pavement
   severity: Critical
-  params: {what: "the design traffic in msa uses the commercial vehicle counts, growth rates, VDF and lane distribution factor from the traffic report, as IRC:37 sets out", docs: [pavement_report, traffic_report]}
-  clause: "IRC:37-2018 (clause to be confirmed)"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: design_params, field: value, op: ">=", limit: 0, unit: msa,
+           conditions: [{field: param, op: "=", value: msa_margin}]}
+  clause: "IRC:37-2018 cl. 4.3.1 (design period) and cl. 4.6.1 (design traffic = cumulative standard axles over the design period)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "14, 17"
+  suggested_fix: "Adopt at least the cumulative MSA at the end of the design period from the report's own traffic table, and redesign the crust for it."
+  message_template: "The adopted design traffic is below the cumulative MSA at the end of the design period in the report's own table (margin {value} MSA)."
+
+- rule_id: PAV-LDF
+  enabled: true
+  check_type: threshold
+  title: "Lane distribution factor below IRC:37 for a four-lane divided road"
+  category: Pavement
+  severity: Major
+  params: {table: msa_params, field: ldf, op: ">=", limit: 0.75}
+  clause: "IRC:37-2018 cl. 4.5.1.5: dual two-lane carriageway, 75 % of the commercial vehicles in each direction (60 % dual three-lane, 45 % dual four-lane)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "17"
+  suggested_fix: "Use the lane distribution factor of IRC:37 cl. 4.5.1.5 for the carriageway type (0.75 for a four-lane divided highway)."
+  message_template: "The MSA table uses a lane distribution factor of {value}, below {limit} required for a dual two-lane carriageway."
+
+- rule_id: PAV-GROWTH-MIN
+  enabled: true
+  check_type: threshold
+  title: "Commercial traffic growth below the IRC:37 minimum of 5 %"
+  category: Pavement
+  severity: Major
+  params: {table: msa_params, field: growth_min_pct, op: ">=", limit: 4.95, unit: "%"}
+  clause: "IRC:37-2018 cl. 4.2.2: a minimum annual growth rate of 5 % for commercial vehicles"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "14"
+  suggested_fix: "Project commercial traffic with at least 5 % annual growth, or justify a lower rate as the code allows."
+  message_template: "The MSA table's traffic grows at only {value} % a year for at least one commercial class."
 
 - rule_id: PAV-CBR
   enabled: true
@@ -655,14 +684,78 @@
 
 - rule_id: PAV-PERIOD
   enabled: true
-  check_type: manual
-  title: "Design period stated and adequate"
+  check_type: threshold
+  title: "Flexible pavement design period shorter than 20 years"
   category: Pavement
   severity: Major
-  params: {what: "the design period used for new flexible pavement is stated and meets IRC:37", docs: [pavement_report]}
-  clause: "IRC:37-2018 (clause to be confirmed)"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: design_params, field: value, op: ">=", limit: 20, unit: years,
+           conditions: [{field: param, op: "=", value: design_life_years}]}
+  clause: "IRC:37-2018 cl. 4.3.1: a design period of 20 years for National Highways"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "14"
+  suggested_fix: "Design the flexible pavement for at least 20 years."
+  message_template: "The flexible pavement is designed for {value} years, less than {limit}."
+
+- rule_id: PAV-CBR-P90
+  enabled: true
+  check_type: threshold
+  title: "Reported 90th percentile CBR does not match the test results"
+  category: Pavement
+  severity: Minor
+  params: {table: design_params, field: value, op: "<=", limit: 0.2, unit: "%",
+           conditions: [{field: param, op: "=", value: p90_cbr_diff}],
+           confidence_cap: orange, confidence_note: "the report reads the 90th percentile off a graph; the tool interpolates between the two bracketing results"}
+  clause: "IRC:37-2018 cl. 6.2.2: 90th percentile subgrade CBR for National Highways"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "19"
+  suggested_fix: "Recompute the 90th percentile CBR from the listed test results."
+  message_template: "The reported 90th percentile CBR differs by {value} % from the value computed from the listed test results."
+
+- rule_id: TRF-MSA-YEAR
+  enabled: true
+  check_type: threshold
+  title: "Yearly MSA does not follow from traffic, VDF and LDF"
+  category: Traffic
+  severity: Major
+  params: {table: msa_years, field: msa_excess, op: "<=", limit: 0}
+  clause: "IRC:37-2018 cl. 4.6.1 (equation 4.5, applied year by year: traffic x VDF x LDF x direction x 365)"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "17"
+  suggested_fix: "Recompute the year's MSA from the printed traffic, VDF and factors."
+  message_template: "MSA table, year {year}: a class MSA differs from traffic x VDF x LDF x direction x 365 / 10^6 by {value} more than the rounding of the printed figures explains."
+
+- rule_id: TRF-MSA-TOTAL
+  enabled: true
+  check_type: threshold
+  title: "Yearly total MSA is not the sum of the classes"
+  category: Traffic
+  severity: Major
+  params: {table: msa_years, field: total_diff, op: "<=", limit: 0.03}
+  clause: "Arithmetic of the MSA table (each value printed to 2 decimals)"
+  suggested_fix: "Correct the yearly total."
+  message_template: "MSA table, year {year}: the total differs from the sum of the class MSAs by {value}."
+
+- rule_id: TRF-MSA-CUM
+  enabled: true
+  check_type: threshold
+  title: "Cumulative MSA does not add up"
+  category: Traffic
+  severity: Major
+  params: {table: msa_years, field: cum_diff, op: "<=", limit: 0.015, missing_ok: true}
+  clause: "Arithmetic of the MSA table: cumulative = previous cumulative + the year's total"
+  suggested_fix: "Correct the cumulative MSA from this year on."
+  message_template: "MSA table, year {year}: the cumulative MSA differs from the previous cumulative plus the year's total by {value}."
+
+- rule_id: TRF-PCU-TOTAL
+  enabled: true
+  check_type: threshold
+  title: "PCU projection total is not the sum of the vehicle classes"
+  category: Traffic
+  severity: Minor
+  params: {table: pcu_years, field: sum_diff, op: "<=", limit: 1}
+  clause: "Arithmetic of the PCU projection table"
+  suggested_fix: "Correct the total PCU for the year."
+  message_template: "PCU projection, year {year}: the total differs from the sum of the classes by {value} PCU."
 
 - rule_id: TRF-SURVEY
   enabled: true
@@ -688,14 +781,17 @@
 
 - rule_id: TRF-CAPACITY
   enabled: true
-  check_type: manual
-  title: "Number of lanes justified by capacity"
+  check_type: threshold
+  title: "Projected traffic exceeds four-lane design service volume"
   category: Traffic
-  severity: Major
-  params: {what: "the projected traffic over the design period justifies the number of lanes adopted against the design service volume", docs: [traffic_report, main_report]}
-  clause: "IRC:64 / IRC:SP:84-2019 (clause to be confirmed)"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  severity: Advisory
+  params: {table: pcu_years, field: total_pcu, op: "<=", limit: 40000, unit: PCU/day, group_all: true,
+           confidence_cap: orange, confidence_note: "IRC:64-1990 gives this as a tentative value (LOS B, four-lane divided with 1.5 m paved shoulders); which year should govern is for the officer"}
+  clause: "IRC:64-1990 cl. 11.1 to 11.3: four-lane divided, 35,000 PCU/day (plain terrain), up to 40,000 PCU/day with paved shoulders, at LOS B"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.064.1990.pdf
+  clause_page: "13-14"
+  suggested_fix: "State in the report when capacity augmentation (six-laning) will be needed and whether land and structures allow for it."
+  message_template: "Projected traffic exceeds {limit} PCU/day from {year} ({value} PCU/day); {count} projected years lie above the four-lane design service volume."
 
 - rule_id: DS-SPEED
   enabled: true

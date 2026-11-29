@@ -18,10 +18,11 @@ from .parsers.pdf_drawings import parse_plan_profile, parse_pp_features, parse_p
 from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_range_tables, parse_schedule_structures,
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
+from .parsers.pdf_traffic import parse_msa_tables, parse_pavement_design, parse_pcu_projection
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "15"  # bump whenever a parser changes its output
+CACHE_VERSION = "16"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: parse_tcs_sections,
@@ -30,6 +31,8 @@ PARSERS = {
     DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_b: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_d: lambda fi: parse_range_tables(fi) + parse_deviation_list(fi) + parse_table_totals(fi),
+    DocType.traffic_report: lambda fi: parse_msa_tables(fi) + parse_pcu_projection(fi),
+    DocType.pavement_report: lambda fi: parse_msa_tables(fi) + parse_pavement_design(fi),
     DocType.schedule_c: lambda fi: parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi),
 }
@@ -69,10 +72,23 @@ def _chunks(fi: FileInfo, cache: Path) -> list[Chunk]:
 
 
 def verify_all(facts: list[Fact], ctx: VerifyContext) -> list[Fact]:
-    """Non-derived first, so derived facts can see their inputs' status."""
+    """Non-derived first, then derived facts in dependency order (a value derived from another derived value is
+    checked after it), so each derived fact sees its inputs' final status."""
     out = [verify(f, ctx) for f in facts if f.method != Method.derived]
     ctx.input_status = {f"{f.record_key}|{f.field}": f.verification for f in out}
-    out += [verify(f, ctx) for f in facts if f.method == Method.derived]
+    pending = [f for f in facts if f.method == Method.derived]
+    while pending:
+        waiting = {f"{f.record_key}|{f.field}" for f in pending}
+        ready = [f for f in pending if not any(ref in waiting and ref != f"{f.record_key}|{f.field}"
+                                               for ref in f.inputs)]
+        if not ready:  # a cycle: verify the rest as they are (they come out needs_check)
+            ready = pending
+        for f in ready:
+            v = verify(f, ctx)
+            ctx.input_status[f"{f.record_key}|{f.field}"] = v.verification
+            out.append(v)
+        done = {id(f) for f in ready}
+        pending = [f for f in pending if id(f) not in done]
     return out
 
 

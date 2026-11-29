@@ -33,7 +33,9 @@ TABLE_DOCS = {
     "listed_sections": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "plan_profile"],
     "facilities": ["schedule_c"],
     "boq_items": ["cost_estimate"], "cost_summary": ["cost_estimate"], "qty_traces": ["cost_estimate"],
-    "design_params": ["main_report"], "deviations": ["schedule_d"],
+    "design_params": ["pavement_report", "main_report"], "deviations": ["schedule_d"],
+    "msa_years": ["traffic_report", "pavement_report"], "msa_params": ["traffic_report", "pavement_report"],
+    "pcu_years": ["traffic_report"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
@@ -42,7 +44,8 @@ NOUN = {
     "v_curves": "vertical curves", "listed_sections": "listed sections", "boq_items": "BOQ lines",
     "cost_summary": "cost summary lines", "qty_traces": "BOQ quantities", "design_params": "design parameters",
     "deviations": "deviation rows", "table_totals": "printed totals", "widening_refs": "widening table rows",
-    "tcs_sections": "TCS drawings", "facilities": "facilities",
+    "tcs_sections": "TCS drawings", "facilities": "facilities", "msa_years": "MSA table years",
+    "msa_params": "MSA tables", "pcu_years": "PCU projection years",
 }
 
 
@@ -57,11 +60,15 @@ FIELD_WORDS = {
     "total_span_m": "span", "k_value": "K value", "grade_in": "gradient", "grade_out": "gradient",
     "design_speed_kmph": "design speed", "adopted_m": "adopted widening", "diff": "computed sum",
     "paved_shoulder_mm": "paved shoulder width", "carriageway_mm": "carriageway width",
+    "msa_excess": "class MSA values to recompute", "cum_diff": "cumulative MSA (construction years)",
+    "growth_min_pct": "growth rate (too few years or vehicles)",
+    ("pcu_years", "sum_diff"): "class PCUs to add up",
 }
 
 
-def words(f: str) -> str:
-    return FIELD_WORDS.get(f, f.replace("_", " "))
+def words(f: str, table: str | None = None) -> str:
+    """Plain words for a field; a table-specific wording wins (the same field name means different things)."""
+    return FIELD_WORDS.get((table, f)) or FIELD_WORDS.get(f, f.replace("_", " "))
 
 
 @dataclass
@@ -203,7 +210,7 @@ def _threshold(rule, st, settings) -> Count:
     for r in rows:
         why = None
         if not _num(r.get(p["field"])):
-            why = f"had no {words(p['field'])}"
+            why = f"had no {words(p['field'], p['table'])}"
         elif lb:
             key = r.get(lb["field"])
             key = str(int(key)) if _num(key) and float(key).is_integer() else str(key)

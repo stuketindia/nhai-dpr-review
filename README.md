@@ -47,8 +47,10 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## Rules shipped (editable)
 
-63 checks: 41 automated and 22 listed as **manual** (not automated yet: pavement, traffic, road furniture, Schedule C
-facilities, Main Report design standards). Manual checks always show red with what the officer has to check and in
+70 checks: 53 automated and 17 listed as **manual** (not automated yet: rest of Schedule C, road furniture, Main
+Report design standards, survey completeness, layer cross-checks). Pavement and traffic checks recompute the MSA table
+year by year (IRC:37-2018 eq. 4.5), the PCU projection, the 90th-percentile CBR, and check LDF, growth, design period
+and adopted design traffic against IRC:37-2018, and capacity against IRC:64-1990 (codes in `references/irc/`). Manual checks always show red with what the officer has to check and in
 which file, so the list of checks is complete from day one. Automated rules come from **IRC:SP:84-2019** (four-laning manual, official text) and **IRC:SP:23** (vertical curves):
 curve radius (absolute 250 m / desirable 400 m), design-speed deviations listed in Schedule D, superelevation,
 gradients (2.5 % / 3.3 %), crest and sag K-values (from SSD), VUP/LVUP/SVUP clearances, pipe culvert diameters,

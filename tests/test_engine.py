@@ -159,3 +159,14 @@ def test_schedule_c_checks_run(ran):
     assert o["FAC-PLANTATION"]["checked"] == 69 and o["FAC-PLANTATION"]["status"] == "passed"
     trees = [f for f in of(app, run_id, "PDF-TOTAL") if "schedule_c" in f["doc_types"]]
     assert len(trees) == 1 and "4,051" in trees[0]["message"].replace("4051", "4,051")
+
+
+def test_pavement_traffic_checks_run(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    o = {x["rule_id"]: x for x in outcomes(app, run_id)}
+    for rid in ("TRF-MSA-YEAR", "TRF-MSA-TOTAL", "TRF-MSA-CUM", "TRF-PCU-TOTAL", "PAV-LDF", "PAV-GROWTH-MIN",
+                "PAV-PERIOD", "PAV-MSA", "PAV-CBR-P90"):
+        assert (o[rid]["status"], o[rid]["confidence"]) == ("passed", "green"), (rid, o[rid]["reason"])
+    cap = of(app, run_id, "TRF-CAPACITY")
+    assert len(cap) == 1 and cap[0]["confidence"] == "orange" and "from 2043" in cap[0]["message"]  # 2042: 39,625

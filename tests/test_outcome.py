@@ -165,3 +165,8 @@ def test_missing_ok_means_not_applicable(tmp_path):
     add(st, "schedule_a", "a:LU#2", "listed_section", from_km=117.0, to_km=118.0, kind="land_use")  # the last one
     _, o = out(rule(table="listed_sections", field="gap_to_next_m", op="<=", limit=1, missing_ok=True), st)
     assert (o["checked"], o["skipped"], o["confidence"]) == (1, 0, "green")
+
+
+def test_same_field_name_worded_per_table(tmp_path):
+    from dpr_ingest.rules.outcome import words
+    assert "SUM" in words("sum_diff", "qty_traces") and "PCU" in words("sum_diff", "pcu_years")

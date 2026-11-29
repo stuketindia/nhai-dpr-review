@@ -80,6 +80,12 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
         "ref_cell": "ref_cell", "ref_value": "ref_value", "item_header_row": "item_header_row",
         "in_item_block": "in_item_block", "qty_diff": "qty_diff", "lines_sum": "lines_sum", "sum_diff": "sum_diff"}),
     "facilities": ("facility", {"kind": "kind", "ch_km": "ch_km", "side": "side", "nos": "nos"}),
+    "msa_years": ("msa_year", {"year": "year", "location": "location", "total": "total", "cumulative": "cumulative",
+                               "msa_diff": "msa_diff", "msa_excess": "msa_excess", "total_diff": "total_diff",
+                               "cum_diff": "cum_diff"}),
+    "msa_params": ("msa_param", {"ldf": "ldf", "dir_factor": "dir_factor", "opening_year": "opening_year",
+                                 "growth_min_pct": "growth_min_pct"}),
+    "pcu_years": ("pcu_year", {"year": "year", "total_pcu": "total_pcu", "sum_diff": "sum_diff"}),
     "design_params": ("design_param", {
         "param": "_field", "value": "_value", "unit": "_unit",
         "applies_from_km": "applies_from_km", "applies_to_km": "applies_to_km"}),
