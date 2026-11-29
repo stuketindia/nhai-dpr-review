@@ -29,6 +29,7 @@ class DocType(str, Enum):
 class Method(str, Enum):
     text_layer = "text_layer"
     excel_cell = "excel_cell"
+    excel_formula = "excel_formula"  # the cell's formula text (checked against the formula, not the value)
     table_parse = "table_parse"
     regex = "regex"
     llm_map = "llm_map"

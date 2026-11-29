@@ -26,6 +26,12 @@ def _is_int_like(v) -> bool:
         return False
 
 
+def is_column_number_row(values) -> bool:
+    """'1 2 3 4 5 7 8' under a table header: small whole numbers rising from 1."""
+    ints = [int(float(v)) for v in values] if values and all(_is_int_like(v) for v in values) else []
+    return len(ints) >= 4 and ints[0] == 1 and ints[-1] <= 20 and all(b > a for a, b in zip(ints, ints[1:]))
+
+
 def _num(cell: XCell):
     v, _ = parse_quantity(cell.value)
     return int(v) if v is not None and float(v).is_integer() and abs(v) < 1e15 else v
@@ -80,9 +86,7 @@ def _abstract(fi: FileInfo, ws) -> list[Fact]:
     seen: dict[str, int] = {}
     for r in rows[header_idx + 1:]:
         sr = r[0]
-        nums = [c.value for c in r if not c.empty]
-        ints = [int(float(v)) for v in nums] if nums and all(_is_int_like(v) for v in nums) else []
-        if len(ints) >= 4 and ints[0] == 1 and ints[-1] <= 20 and all(b > a for a, b in zip(ints, ints[1:])):
+        if is_column_number_row([c.value for c in r if not c.empty]):
             continue  # the column-number row under the header ('1 2 3 4 5 7 8'), not an item
         if not sr.empty and _is_int_like(sr.value):
             base = f"cost:{ws.title}#{int(float(sr.value))}"

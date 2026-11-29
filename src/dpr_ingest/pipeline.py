@@ -11,6 +11,7 @@ from .inventory import FileInfo, scan
 from .link import link_all
 from .models import Chunk, DocType, Fact, Method, Verification
 from .parsers.excel_cost import parse_cost_estimate
+from .parsers.excel_measure import parse_qty_traces
 from .parsers.excel_curves import parse_curve_report
 from .parsers.other import kmz_points, pptx_chunks
 from .parsers.pdf_drawings import parse_plan_profile, parse_pp_structures
@@ -19,10 +20,10 @@ from .parsers.pdf_text import chunks
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "6"  # bump whenever a parser changes its output
+CACHE_VERSION = "8"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: parse_curve_report,
-    DocType.cost_estimate: parse_cost_estimate,
+    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi),
     DocType.tcs_schedule: parse_tcs_schedule_pdf,
     DocType.schedule_a: parse_schedule_structures,
     DocType.schedule_b: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi),

@@ -330,6 +330,50 @@
   suggested_fix: "Correct the quantity, rate or amount."
   message_template: "{qty} × {rate} = {expected}, but the amount is {amount}."
 
+- rule_id: BOQ-QTY-WRONG-ITEM
+  enabled: true
+  check_type: threshold
+  title: BOQ quantity taken from another item's measurement
+  category: BOQ
+  severity: Critical
+  params: {table: qty_traces, field: in_item_block, op: ">=", limit: 1}
+  clause: "BOQ traceability (abstract quantity must come from the same item's measurement)"
+  suggested_fix: "Point the abstract quantity at this item's own measurement total."
+  message_template: "Quantity of {record_key} is taken from {ref_sheet}!{ref_cell}, which lies outside this item's measurement block (the item starts at row {item_header_row})."
+
+- rule_id: BOQ-QTY-TYPED
+  enabled: true
+  check_type: threshold
+  title: BOQ quantity typed in, not linked to a measurement
+  category: BOQ
+  severity: Advisory
+  params: {table: qty_traces, field: typed_in, op: "<=", limit: 0}
+  clause: "BOQ traceability (every quantity should be supported by a measurement)"
+  suggested_fix: "Link the quantity to a measurement, or attach the basis for the typed figure."
+  message_template: "Quantity {qty} of {record_key} is a typed number with no measurement behind it."
+
+- rule_id: BOQ-QTY-MISMATCH
+  enabled: true
+  check_type: threshold
+  title: BOQ quantity differs from its measurement total
+  category: BOQ
+  severity: Major
+  params: {table: qty_traces, field: qty_diff, op: "<=", limit: 1}
+  clause: "BOQ traceability"
+  suggested_fix: "Make the abstract quantity equal the measurement total."
+  message_template: "Quantity {qty} of {record_key} differs from its measurement total {ref_value} ({ref_sheet}!{ref_cell})."
+
+- rule_id: BOQ-MES-SUM
+  enabled: true
+  check_type: threshold
+  title: Measurement total does not equal the sum of its lines
+  category: BOQ
+  severity: Major
+  params: {table: qty_traces, field: sum_diff, op: "<=", limit: 1}
+  clause: "BOQ arithmetic (measurement sheet)"
+  suggested_fix: "Correct the measurement total or the lines it sums."
+  message_template: "Measurement total {ref_sheet}!{ref_cell} = {ref_value}, but its lines add up to {lines_sum}."
+
 - rule_id: BOQ-INVALID
   enabled: true
   check_type: invalid_value

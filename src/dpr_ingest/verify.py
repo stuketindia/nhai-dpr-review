@@ -30,6 +30,12 @@ class VerifyContext:
     input_status: dict[str, V] = field(default_factory=dict)  # "record_key|field" -> status
     _pdfs: dict = field(default_factory=dict, repr=False)
     _wbs: dict = field(default_factory=dict, repr=False)
+    _wbf: dict = field(default_factory=dict, repr=False)
+
+    def xlsx_formulas(self, file_id: str):
+        if file_id not in self._wbf:
+            self._wbf[file_id] = openpyxl.load_workbook(self.paths[file_id], data_only=False)
+        return self._wbf[file_id]
 
     def pdf(self, file_id: str) -> pymupdf.Document:
         if file_id not in self._pdfs:
@@ -44,7 +50,7 @@ class VerifyContext:
     def close(self) -> None:
         for d in self._pdfs.values():
             d.close()
-        self._pdfs.clear(); self._wbs.clear()
+        self._pdfs.clear(); self._wbs.clear(); self._wbf.clear()
 
 
 def _collapse(s: str) -> str:
@@ -106,16 +112,16 @@ def cell_matches(value, raw: str) -> bool:
         return False
 
 
-def _check_excel(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
-    wb = ctx.xlsx(src.file_id)
+def _check_excel(src: Source, raw: str, ctx: VerifyContext, formula: bool = False) -> tuple[V, str] | None:
+    wb = ctx.xlsx_formulas(src.file_id) if formula else ctx.xlsx(src.file_id)
     names = {n.strip().lower(): n for n in wb.sheetnames}
     ws = wb[names[src.sheet.strip().lower()]]
     return None if cell_matches(ws[src.cell].value, raw) else (V.failed, "cell_mismatch")
 
 
-def _check_source(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+def _check_source(src: Source, raw: str, ctx: VerifyContext, formula: bool = False) -> tuple[V, str] | None:
     if src.sheet and src.cell:
-        return _check_excel(src, raw, ctx)
+        return _check_excel(src, raw, ctx, formula)
     if src.page and src.bbox:
         return _check_pdf(src, raw, ctx)
     return None  # pptx/kmz/whole-page sources: nothing finer to check
@@ -160,7 +166,7 @@ def verify(f: Fact, ctx: VerifyContext) -> Fact:
             if r:
                 return done(*r)
     else:
-        r = _check_source(f.sources[0], f.value_raw, ctx)
+        r = _check_source(f.sources[0], f.value_raw, ctx, formula=f.method == Method.excel_formula)
         if r:
             return done(*r)
 

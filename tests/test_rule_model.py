@@ -11,7 +11,7 @@ def rules():
 
 def test_catalogue_loads(rules):
     ids = [r.rule_id for r in rules]
-    assert 27 <= len(rules) <= 30 and len(ids) == len(set(ids))
+    assert 31 <= len(rules) <= 40 and len(ids) == len(set(ids))
     by = {r.rule_id: r for r in rules}
     assert by["GEO-VC-MINLEN"].enabled is False
     r = by["GEO-R-ABS"]
