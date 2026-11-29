@@ -1,6 +1,7 @@
 """Project screen: upload a DPR package (files or zip) and run it; project settings; switching projects; search."""
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import threading
@@ -18,6 +19,7 @@ from ..store import Store
 
 MAX_UPLOAD_BYTES = 2_500_000_000  # whole package, unzipped
 MAX_FILES = 2000
+TERRAINS = ("plain_rolling", "mountainous", "steep")
 JOBS: dict[str, dict] = {}
 INGEST_LOCK = threading.Lock()  # one package parsed at a time; officers keep working meanwhile
 
@@ -26,12 +28,41 @@ class UnsafeArchive(ValueError):
     pass
 
 
-def safe_extract(zf: zipfile.ZipFile, dest: Path) -> list[Path]:
+class Budget:
+    """One size/file budget for the whole upload request, across every file and archive in it."""
+
+    def __init__(self):
+        self.bytes = 0
+        self.files = 0
+
+    def take(self, nbytes: int = 0, nfiles: int = 0) -> None:
+        self.bytes += nbytes
+        self.files += nfiles
+        if self.bytes > MAX_UPLOAD_BYTES:
+            raise UnsafeArchive("unsafe upload: package too large when unpacked")
+        if self.files > MAX_FILES:
+            raise UnsafeArchive(f"unsafe upload: more than {MAX_FILES} files")
+
+
+def new_project_folder(out_dir: Path, name: str) -> Path:
+    folder = Path(out_dir) / "projects" / f"{time.strftime('%Y%m%d-%H%M%S')}-{_slug(name)}-{uuid.uuid4().hex[:8]}"
+    folder.mkdir(parents=True, exist_ok=False)
+    return folder
+
+
+def _bounded_copy(src, dst, budget: Budget) -> None:
+    while chunk := src.read(1 << 20):
+        budget.take(nbytes=len(chunk))  # count bytes actually written, not the declared size
+        dst.write(chunk)
+
+
+def safe_extract(zf: zipfile.ZipFile, dest: Path, budget: Budget | None = None) -> list[Path]:
     """Extract only plain files that stay inside dest; refuse the whole archive otherwise (zip-slip, bombs)."""
+    budget = budget or Budget()
     infos = [i for i in zf.infolist() if not i.is_dir()]
-    if len(infos) > MAX_FILES:
+    if budget.files + len(infos) > MAX_FILES:
         raise UnsafeArchive(f"unsafe archive: more than {MAX_FILES} files")
-    if sum(i.file_size for i in infos) > MAX_UPLOAD_BYTES:
+    if budget.bytes + sum(i.file_size for i in infos) > MAX_UPLOAD_BYTES:
         raise UnsafeArchive("unsafe archive: too large when unpacked")
     dest = dest.resolve()
     plan = []
@@ -48,8 +79,9 @@ def safe_extract(zf: zipfile.ZipFile, dest: Path) -> list[Path]:
         if target.suffix.lower() not in SUPPORTED:
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
+        budget.take(nfiles=1)
         with zf.open(i) as src, open(target, "wb") as dst:
-            shutil.copyfileobj(src, dst)
+            _bounded_copy(src, dst, budget)
         out.append(target)
     return out
 
@@ -90,22 +122,20 @@ def register(web, ctx) -> None:
         files: list[UploadFile] = [f for f in form.getlist("files") if hasattr(f, "filename") and f.filename]
         if not files:
             return HTMLResponse("Choose at least one file or a .zip of the package.", status_code=400)
-        folder = ctx.out_dir / "projects" / f"{time.strftime('%Y%m%d-%H%M%S')}-{_slug(name)}"
+        folder = new_project_folder(ctx.out_dir, name)
         dest = folder / "files"
-        dest.mkdir(parents=True, exist_ok=True)
-        total = 0
+        dest.mkdir()
+        budget = Budget()
         try:
             for f in files:
                 data = await f.read()
-                total += len(data)
-                if total > MAX_UPLOAD_BYTES:
-                    raise UnsafeArchive("unsafe upload: package too large")
                 fname = PurePosixPath(f.filename.replace("\\", "/")).name
                 if fname.lower().endswith(".zip"):
                     import io
                     with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                        safe_extract(zf, dest)
+                        safe_extract(zf, dest, budget)
                 elif Path(fname).suffix.lower() in SUPPORTED:
+                    budget.take(nbytes=len(data), nfiles=1)
                     (dest / fname).write_bytes(data)
         except (UnsafeArchive, zipfile.BadZipFile) as exc:
             shutil.rmtree(folder, ignore_errors=True)
@@ -130,15 +160,24 @@ def register(web, ctx) -> None:
         if not p or not reason:
             return HTMLResponse("Say why the settings are changing (it is kept in the history).", status_code=400)
         cur = ctx.app.get_settings(p["project_id"])
-        new = {"terrain": form.get("terrain", cur["terrain"])}
+        terrain = form.get("terrain", cur["terrain"])
+        if terrain not in TERRAINS:
+            return HTMLResponse(f"Terrain must be one of {', '.join(TERRAINS)}.", status_code=400)
+        new = {"terrain": terrain}
         try:
             for k in ("ruling_speed", "min_speed"):
                 if form.get(k):
-                    new[k] = int(float(form.get(k)))
+                    v = float(form.get(k))
+                    if not math.isfinite(v) or not 10 <= v <= 150:
+                        raise ValueError(f"{k} must be between 10 and 150 km/h")
+                    new[k] = int(v)
             if form.get("limit_from") and form.get("limit_to"):
-                new["limits_km"] = [float(form.get("limit_from")), float(form.get("limit_to"))]
-        except ValueError:
-            return HTMLResponse("Speeds and chainage limits must be numbers.", status_code=400)
+                a, b = float(form.get("limit_from")), float(form.get("limit_to"))
+                if not (math.isfinite(a) and math.isfinite(b) and 0 <= a < b <= 3000):
+                    raise ValueError("chainage limits must be finite, 'from' below 'to', within 0–3000 km")
+                new["limits_km"] = [a, b]
+        except (ValueError, OverflowError) as exc:
+            return HTMLResponse(f"Settings not saved: {exc}", status_code=400)
         for k, v in new.items():
             if v != cur.get(k):
                 ctx.app.save_setting(p["project_id"], k, v, ctx.officer(request), reason)

@@ -76,3 +76,34 @@ def test_switch_project(dash, tmp_path):
     other = app.add_project("Other", tmp_path, tmp_path / "none.db")
     c.post("/project/switch", data={"project_id": str(pid)})
     assert app.current_project()["project_id"] == pid
+
+
+def test_settings_reject_bad_numbers(dash):
+    c, app, pid = dash
+    base = {"terrain": "plain_rolling", "ruling_speed": "100", "min_speed": "80", "reason": "x"}
+    for over in ({"limit_from": "inf", "limit_to": "172.9"}, {"limit_from": "172.9", "limit_to": "116.67"},
+                 {"terrain": "lunar"}, {"ruling_speed": "1e309"}, {"min_speed": "-5"}):
+        r = c.post("/project/settings", data={**base, "limit_from": "116.67", "limit_to": "172.9", **over})
+        assert r.status_code == 400, over
+    assert app.get_settings(pid)["limits_km"] == [116.67, 172.9]
+
+
+def test_project_folders_unique():
+    from pathlib import Path
+    import tempfile
+    from dpr_ingest.web.routes_project import new_project_folder
+    out = Path(tempfile.mkdtemp())
+    a, b = new_project_folder(out, "Same"), new_project_folder(out, "Same")
+    assert a != b and a.exists() and b.exists()
+
+
+def test_upload_budget_spans_all_archives(tmp_path, monkeypatch):
+    import dpr_ingest.web.routes_project as rp
+    monkeypatch.setattr(rp, "MAX_UPLOAD_BYTES", 100)
+    budget = rp.Budget()
+    z1 = zipfile.ZipFile(io.BytesIO(_zip({"a.pdf": b"x" * 60})))
+    z2 = zipfile.ZipFile(io.BytesIO(_zip({"b.pdf": b"x" * 60})))
+    rp.safe_extract(z1, tmp_path, budget)
+    import pytest
+    with pytest.raises(rp.UnsafeArchive):
+        rp.safe_extract(z2, tmp_path, budget)
