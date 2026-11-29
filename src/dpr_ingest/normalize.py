@@ -72,7 +72,8 @@ def is_numeric_field(field: str) -> bool:
     return field in _NUMERIC_EXACT or field.endswith(_NUMERIC_SUFFIX)
 
 
-_SPAN_TERM = re.compile(r"(\d+)\s*[x×X\*]\s*(\d+(?:\.\d+)?)")
+_SPAN_TERM = re.compile(r"(\d{1,3})\s*[x×X\*]\s*(\d{1,4}(?:\.\d+)?)")
+MAX_SPANS = 200  # input comes from untrusted files: never build huge lists
 
 
 def parse_spans(raw: str) -> dict | None:
@@ -87,6 +88,8 @@ def parse_spans(raw: str) -> dict | None:
     # everything other than the terms and '+' signs must be whitespace, else we don't trust it
     leftover = _SPAN_TERM.sub("", s).replace("+", "").strip()
     if leftover:
+        return None
+    if sum(int(n) for n, _ in terms) > MAX_SPANS:
         return None
     spans: list[float] = []
     for n, length in terms:

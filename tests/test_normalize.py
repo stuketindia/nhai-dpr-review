@@ -82,3 +82,9 @@ def test_spans_with_diameter_symbol():
     assert parse_spans("1X1.2Øm")["total_span_m"] == 1.2
     assert parse_spans("4X8m")["total_span_m"] == 32.0
     assert map_structure_type("HPC") == S.PIPE_CULVERT and map_structure_type("FOB") == S.FOB
+
+
+def test_spans_refuse_absurd_counts():
+    assert parse_spans("99999999 x 10") is None
+    assert parse_spans("500 x 1") is None  # more than 200 spans is not a real structure
+    assert parse_spans("12 x 30")["span_count"] == 12
