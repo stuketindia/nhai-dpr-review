@@ -73,6 +73,16 @@ def letter_docx(app: AppDB, project_id: int, officer: str) -> bytes:
     return buf.getvalue()
 
 
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(v):
+    """Text from DPR files and officer notes must never become a spreadsheet formula."""
+    if isinstance(v, str) and v.startswith(_FORMULA_START):
+        return "'" + v
+    return v
+
+
 def register_xlsx(app: AppDB, project_id: int) -> bytes:
     st = Store(app.project(project_id)["package_db"])
     wb = openpyxl.Workbook()
@@ -86,9 +96,10 @@ def register_xlsx(app: AppDB, project_id: int) -> bytes:
         c.fill = PatternFill("solid", fgColor="DDE3EC")
     for i, f in enumerate(findings(app, project_id=project_id), start=1):
         title, msg, sev = _text(f)
-        ws.append([i, sev, f["rule_id"], title, fmt_ch(f["chainage_km"]), msg,
-                   "; ".join(references(st, f["fact_ids"])), f["clause"], f["suggested_fix"], f["status"],
-                   f.get("officer") or "", f.get("note") or "", f["rule_version"]])
+        ws.append([safe_cell(v) for v in (
+            i, sev, f["rule_id"], title, fmt_ch(f["chainage_km"]), msg, "; ".join(references(st, f["fact_ids"])),
+            f["clause"], f["suggested_fix"], f["status"], f.get("officer") or "", f.get("note") or "",
+            f["rule_version"])])
     for col, w in zip("ABCDEFGHIJKLM", (5, 10, 15, 40, 11, 70, 50, 40, 40, 10, 16, 30, 8)):
         ws.column_dimensions[col].width = w
     for row in ws.iter_rows(min_row=2):
