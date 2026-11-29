@@ -293,3 +293,74 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
                                   extractor_ver=EXTRACTOR_VER))
             out += facts
     return out
+
+
+# ---------- listed sections: tables of chainage ranges (Schedule D deviations, Schedule B deficiencies) ----------
+_SPEED = re.compile(r"^(\d{2,3})\s*(?:km/?h|kmph)$", re.I)
+
+
+def _range_kind(page_text: str, section: str, description: str) -> str:
+    if re.search(r"deviation\s+in\s+design\s*speed", page_text, re.I):
+        return "speed_deviation"
+    if re.search(r"sharp\s+curve", description, re.I):
+        return "deficiency"
+    if re.search(r"realign", section, re.I):
+        return "realignment"
+    return "other"
+
+
+def parse_range_tables(fi: FileInfo) -> list[Fact]:
+    """Rows holding a FROM and a TO chainage become `listed_section` records (sections another document lists)."""
+    out: list[Fact] = []
+    page_text: dict[int, str] = {}
+    for st, t in _tables(fi):
+        if t.page not in page_text:
+            page_text[t.page] = st.doc[t.page - 1].get_text()
+        for n, row in enumerate(t.rows, start=1):
+            cells = sorted(row, key=lambda c: c.bbox[0])
+            if not cells or not _SR.match(cells[0].text):
+                continue
+            chs, speed, length, desc = [], None, None, []
+            for c in cells[1:]:
+                label = t.label_for(c)
+                m = map_label(label)
+                norm, system = _chainage(c.text, m[1] if m and m[0] in CH_FIELDS else None)
+                if norm is not None and "+" in c.text:
+                    chs.append((c, norm, system or "unknown"))
+                elif _SPEED.match(c.text):
+                    speed = c
+                elif m and m[0] == "length_m":
+                    length = c
+                else:
+                    desc.append(c)
+            pair = None
+            for sys_pref in ("design", "unknown", "existing"):
+                same = [x for x in chs if x[2] == sys_pref]
+                if len(same) >= 2:
+                    pair = same[:2]
+                    break
+            if pair is None:
+                continue
+            key = _unique(st, f"{fi.doc_type.value}:SEC#{t.page}.{n}")
+            description = " ".join(c.text for c in desc)
+            kind = _range_kind(page_text[t.page], t.section, description)
+            (a, a_km, a_sys), (b, b_km, _) = pair
+            out.append(_fact(st, t, key, "listed_section", "from_km", a.text, a.bbox, a_km, "km", a_sys))
+            out.append(_fact(st, t, key, "listed_section", "to_km", b.text, b.bbox, b_km, "km", a_sys))
+            if speed is not None:
+                out.append(_fact(st, t, key, "listed_section", "speed_kmph", speed.text, speed.bbox,
+                                 int(_SPEED.match(speed.text).group(1)), "km/h"))
+            if length is not None:
+                num, unit = parse_quantity(length.text)
+                out.append(_fact(st, t, key, "listed_section", "length_m", length.text, length.bbox, num, "m"))
+            if desc:
+                out.append(_fact(st, t, key, "listed_section", "description", description, _union([c.bbox for c in desc]),
+                                 description))
+            # the kind is our classification of the table, cited to the row's first chainage cell
+            out.append(Fact(record_type="listed_section", record_key=key, field="kind", value_raw=a.text,
+                            value_norm=kind, sources=[Source(file_id=fi.file_id, file_name=fi.name,
+                                                             doc_type=fi.doc_type, page=t.page, bbox=a.bbox,
+                                                             section=t.section, table_id=t.table_id,
+                                                             text_snippet=f"classified as {kind}")],
+                            method=Method.table_parse, extractor_ver=EXTRACTOR_VER))
+    return out

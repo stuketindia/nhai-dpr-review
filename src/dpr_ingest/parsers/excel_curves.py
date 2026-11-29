@@ -26,7 +26,8 @@ ARC = {k: v for k, v in HCR_FIELDS.items() if k not in ("Start Station", "End St
 VCR_FIELDS = {
     "PVI Station": ("pvi_km", "ch"), "Profile Curve Type": ("type", "t"),
     "Profile Curve Length": ("length_m", "q"), "K Value": ("k_value", "q"),
-    "Design Speed": ("design_speed_kmph", "q"), "Minimum K for Stopping": ("min_k_stopping", "q"),
+    "Design Speed": ("design_speed_kmph", "q"), "Minimum K for Stopping Sight Distance": ("min_k_stopping", "q"),
+    "Minimum K for Headlight Sight Distance": ("min_k_headlight", "q"),
     "Grade In": ("grade_in", "q"), "Grade Out": ("grade_out", "q"), "Curve Radius": ("curve_radius_m", "q"),
 }
 
