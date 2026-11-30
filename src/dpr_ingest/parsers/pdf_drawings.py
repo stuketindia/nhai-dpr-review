@@ -379,3 +379,35 @@ def parse_rf_facilities(fi: FileInfo) -> list[Fact]:
     finally:
         doc.close()
     return out
+
+
+# ---------- pavement layer labels on TCS drawings: "40 mm BC", "250 mm REINFORCED WMM", "230mm PQC" ----------
+_LAYER_LABEL = re.compile(r"^(\d{2,3})\s*mm\s+(?:REINFORCED\s+)?(BC|DBM|WMM|GSB|PQC|DLC)\b", re.I)
+
+
+def parse_tcs_layers(fi: FileInfo) -> list[Fact]:
+    """One record per page and (layer, thickness) label; the label line is the source."""
+    out: list[Fact] = []
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            seen: set[tuple[str, int]] = set()
+            for t, r in _lines(page):
+                m = _LAYER_LABEL.match(t.strip())
+                if not m:
+                    continue
+                layer, mm = m.group(2).lower(), int(m.group(1))
+                if (layer, mm) in seen:
+                    continue
+                seen.add((layer, mm))
+                key = f"{fi.doc_type.value}:LAYER#p{pno}.{layer}{mm}"
+                src = [Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                              bbox=tuple(round(v, 2) for v in r), table_id=f"p{pno}", text_snippet=t)]
+                out.append(Fact(record_type="tcs_layer", record_key=key, field="layer", value_raw=t.strip(),
+                                value_norm=layer, sources=src, method=Method.regex, extractor_ver=EXTRACTOR_VER))
+                out.append(Fact(record_type="tcs_layer", record_key=key, field="thickness_mm", value_raw=t.strip(),
+                                value_norm=mm, unit="mm", sources=src, method=Method.regex,
+                                extractor_ver=EXTRACTOR_VER))
+    finally:
+        doc.close()
+    return out

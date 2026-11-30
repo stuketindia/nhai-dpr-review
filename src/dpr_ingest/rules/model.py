@@ -20,7 +20,7 @@ SEVERITY_RANK = {s: i for i, s in enumerate(SEVERITIES)}
 CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality", "Facilities",
               "Pavement", "Traffic", "Road furniture", "Design standards")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
-LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility")
+LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction")
 
 
 class CheckType(str, Enum):
@@ -119,8 +119,8 @@ class Rule(BaseModel):
         if ct == CheckType.threshold:
             tc = table()
             field(tc, p.get("field"))
-            if p.get("op") not in (">=", "<=", ">", "<"):
-                errs.append(f"op: must be one of >= <= > <, got {p.get('op')!r}")
+            if p.get("op") not in (">=", "<=", ">", "<", "="):
+                errs.append(f"op: must be one of >= <= > < =, got {p.get('op')!r}")
             if "limit_by" in p:
                 lb = p["limit_by"] or {}
                 field(tc, lb.get("field"), "limit_by.field")
@@ -129,7 +129,13 @@ class Rule(BaseModel):
                         errs.append(f"limit_by.map[{k}]: must be a finite number, got {v!r}")
             elif "limit_from" in p:
                 lf = p["limit_from"] or {}
-                if not str(lf.get("param") or "").strip():
+                prm = lf.get("param")
+                if isinstance(prm, list):
+                    if not prm or not all(str(x).strip() for x in prm):
+                        errs.append("limit_from.param: name the declared value(s) to compare with")
+                    elif p.get("op") != "=":
+                        errs.append("limit_from.param: a list of candidates only works with op =")
+                elif not str(prm or "").strip():
                     errs.append("limit_from.param: name the declared value to compare with")
             else:
                 number("limit")
@@ -140,7 +146,8 @@ class Rule(BaseModel):
             if p.get("link_type") not in LINK_TYPES:
                 errs.append(f"link_type: must be one of {LINK_TYPES}")
             tname = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
-                     "design_param": "design_params", "facility": "facilities"}.get(
+                     "design_param": "design_params", "facility": "facilities",
+                     "junction": "junctions"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")

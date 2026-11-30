@@ -262,8 +262,9 @@ def parse_pcu_projection(fi: FileInfo) -> list[Fact]:
 
 
 # ---------------- pavement design inputs ----------------
-LAYERS = [(r"\bbc\b|bituminous concrete", "layer_bc_mm"), (r"\bdbm\b|dense bituminous", "layer_dbm_mm"),
-          (r"\bwmm\b|wet mix", "layer_wmm_mm"), (r"\bgsb\b|granular sub", "layer_gsb_mm")]
+LAYERS = [(r"\bbc\b|bituminous concrete", "layer_bc_mm"), (r"\bdbm\b|dense\s+(?:graded\s+)?bituminous", "layer_dbm_mm"),
+          (r"\bwmm\b|wet mix", "layer_wmm_mm"), (r"\bgsb\b|granular sub", "layer_gsb_mm"),
+          (r"\bpqc\b|pavement quality|cement concrete pavement", "layer_pqc_mm"), (r"\bdlc\b|dry lean", "layer_dlc_mm")]
 
 
 def layer_field(label: str) -> str | None:
@@ -293,7 +294,8 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
     out: list[Fact] = []
     def K(param: str) -> str:  # one record per design parameter, so the same parameter links across documents
         return f"{fi.doc_type.value}:DP#{param}"
-    life = crust = p90_rep = None
+    life = p90_rep = None
+    crusts: dict[str, tuple[int, dict]] = {}  # "" main flexible, "service_", "rigid_", "service_rigid_"
     cbr_tests: list[tuple[str, float]] = []
     doc = pymupdf.open(fi.path)
     try:
@@ -321,12 +323,13 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
             for t in sorted(page.find_tables().tables, key=lambda t: t.bbox[1]):
                 tab = _Tab(pno, t)
                 head = " ".join(" ".join(c.split()) for c, _ in tab.header_cells).lower()
-                if crust is None and all(w in head for w in ("design", "cbr")) and ("traffic" in head or "msa" in head):
+                if all(w in head for w in ("design", "cbr")) and ("thickness" in head or "traffic" in head):
+                    # a crust table: main/service from its title, rigid when it has a PQC layer
                     title = page.get_text("text", clip=pymupdf.Rect(0, max(0, t.bbox[1] - 60), page.rect.width,
                                                                      t.bbox[1])).lower()
-                    if "service" in title:
+                    prefix = ("service_" if "service" in title else "") + ("rigid_" if "pqc" in head else "")
+                    if prefix in crusts:
                         continue
-                    rows = _Tab.__new__(_Tab)
                     texts = t.extract()
                     boxes = [r.cells for r in t.rows]
                     data = next((i for i, r in enumerate(texts) if r and re.match(r"^\d+\.?$", str(r[0] or "").strip())),
@@ -343,12 +346,14 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
                         lab = _label(tab, b)
                         if "cbr" in lab or str(c).strip().endswith("%"):
                             vals["design_cbr_pct"] = (str(c).strip(), b)
+                        elif "cvpd" in lab:
+                            vals["design_cvpd"] = (str(c).strip(), b)
                         elif "traffic" in lab or "msa" in lab:
                             vals["design_traffic_msa"] = (str(c).strip(), b)
                         elif layer_field(lab):
                             vals[layer_field(lab)] = (str(c).strip(), b)
-                    if "design_traffic_msa" in vals:
-                        crust = (pno, vals)
+                    if any(k.startswith("layer_") for k in vals):
+                        crusts[prefix] = (pno, vals)
                 texts = t.extract()
                 flat = " ".join(" ".join(str(c or "").split()) for r in texts[:6] for c in r).lower()
                 if "cbr" in flat and "ascending" in flat:
@@ -366,11 +371,11 @@ def parse_pavement_design(fi: FileInfo) -> list[Fact]:
         doc.close()
     if life:
         out.append(life)
-    if crust:
-        pno, vals = crust
+    crust = crusts.get("")
+    for prefix, (pno, vals) in crusts.items():
         for fld, (raw, b) in vals.items():
-            out.append(_fact(fi, pno, K(fld), "design_param", fld, raw, b, _num(raw),
-                             "%" if fld == "design_cbr_pct" else "mm" if fld.startswith("layer_") else "msa"))
+            unit = {"design_cbr_pct": "%", "design_cvpd": "cvpd", "design_traffic_msa": "msa"}.get(fld, "mm")
+            out.append(_fact(fi, pno, K(prefix + fld), "design_param", prefix + fld, raw, b, _num(raw), unit))
     if p90_rep:
         out.append(p90_rep)
     if len(cbr_tests) >= 2:

@@ -108,6 +108,20 @@ def _facilities(st: Store, tol: float) -> int:
     return n
 
 
+def _junctions(st: Store, tol: float) -> int:
+    """The same junction (type X/T/Y) at nearly the same chainage in two documents; the nearest one wins."""
+    rows = st.query("SELECT doc_type, record_key, jtype, ch_km FROM junctions WHERE typeof(ch_km) IN ('real','integer')")
+    n = 0
+    for a in rows:
+        cands = [(abs(a["ch_km"] - b["ch_km"]), b) for b in rows if b["doc_type"] > a["doc_type"]
+                 and b["jtype"] == a["jtype"] and abs(a["ch_km"] - b["ch_km"]) <= tol]
+        for d, b, why in _best(a, cands):
+            st.add_link("junction", a["record_key"], b["record_key"], 1.0, round(d, 4), "chainage_type",
+                        why or "same type within tolerance")
+            n += 1
+    return n
+
+
 def _design_params(st: Store) -> int:
     """The same declared parameter in two documents (e.g. design life in the Main Report and the Pavement Report)."""
     rows = st.query("SELECT doc_type, record_key, param FROM design_params")
@@ -126,6 +140,7 @@ def _design_params(st: Store) -> int:
 
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
-    n = _structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store) + _facilities(store, tol_km)
+    n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
+         + _facilities(store, tol_km) + _junctions(store, tol_km))
     store.commit()
     return n

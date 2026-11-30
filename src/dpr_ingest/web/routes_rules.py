@@ -87,7 +87,9 @@ def params_from_form(form, base: dict) -> dict:
             p[key] = {"field": field, "map": mp}
             continue
         if key == "limit_from":
-            p[key] = {"param": (form.get("p.limit_from.param") or "").strip(),
+            raw = (form.get("p.limit_from.param") or "").strip()
+            names = [x.strip() for x in raw.split(",") if x.strip()]
+            p[key] = {"param": names if len(names) > 1 else (names[0] if names else ""),
                       "doc": (form.get("p.limit_from.doc") or "").strip()}
             continue
         if key == "match_field":

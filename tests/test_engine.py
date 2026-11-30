@@ -187,3 +187,22 @@ def test_road_furniture_checks_run(ran):
     assert (o["XD-CURVE-RF"]["status"], o["XD-CURVE-RF"]["confidence"]) == ("passed", "green")
     bus = of(app, run_id, "RF-BUS-SHELTER")
     assert len(bus) == 1 and "127+740" in bus[0]["message"] and bus[0]["confidence"] == "orange"
+
+
+def test_pavement_layer_checks_run(ran):
+    from dpr_ingest.rules.engine import outcomes
+    app, _, run_id = ran
+    o = {x["rule_id"]: x for x in outcomes(app, run_id)}
+    assert (o["PAV-LAYERS"]["status"], o["PAV-LAYERS"]["confidence"]) == ("passed", "green")
+    assert o["PAV-LAYERS-BOQ"]["checked"] == 141
+    (f,) = of(app, run_id, "PAV-LAYERS-BOQ")
+    assert f["confidence"] == "orange" and f["message"].split("— for officer review. ")[1].startswith("31 measured")
+
+
+def test_junction_checks_run(ran):
+    app, _, run_id = ran
+    missing = sorted(f["chainage_km"] for f in of(app, run_id, "STR-JUNCTIONS"))
+    assert missing == [135.755, 138.255, 145.16, 149.0, 152.8, 172.9]  # 4 absent, 2 of another type
+    assert len(of(app, run_id, "MR-JUNCTIONS-SCHB")) == 2
+    (c,) = of(app, run_id, "MR-JUNCTION-COUNT")
+    assert "49 minor" in c["message"] and "list 25" in c["message"]

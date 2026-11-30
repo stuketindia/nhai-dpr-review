@@ -154,3 +154,81 @@ def parse_qty_traces(fi: FileInfo) -> list[Fact]:
                 out.append(_fact(fi, key, "sum_diff", f"{_raw(total)} vs {_raw(rv)}", round(abs(total - rv), 6), rsrc,
                                  method=Method.derived, inputs=[f"{key}|ref_value"]))
     return out
+
+
+# ---------------- pavement layer depths in the measurement sheets ----------------
+def _road(ws) -> tuple[str, str] | None:
+    """('main' | 'service', title cell) from the sub-estimate title at the top of the sheet."""
+    for r in range(1, 9):
+        v = ws.cell(r, 1).value
+        t = str(v or "").lower()
+        if "main carriageway" in t:
+            return "main", f"A{r}"
+        if "service road" in t:
+            return "service", f"A{r}"
+    return None
+
+
+def parse_layer_measures(fi: FileInfo) -> list[Fact]:
+    """Every measurement line of a pavement-layer item (BC, DBM, WMM, GSB, PQC, DLC) in a main-carriageway or
+    service-road sheet: its depth in mm and the design parameter it must equal. Other sheets are skipped."""
+    from .pdf_traffic import layer_field
+    wbv = openpyxl.load_workbook(fi.path, data_only=True)
+    out: list[Fact] = []
+    for ws in wbv.worksheets:
+        if not ws.title.lower().startswith("mes"):
+            continue
+        road = _road(ws)
+        if not road:
+            continue
+        hdr = next((r for r in range(1, 16) if any("depth" in str(ws.cell(r, c).value or "").lower()
+                                                   for c in range(1, 13))), None)
+        if hdr is None:
+            continue
+        cols = {str(ws.cell(hdr, c).value or "").strip().lower(): c for c in range(1, 13)}
+        dcol = next(c for h, c in cols.items() if "depth" in h)
+        ncol = next((c for h, c in cols.items() if h.startswith("nos")), None)
+        item = None  # (sr, layer, description cell)
+        for r in range(hdr + 1, min(ws.max_row, MAX_SUM_SPAN) + 1):
+            a, b = ws.cell(r, 1).value, ws.cell(r, 2).value
+            if _is_int_like(a) and isinstance(b, str):
+                fld = layer_field(b[:80])  # the layer named at the start of the item, not later in the text
+                item = (int(float(a)), fld[len("layer_"):-len("_mm")], f"B{r}") if fld else None
+                continue
+            if item is None:
+                continue
+            d = ws.cell(r, dcol).value
+            n = ws.cell(r, ncol).value if ncol else 1
+            if not isinstance(d, (int, float)) or isinstance(d, bool) or not (0 < d < 2):
+                continue
+            if isinstance(n, (int, float)) and n == 0:
+                continue
+            sr, layer, dcell = item
+            key = f"cost:{ws.title}#{sr}.r{r}"
+            depth_cell = f"{get_column_letter(dcol)}{r}"
+            dsrc = _src(fi, ws.title, depth_cell, d)
+            out.append(Fact(record_type="layer_measure", record_key=key, field="depth_mm", value_raw=_raw(d),
+                            value_norm=round(d * 1000, 3), unit="mm", sources=[dsrc], method=Method.excel_cell,
+                            extractor_ver=EXTRACTOR_VER))
+            desc = ws[dcell].value
+            out.append(Fact(record_type="layer_measure", record_key=key, field="layer", value_raw=str(desc),
+                            value_norm=layer, sources=[_src(fi, ws.title, dcell, desc)], method=Method.excel_cell,
+                            extractor_ver=EXTRACTOR_VER))
+            title = ws[road[1]].value
+            out.append(Fact(record_type="layer_measure", record_key=key, field="road", value_raw=str(title),
+                            value_norm=road[0], sources=[_src(fi, ws.title, road[1], title)], method=Method.excel_cell,
+                            extractor_ver=EXTRACTOR_VER))
+            line = ws.cell(r, 3).value
+            if line not in (None, ""):
+                out.append(Fact(record_type="layer_measure", record_key=key, field="line", value_raw=_raw(line),
+                                value_norm=_raw(line), sources=[_src(fi, ws.title, f"C{r}", line)],
+                                method=Method.excel_cell, extractor_ver=EXTRACTOR_VER))
+            rigid = layer in ("pqc", "dlc")
+            param = ("service_" if road[0] == "service" else "") + ("rigid_" if rigid else "") + f"layer_{layer}_mm"
+            out.append(Fact(record_type="layer_measure", record_key=key, field="design_param", value_raw=param,
+                            value_norm=param, sources=[dsrc], method=Method.derived,
+                            inputs=[f"{key}|layer", f"{key}|road"], extractor_ver=EXTRACTOR_VER))
+            out.append(Fact(record_type="layer_measure", record_key=key, field="sheet", value_raw=ws.title,
+                            value_norm=ws.title, sources=[dsrc], method=Method.derived, inputs=[f"{key}|depth_mm"],
+                            extractor_ver=EXTRACTOR_VER))
+    return out

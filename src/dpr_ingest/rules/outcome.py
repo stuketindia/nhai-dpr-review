@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..store import Store
-from .checks import LINK_TABLE, _num, _rows, declared_value
+from .checks import LINK_TABLE, _num, _rows, declared_rows, declared_value, param_names, templated
 from .model import CheckType, Condition, Rule
 
 DOC_LABEL = {
@@ -37,6 +37,8 @@ TABLE_DOCS = {
     "msa_years": ["traffic_report", "pavement_report"], "msa_params": ["traffic_report", "pavement_report"],
     "pcu_years": ["traffic_report"],
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
+    "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
+    "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
@@ -47,6 +49,8 @@ NOUN = {
     "deviations": "deviation rows", "table_totals": "printed totals", "widening_refs": "widening table rows",
     "tcs_sections": "TCS drawings", "facilities": "facilities", "msa_years": "MSA table years",
     "msa_params": "MSA tables", "pcu_years": "PCU projection years", "code_citations": "code citations",
+    "tcs_layers": "layer labels", "layer_measures": "measured layer lines", "junctions": "junctions",
+    "junction_counts": "junction counts",
 }
 
 
@@ -209,7 +213,7 @@ def _threshold(rule, st, settings) -> Count:
     cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
     lb = p.get("limit_by")
     lf = p.get("limit_from")
-    if lf and declared_value(st, lf) is None:
+    if lf and not templated(lf) and declared_value(st, lf) is None:
         cnt.docs = [lf["doc"]] if lf.get("doc") else TABLE_DOCS["design_params"]
         cnt.missing = f"the DPR states no {words(lf['param'])}" + (f" in the {label(lf['doc'])}" if lf.get("doc") else "")
         return cnt
@@ -218,6 +222,8 @@ def _threshold(rule, st, settings) -> Count:
         why = None
         if not _num(r.get(p["field"])):
             why = f"had no {words(p['field'], p['table'])}"
+        elif lf and templated(lf) and not declared_rows(st, lf, r):
+            why = f"have no designed value declared ({', '.join(param_names(lf, r)) or lf['param']})"
         elif lb:
             key = r.get(lb["field"])
             key = str(int(key)) if _num(key) and float(key).is_integer() else str(key)

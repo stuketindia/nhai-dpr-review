@@ -69,7 +69,7 @@
             <input type="text" name="p.limit_by.map" value="{% for k, v in (val.map or {}).items() %}{{ k }}: {{ v }}{{ ', ' if not loop.last }}{% endfor %}" placeholder="100: 73.6, 80: 38.4" aria-label="Limit for each value" style="flex:1"></div>
         {% elif key == 'limit_from' %}
           <label>Limit is the value the DPR declares</label>
-          <div class="row"><input type="text" name="p.limit_from.param" value="{{ val.param }}" aria-label="Declared parameter, e.g. design_speed_min_kmph">
+          <div class="row"><input type="text" name="p.limit_from.param" value="{{ val.param|join(', ') if val.param is not string else val.param }}" aria-label="Declared parameter, e.g. design_speed_min_kmph">
             in <input type="text" name="p.limit_from.doc" value="{{ val.doc }}" aria-label="Document type, e.g. main_report (blank: any)"></div>
         {% elif key == 'match_field' %}
           <label>Field that must also match</label>

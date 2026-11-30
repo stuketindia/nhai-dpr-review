@@ -518,6 +518,136 @@ def parse_facilities(fi: FileInfo) -> list[Fact]:
     return out
 
 
+# ---------------- junction lists (Schedule B §3, Main Report junction improvement) ----------------
+JUNCTION_CATS = [(r"grade[\s-]*separat\w*", "grade_separated"), (r"major\s+(?:junction|intersection)s?\b", "major"),
+                 (r"minor\s+(?:junction|intersection)s?\b", "minor")]  # whole words, so the cited text checks
+
+
+def _junction_category(st: _Doc, t: RawTable) -> tuple[str, str, tuple, int] | None:
+    """(category, heading text, its bbox, page) from the nearest keyword above the table, or at the bottom of
+    the previous page when the table starts a page."""
+    for pg, clip in ((t.page, None), (t.page - 1, "bottom")):
+        if pg < 1:
+            continue
+        page = st.doc[pg - 1]
+        if clip is None:
+            rect = pymupdf.Rect(0, max(0, t.bbox[1] - 200), page.rect.width, t.bbox[1])
+        else:
+            rect = pymupdf.Rect(0, page.rect.height * 0.6, page.rect.width, page.rect.height)
+        text = " ".join(page.get_text("text", clip=rect).split())
+        best = None
+        for pat, cat in JUNCTION_CATS:
+            for m in re.finditer(pat, text, re.I):
+                if best is None or m.start() > best[0]:
+                    best = (m.start(), cat, m.group(0))
+        if best:
+            hits = page.search_for(best[2], clip=rect)
+            if hits:
+                r = hits[-1]
+                return best[1], best[2], (r.x0, r.y0, r.x1, r.y1), pg
+    return None
+
+
+def _jtype(text: str) -> str | None:
+    t = text.strip().upper()
+    if t.startswith("CROSS") or t.startswith("X") or t.startswith("+"):
+        return "X"
+    if t[:1] in ("T", "Y"):
+        return t[:1]
+    return None
+
+
+def parse_junctions(fi: FileInfo) -> list[Fact]:
+    """Rows of junction tables (header has a junction/type column, 'Leads to' and a design chainage) become
+    `junction` records: ch_km, jtype (X / T / Y), leads_to, category (major / minor / grade_separated)."""
+    out: list[Fact] = []
+    last = None  # (header_key, page, category tuple) of the previous junction table
+    for st, t in _tables(fi):
+        head = " ".join(h.text for h in t.header).lower()
+        if "leads" not in head or "chainage" not in head or not re.search(r"\btype\b", head):
+            continue
+        cat = _junction_category(st, t)
+        if (cat is None or (last and last[0] == t.header_key and t.page == last[1] + 1
+                            and not any(r and r[0].text.rstrip(".") == "1" for r in t.rows[:1]))) and last \
+                and last[0] == t.header_key and t.page in (last[1], last[1] + 1):
+            cat = last[2]  # the same table continued (serial numbers go on)
+        if cat is None:
+            continue
+        last = (t.header_key, t.page, cat)
+        category, head_text, head_bbox, head_page = cat
+        for row in t.rows:
+            cells = {}
+            for c in sorted(row, key=lambda c: c.bbox[0]):
+                lab = t.label_for(c).lower()
+                if "chainage" in lab and parse_chainage(c.text) is not None:
+                    cells.setdefault("ch", (c, lab))
+                elif re.search(r"\btype\b", lab) and _jtype(c.text):
+                    cells.setdefault("type", c)
+                elif "leads" in lab and c.text.strip() not in ("-", "–"):
+                    cells.setdefault("leads", []).append(c)
+                elif _SR.match(c.text) and lab.replace(" ", "").startswith("sr"):
+                    cells.setdefault("sr", c)
+            if "ch" not in cells or "type" not in cells:
+                continue
+            c, lab = cells["ch"]
+            system = "design" if "design" in lab else "existing" if "existing" in lab else None
+            key = _unique(st, f"{fi.doc_type.value}:JN#{category}.{c.text}")
+            out.append(_fact(st, t, key, "junction", "ch_km", c.text, c.bbox, parse_chainage(c.text), "km", system))
+            tc = cells["type"]
+            out.append(_fact(st, t, key, "junction", "jtype", tc.text, tc.bbox, _jtype(tc.text)))
+            if cells.get("leads"):
+                ls = cells["leads"]
+                out.append(_fact(st, t, key, "junction", "leads_to", ls[0].text, ls[0].bbox,
+                                 " / ".join(x.text for x in ls)))
+            kf = _fact(st, t, key, "junction", "category", head_text, head_bbox, category, method=Method.regex)
+            kf.sources[0].page, kf.sources[0].text_snippet = head_page, head_text
+            out.append(kf)
+    return out
+
+
+def parse_junction_counts(fi: FileInfo) -> list[Fact]:
+    """'Major Junctions (Nos.) 05 03' in a summary table: the proposed (last) count against the number of
+    junctions of that category the same document lists."""
+    rows = {}
+    for f in parse_junctions(fi):
+        if f.field == "category":
+            rows.setdefault(f.value_norm, []).append(f.record_key)
+    out: list[Fact] = []
+    doc = pymupdf.open(fi.path)
+    try:
+        for pno, page in enumerate(doc, start=1):
+            text = " ".join(page.get_text().split())
+            for m in re.finditer(r"(Major|Minor)\s+Junctions\s*\(Nos\.?\)\s*((?:\d+|-)\s+)?(\d+)\b", text, re.I):
+                cat = m.group(1).lower()
+                key = f"{fi.doc_type.value}:JNCOUNT#{cat}"
+                if any(f.record_key == key for f in out):
+                    continue
+                hits = page.search_for(m.group(3), clip=page.search_for(m.group(1) + " Junctions")[0] + (0, -5, 400, 5)) \
+                    if page.search_for(m.group(1) + " Junctions") else []
+                if not hits:
+                    continue
+                stated = int(m.group(3))
+                listed = len(rows.get(cat, []))
+                src = Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, page=pno,
+                             bbox=tuple(round(v, 2) for v in hits[-1]), text_snippet=m.group(0))
+                mk = lambda fld, raw, norm, method=Method.regex, inputs=None: Fact(
+                    record_type="junction_count", record_key=key, field=fld, value_raw=str(raw), value_norm=norm,
+                    sources=[src], method=method, inputs=inputs or [], extractor_ver=EXTRACTOR_VER)
+                out.append(mk("category", m.group(3), cat))
+                out.append(mk("stated", m.group(3), stated))
+                refs = [f"{k}|category" for k in rows.get(cat, [])]
+                out.append(mk("listed", f"{listed} {cat} junctions listed in the document's tables", listed,
+                              Method.derived, refs or [f"{key}|stated"]))
+                out.append(mk("diff", f"{stated} stated vs {listed} listed", abs(stated - listed), Method.derived,
+                              [f"{key}|stated", f"{key}|listed"]))
+                gs = len(rows.get("grade_separated", []))
+                out.append(mk("grade_separated_listed", f"{gs} junctions below grade separators listed", gs,
+                              Method.derived, [f"{k}|category" for k in rows.get("grade_separated", [])] or [f"{key}|stated"]))
+    finally:
+        doc.close()
+    return out
+
+
 def _is_total_row(row: list[TCell]) -> bool:
     """'Total', 'Total:', 'Sub-total', 'Grand Total' as the row's first text cell."""
     return bool(row) and bool(re.match(r"^(sub[\s-]*|grand\s+)?total\b", row[0].text.strip().lower()))

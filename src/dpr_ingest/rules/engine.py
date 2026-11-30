@@ -128,7 +128,7 @@ def _finding(rule: Rule, group: list[Hit], st: Store | None = None) -> dict:
     keys = sorted({k for h in group for k in h.record_keys})
     facts = sorted({i for h in group for i in h.fact_ids})
     docs = sorted({d for h in group for d in h.doc_types})
-    if rule.params.get("group_all") and len(group) > 1:
+    if rule.params.get("group_all"):  # one finding for the whole group; {count} and {span} always filled
         chs = sorted(h.chainage_km for h in group if h.chainage_km is not None)
         span = f"{fmt_ch(chs[0])} to {fmt_ch(chs[-1])}" if chs else "see list"
         first = group[0].model_copy(update={"values": {**group[0].values, "count": len(group), "span": span}})

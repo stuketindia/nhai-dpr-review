@@ -87,6 +87,12 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
                                  "growth_min_pct": "growth_min_pct"}),
     "pcu_years": ("pcu_year", {"year": "year", "total_pcu": "total_pcu", "sum_diff": "sum_diff"}),
     "code_citations": ("code_citation", {"code": "code", "edition": "edition"}),
+    "junctions": ("junction", {"ch_km": "ch_km", "jtype": "jtype", "category": "category", "leads_to": "leads_to"}),
+    "junction_counts": ("junction_count", {"category": "category", "stated": "stated", "listed": "listed",
+                                           "diff": "diff", "grade_separated_listed": "grade_separated_listed"}),
+    "tcs_layers": ("tcs_layer", {"layer": "layer", "thickness_mm": "thickness_mm"}),
+    "layer_measures": ("layer_measure", {"sheet": "sheet", "line": "line", "layer": "layer", "road": "road",
+                                         "design_param": "design_param", "depth_mm": "depth_mm"}),
     "design_params": ("design_param", {
         "param": "_field", "value": "_value", "unit": "_unit",
         "applies_from_km": "applies_from_km", "applies_to_km": "applies_to_km"}),

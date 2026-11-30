@@ -84,20 +84,59 @@ def _clean(row: dict) -> dict:
 
 
 # ---------------- threshold ----------------
+class _Fill(dict):
+    def __missing__(self, k):
+        raise KeyError(k)
+
+
+def templated(lf: dict | None) -> bool:
+    """limit_from whose param depends on the row ('{design_param}') or is a list of candidates."""
+    if not lf:
+        return False
+    prm = lf.get("param")
+    return isinstance(prm, list) or "{" in str(prm or "")
+
+
+def param_names(lf: dict, row: dict | None = None) -> list[str]:
+    """The declared parameter name(s) for this row; placeholders are filled from the row's fields."""
+    prm = lf.get("param")
+    names = prm if isinstance(prm, list) else [prm]
+    out = []
+    for n in names:
+        try:
+            out.append(str(n).format_map(_Fill({k: ("" if v is None else v) for k, v in (row or {}).items()})))
+        except (KeyError, ValueError, IndexError):
+            continue
+    return [n for n in out if n]
+
+
+def declared_rows(st: Store, lf: dict, row: dict | None = None) -> list[dict]:
+    """Values the DPR itself declares (design_params rows) that a rule's limit comes from."""
+    names = param_names(lf, row)
+    return [r for r in _rows(st, "design_params") if r.get("param") in names
+            and (not lf.get("doc") or r["doc_type"] == lf["doc"]) and _num(r.get("value"))]
+
+
 def declared_value(st: Store, lf: dict) -> dict | None:
-    """A value the DPR itself declares (a design_params row), used as a rule's limit; None if not declared."""
-    for r in _rows(st, "design_params"):
-        if r.get("param") == lf.get("param") and (not lf.get("doc") or r["doc_type"] == lf["doc"]) and _num(r.get("value")):
-            return r
-    return None
+    """A single declared value (non-templated limit_from); None if not declared."""
+    rows = declared_rows(st, lf)
+    return rows[0] if rows else None
+
+
+def _breach(op: str, v: float, limit: float, tol: float) -> bool:
+    t = tol + 1e-9 * max(1.0, abs(limit))  # 0.033*100 must not count as 'more than 3.3'
+    return {">=": v < limit - t, ">": v <= limit - t, "<=": v > limit + t, "<": v >= limit + t,
+            "=": abs(v - limit) > t}[op]
 
 
 def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     p = rule.params
     field, op, tol, scale = p["field"], p["op"], float(p.get("tolerance", 0) or 0), float(p.get("scale", 1) or 1)
     lb = p.get("limit_by")
-    declared = declared_value(st, p["limit_from"]) if p.get("limit_from") else None
-    if p.get("limit_from") and declared is None:
+    lf = p.get("limit_from")
+    per_row = templated(lf)
+    declared = declared_value(st, lf) if lf and not per_row else None
+    if lf and not per_row and declared is None:
         return []  # the DPR declares no such value: nothing to compare with (the outcome says so)
     hits = []
     for row in _rows(st, p["table"]):
@@ -107,26 +146,40 @@ def check_threshold(rule: Rule, st: Store, settings: dict) -> list[Hit]:
         v = v * scale
         if p.get("abs"):
             v = abs(v)
+        cites: list[dict] = []
         if lb:
             key = row.get(lb["field"])
             key = str(int(key)) if _num(key) and float(key).is_integer() else str(key)
             limit = (lb.get("map") or {}).get(key)
             if limit is None:
                 continue
+            breach = _breach(op, v, limit, tol)
+        elif per_row:
+            cands = declared_rows(st, lf, row)
+            if not cands:
+                continue  # nothing declared for this row (the outcome counts it)
+            vals = sorted({c["value"] for c in cands})
+            if op == "=":  # any of the declared values will do
+                breach = all(_breach("=", v, c, tol) for c in vals)
+                limit = vals[0] if len(vals) == 1 else ", ".join(f"{x:g}" for x in vals)
+            else:
+                limit = vals[0]
+                breach = _breach(op, v, limit, tol)
+            cites = cands
         elif declared is not None:
             limit = declared["value"]
+            breach = _breach(op, v, limit, tol)
+            cites = [declared]
         else:
             limit = p["limit"]
-        eps = 1e-9 * max(1.0, abs(limit))  # 0.033*100 must not count as 'more than 3.3'
-        t = tol + eps
-        breach = {">=": v < limit - t, ">": v <= limit - t, "<=": v > limit + t, "<": v >= limit + t}[op]
+            breach = _breach(op, v, limit, tol)
         if breach:
             used = [field] + [c["field"] for c in p.get("conditions") or [] if not c["field"].startswith("setting.")]
             if lb:
                 used.append(lb["field"])
             ids = _field_fact_ids(st, row, used)
-            if declared is not None:  # cite where the DPR declares the limit (evidence only: not a merge key)
-                ids += json.loads(declared.get("fact_ids_json") or "[]")
+            for c in cites:  # cite where the DPR declares the limit (evidence only: not a merge key)
+                ids += json.loads(c.get("fact_ids_json") or "[]")
             hits.append(Hit(record_keys=[row["record_key"]], fact_ids=ids,
                             values={**_clean(row), "value": round(v, 4), "field": field}, limit=limit,
                             doc_types=[row["doc_type"]], chainage_km=_chainage(row)))
@@ -170,7 +223,8 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 
 # ---------------- cross-document ----------------
 LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
-              "design_param": "design_params", "facility": "facilities"}
+              "design_param": "design_params", "facility": "facilities",
+              "junction": "junctions"}
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:

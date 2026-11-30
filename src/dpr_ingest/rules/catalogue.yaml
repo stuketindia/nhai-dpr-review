@@ -697,14 +697,28 @@
 
 - rule_id: PAV-LAYERS
   enabled: true
-  check_type: manual
-  title: "Pavement layers match the TCS drawings and the BOQ"
+  check_type: threshold
+  title: "TCS drawing shows a layer thickness that is not designed"
   category: Pavement
   severity: Major
-  params: {what: "the layer thicknesses from the pavement design are those shown on the TCS drawings and measured in the cost estimate", docs: [pavement_report, tcs_drawing, cost_estimate]}
-  clause: "cross-document"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: tcs_layers, field: thickness_mm, op: "=", tolerance: 0.5, unit: mm,
+           limit_from: {param: ["layer_{layer}_mm", "service_layer_{layer}_mm", "rigid_layer_{layer}_mm", "service_rigid_layer_{layer}_mm"], doc: pavement_report}}
+  clause: "Pavement Design Report crust compositions (main carriageway and service road, flexible and rigid)"
+  suggested_fix: "Show on the TCS drawing the layer thickness from the pavement design, or correct the design."
+  message_template: "A TCS drawing labels {layer} as {value} mm; the pavement design gives {limit} mm for this layer."
+
+- rule_id: PAV-LAYERS-BOQ
+  enabled: true
+  check_type: threshold
+  title: "BOQ measures a layer at a thickness that is not designed"
+  category: Pavement
+  severity: Major
+  params: {table: layer_measures, field: depth_mm, op: "=", tolerance: 0.5, unit: mm, group_all: true,
+           limit_from: {param: "{design_param}", doc: pavement_report},
+           confidence_cap: orange, confidence_note: "the road (main / service) comes from the sheet title and rigid vs flexible from the layer; a line for a U-turn, slip road or lay-bye may follow another composition"}
+  clause: "Pavement Design Report crust compositions; the measurement sheet's depth must be the designed thickness"
+  suggested_fix: "Measure the layer at the designed thickness, or correct the design if this stretch needs another composition."
+  message_template: "{count} measured line(s) use a layer thickness the pavement design does not give, e.g. {sheet}, {line}: {layer} at {value} mm where the {road} design gives {limit} mm. All lines are listed in the evidence."
 
 - rule_id: PAV-PERIOD
   enabled: true
@@ -876,14 +890,39 @@
 
 - rule_id: STR-JUNCTIONS
   enabled: true
-  check_type: manual
-  title: "Junctions in Schedule B shown on the drawings"
-  category: Structures
+  check_type: presence
+  title: "Schedule B junction missing from the Main Report, or of another type there"
+  category: Cross-document
   severity: Major
-  params: {what: "each major and minor junction listed in Schedule B is shown on the Plan & Profile, with its type", docs: [schedule_b, plan_profile]}
-  clause: "cross-document"
-  suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
-  message_template: "Not automated yet."
+  params: {table: junctions, target_doc: main_report, link_type: junction, nearby_km: 0.05,
+           conditions: [{field: doc_type, op: "=", value: schedule_b}]}
+  clause: "Schedule B §3 (junctions, IRC:SP:84-2019 cl. 3.2 / 3.4.7) against the Main Report's junction lists"
+  suggested_fix: "List the junction in the Main Report with the same chainage and type, or correct Schedule B."
+  message_template: "Schedule B lists a {category} junction ({jtype}) at {chainage}, which {issue}."
+
+- rule_id: MR-JUNCTIONS-SCHB
+  enabled: true
+  check_type: presence
+  title: "Main Report junction missing from Schedule B, or of another type there"
+  category: Cross-document
+  severity: Major
+  params: {table: junctions, target_doc: schedule_b, link_type: junction, nearby_km: 0.05,
+           conditions: [{field: doc_type, op: "=", value: main_report}]}
+  clause: "Main Report junction lists against Schedule B §3 (the concession's scope)"
+  suggested_fix: "Add the junction to Schedule B with the same chainage and type, or correct the Main Report."
+  message_template: "The Main Report lists a {category} junction ({jtype}) at {chainage}, which {issue}."
+
+- rule_id: MR-JUNCTION-COUNT
+  enabled: true
+  check_type: threshold
+  title: "Main Report summary junction count differs from its own lists"
+  category: Cross-document
+  severity: Minor
+  params: {table: junction_counts, field: diff, op: "<=", limit: 0,
+           confidence_cap: orange, confidence_note: "the summary may count junctions differently from the lists (e.g. include those below grade separators); the officer should read both"}
+  clause: "Main Report internal consistency (summary table vs junction lists)"
+  suggested_fix: "Make the summary count the junctions the report lists, or explain what it counts."
+  message_template: "The Main Report's summary states {stated} {category} junctions, but its own tables list {listed} ({grade_separated_listed} more below grade separators)."
 
 - rule_id: COST-RATES
   enabled: true
