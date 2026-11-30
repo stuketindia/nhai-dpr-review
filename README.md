@@ -47,7 +47,7 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## Rules shipped (editable)
 
-76 checks: 63 automated and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+80 checks: 67 automated and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values

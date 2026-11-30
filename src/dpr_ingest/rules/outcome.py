@@ -39,7 +39,8 @@ TABLE_DOCS = {
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
-    "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule"],
+    "feature_counts": ["main_report", "presentation"], "cost_lines": ["main_report", "presentation"],
+    "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
 NOUN = {
@@ -50,7 +51,7 @@ NOUN = {
     "tcs_sections": "TCS drawings", "facilities": "facilities", "msa_years": "MSA table years",
     "msa_params": "MSA tables", "pcu_years": "PCU projection years", "code_citations": "code citations",
     "tcs_layers": "layer labels", "layer_measures": "measured layer lines", "junctions": "junctions",
-    "junction_counts": "junction counts",
+    "junction_counts": "junction counts", "feature_counts": "feature counts", "cost_lines": "cost abstract lines",
 }
 
 
@@ -69,6 +70,7 @@ FIELD_WORDS = {
     "design_speed_min_kmph": "minimum design speed", "design_speed_max_kmph": "maximum design speed", "cum_diff": "cumulative MSA (construction years)",
     "growth_min_pct": "growth rate (too few years or vehicles)",
     ("pcu_years", "sum_diff"): "class PCUs to add up",
+    ("cost_lines", "excess_cr"): "computation the tool can redo (per-annum rates depend on an unstated construction period; other lines give no bracketed base such as '(A)')",
 }
 
 

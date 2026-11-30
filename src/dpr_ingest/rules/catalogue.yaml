@@ -924,6 +924,53 @@
   suggested_fix: "Make the summary count the junctions the report lists, or explain what it counts."
   message_template: "The Main Report's summary states {stated} {category} junctions, but its own tables list {listed} ({grade_separated_listed} more below grade separators)."
 
+- rule_id: SUM-FEATURES
+  enabled: true
+  check_type: match
+  title: "Number of a feature differs between the Main Report and the presentation"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: main_report, doc_b: presentation, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "documents may count a feature differently (e.g. viaducts as major bridges, or existing structures included); the officer should read both tables"}
+  clause: "Consistency of the DPR (NHAI Works Manual 3.10.1.2 (a), (u)); the PATSC presentation must state what the DPR proposes"
+  suggested_fix: "Make the presentation and the Main Report give the same number, or say what each counts."
+  message_template: "Number of {name}: the Main Report gives {a}, the presentation {b}."
+
+- rule_id: SUM-FEATURES-MR
+  enabled: true
+  check_type: match
+  title: "Number of a feature differs between two tables of the Main Report"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: feature, doc_a: main_report, doc_b: main_report, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "two tables may count a feature differently; the officer should read both"}
+  clause: "Main Report internal consistency"
+  suggested_fix: "Make both tables give the same number."
+  message_template: "Number of {name}: one Main Report table gives {a}, another {b}."
+
+- rule_id: COST-ABSTRACT
+  enabled: true
+  check_type: threshold
+  title: "Cost abstract line does not equal what its own label says"
+  category: BOQ
+  severity: Major
+  params: {table: cost_lines, field: excess_cr, op: "<=", limit: 0, unit: Cr,
+           conditions: [{field: formula, op: "=", value: "yes"}]}
+  clause: "Cost abstract arithmetic (MoRTH total project cost format: '@ p% on (A)', '(A+ii+iii)')"
+  suggested_fix: "Recompute the line from the base its label names, or correct the label to the base actually used."
+  message_template: "{label}: printed {amount_cr} Cr, but the label gives {expected_cr} Cr."
+
+- rule_id: COST-MR-PATSC
+  enabled: true
+  check_type: match
+  title: "Cost abstract line differs between the Main Report and the presentation"
+  category: BOQ
+  severity: Major
+  params: {link_type: cost_line, doc_a: main_report, doc_b: presentation, fields: [amount_cr], tolerance: 0.006}
+  clause: "Consistency of the DPR; the PATSC presentation must state the DPR's cost"
+  suggested_fix: "Update the presentation (or the Main Report) so both carry the same cost estimate."
+  message_template: "{label}: the Main Report gives {a} Cr, the presentation {b} Cr."
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual

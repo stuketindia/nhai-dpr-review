@@ -31,6 +31,13 @@ class VerifyContext:
     _pdfs: dict = field(default_factory=dict, repr=False)
     _wbs: dict = field(default_factory=dict, repr=False)
     _wbf: dict = field(default_factory=dict, repr=False)
+    _ppts: dict = field(default_factory=dict, repr=False)
+
+    def pptx(self, file_id: str):
+        if file_id not in self._ppts:
+            from pptx import Presentation
+            self._ppts[file_id] = Presentation(str(self.paths[file_id]))
+        return self._ppts[file_id]
 
     def xlsx_formulas(self, file_id: str):
         if file_id not in self._wbf:
@@ -50,7 +57,7 @@ class VerifyContext:
     def close(self) -> None:
         for d in self._pdfs.values():
             d.close()
-        self._pdfs.clear(); self._wbs.clear(); self._wbf.clear()
+        self._pdfs.clear(); self._wbs.clear(); self._wbf.clear(); self._ppts.clear()
 
 
 def _collapse(s: str) -> str:
@@ -119,7 +126,20 @@ def _check_excel(src: Source, raw: str, ctx: VerifyContext, formula: bool = Fals
     return None if cell_matches(ws[src.cell].value, raw) else (V.failed, "cell_mismatch")
 
 
+def _check_pptx(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    """Re-open the deck and compare with the cell the parser cited (slide, table 'sN_tK', row, col)."""
+    slide = ctx.pptx(src.file_id).slides[src.slide - 1]
+    tables = [s for s in slide.shapes if getattr(s, "has_table", False) and s.has_table]
+    k = int(src.table_id.rsplit("_t", 1)[1]) - 1
+    if k >= len(tables):
+        return (V.failed, "table_not_found")
+    text = tables[k].table.cell(src.row, src.col).text
+    return None if text_found(text, raw) else (V.failed, "text_not_in_cell")
+
+
 def _check_source(src: Source, raw: str, ctx: VerifyContext, formula: bool = False) -> tuple[V, str] | None:
+    if src.slide and src.table_id and src.row is not None and src.col is not None:
+        return _check_pptx(src, raw, ctx)
     if src.sheet and src.cell:
         return _check_excel(src, raw, ctx, formula)
     if src.page and src.bbox:

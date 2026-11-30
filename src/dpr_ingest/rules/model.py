@@ -20,7 +20,7 @@ SEVERITY_RANK = {s: i for i, s in enumerate(SEVERITIES)}
 CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness", "Data quality", "Facilities",
               "Pavement", "Traffic", "Road furniture", "Design standards")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
-LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction")
+LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line")
 
 
 class CheckType(str, Enum):
@@ -147,7 +147,7 @@ class Rule(BaseModel):
                 errs.append(f"link_type: must be one of {LINK_TYPES}")
             tname = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
                      "design_param": "design_params", "facility": "facilities",
-                     "junction": "junctions"}.get(
+                     "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")

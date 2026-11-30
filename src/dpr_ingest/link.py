@@ -138,9 +138,38 @@ def _design_params(st: Store) -> int:
     return n
 
 
+def _features(st: Store) -> int:
+    """The same feature kind (e.g. PUP) counted in two tables: across documents, or twice in one document."""
+    rows = st.query("SELECT doc_type, record_key, kind FROM feature_counts WHERE kind IS NOT NULL")
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in rows:
+        by[r["kind"]].append(r)
+    n = 0
+    for kind, rs in by.items():
+        for a, b in combinations(rs, 2):
+            st.add_link("feature", a["record_key"], b["record_key"], 1.0, 0.0, "same_kind", f"both count {kind}")
+            n += 1
+    return n
+
+
+def _cost_lines(st: Store) -> int:
+    """The same cost-abstract line (same ref like '(A)' or 'ii', or the same sub-estimate head) in two documents."""
+    rows = st.query("SELECT doc_type, record_key, ref, head FROM cost_lines")
+    n = 0
+    for a, b in combinations(rows, 2):
+        if a["doc_type"] == b["doc_type"]:
+            continue
+        same = (a["ref"] and a["ref"] == b["ref"]) or (a["head"] and a["head"] == b["head"])
+        if same:
+            st.add_link("cost_line", a["record_key"], b["record_key"], 1.0, 0.0, "same_line",
+                        f"same line {a['ref'] or a['head']}")
+            n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
-         + _facilities(store, tol_km) + _junctions(store, tol_km))
+         + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store))
     store.commit()
     return n

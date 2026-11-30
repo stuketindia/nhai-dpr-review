@@ -224,7 +224,7 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 # ---------------- cross-document ----------------
 LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
               "design_param": "design_params", "facility": "facilities",
-              "junction": "junctions"}
+              "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines"}
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:
@@ -261,7 +261,8 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
                 continue
             hits.append(Hit(record_keys=[ra["record_key"], rb["record_key"]],
                             fact_ids=_field_fact_ids(st, ra, [f]) + _field_fact_ids(st, rb, [f]),
-                            values={"field": f, "a": va, "b": vb, "doc_a": p["doc_a"], "doc_b": p["doc_b"]},
+                            values={**_clean(ra), "field": f, "a": va, "b": vb, "doc_a": p["doc_a"],
+                                    "doc_b": p["doc_b"]},
                             doc_types=[ra["doc_type"], rb["doc_type"]], chainage_km=_chainage(ra) or _chainage(rb)))
     return hits
 

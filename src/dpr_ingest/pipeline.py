@@ -14,6 +14,7 @@ from .parsers.excel_cost import parse_cost_estimate
 from .parsers.excel_measure import parse_layer_measures, parse_qty_traces
 from .parsers.excel_curves import parse_curve_report, parse_widening_ref
 from .parsers.other import kmz_points, pptx_chunks
+from .parsers.summary import parse_cost_lines, parse_feature_counts
 from .parsers.pdf_drawings import (parse_plan_profile, parse_pp_features, parse_pp_structures, parse_rf_facilities,
                                    parse_tcs_layers, parse_tcs_sections)
 from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_junction_counts, parse_junctions, parse_range_tables, parse_schedule_structures,
@@ -24,7 +25,7 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "22"  # bump whenever a parser changes its output
+CACHE_VERSION = "24"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
@@ -37,7 +38,9 @@ PARSERS = {
     DocType.traffic_report: lambda fi: parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi),
     DocType.pavement_report: lambda fi: parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi),
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
-                                     + parse_junction_counts(fi)),
+                                     + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
+                                     + parse_table_totals(fi)),
+    DocType.presentation: lambda fi: parse_feature_counts(fi) + parse_cost_lines(fi),
     DocType.road_furniture: lambda fi: parse_plan_profile(fi) + parse_rf_facilities(fi),
     DocType.schedule_c: lambda fi: parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi),
