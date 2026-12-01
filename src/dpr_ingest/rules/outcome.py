@@ -350,6 +350,8 @@ def outcome(rule: Rule, st: Store, settings: dict, n_findings: int) -> dict:
         return {**base, "status": "not_checked", "confidence": "red",
                 "reason": f"Not automated yet: officer to check {rule.params.get('what', '').strip()}. "
                           f"Where: {doc_status_any(st, docs)}."}
+    if ct == CheckType.ai:
+        return {**base, **_ai_outcome(rule, st)}
     if ct == CheckType.required_document:
         n = len(rule.params.get("doc_types") or [])
         return {**base, "checked": n, "status": "issues" if n_findings else "passed", "confidence": "green",
@@ -382,6 +384,29 @@ def outcome(rule: Rule, st: Store, settings: dict, n_findings: int) -> dict:
                 "reason": f"Checked {cnt.checked} of {total} {noun}; {_skips(cnt)}. Those were not checked."}
     return {**base, "status": status, "confidence": "green",
             "reason": f"Checked all {cnt.checked} {noun}" + (f" ({cnt.conds})" if cnt.conds else "") + "."}
+
+
+def _ai_outcome(rule: Rule, st: Store) -> dict:
+    """AI checks are never plain green: a satisfied answer is an orange 'AI suggestion' with its verified quote."""
+    from .checks import AI_WORDS, ai_evidence, ai_row
+    row = ai_row(st, rule)
+    q = rule.params.get("question", "").strip()
+    if not row:
+        last = st.query("SELECT status FROM run_log WHERE step='llm' ORDER BY id DESC LIMIT 1")
+        status = last[0]["status"] if last else "skipped_no_key"
+        why = {"disabled": "the AI was switched off when the package was read (set GEMINI_API_KEY and rebuild)",
+               "used": "the AI step gave no answer to this question (see the run log)",
+               "partial_error": "the AI step failed for some questions (see the run log)",
+               "error": "the AI step failed (see the run log)"}.get(
+            status, "no GEMINI_API_KEY was set when the package was read")
+        return {"status": "not_checked", "confidence": "red", "checked": 0,
+                "reason": f"AI check not run: {why}. Officer to check by hand: {q}"}
+    _, quotes = ai_evidence(st, row["record_key"])
+    words = AI_WORDS.get(row["answer"], "AI suggestion")
+    searched = f"{row.get('n_passages') or 0} passages searched (pages {row.get('pages_searched') or '-'})"
+    detail = f" Evidence: {quotes} (each quote found on its page)." if quotes else f" {searched}."
+    return {"status": "passed" if row["answer"] == "yes" else "issues", "confidence": "orange", "checked": 1,
+            "reason": f"{words}. {row.get('reason') or ''}{detail} Officer to confirm."}
 
 
 def doc_status_any(st: Store, docs: list[str]) -> str:

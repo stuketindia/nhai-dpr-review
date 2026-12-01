@@ -367,6 +367,41 @@ def check_formula(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     return hits
 
 
+AI_WORDS = {"yes": "AI suggestion: satisfied", "partly": "AI suggestion: only partly satisfied",
+            "no": "AI suggestion: not satisfied", "not_found": "AI suggestion: no statement found",
+            "unsupported": "AI suggestion that could not be backed by the document's own words"}
+
+
+def ai_row(st: Store, rule: Rule) -> dict | None:
+    key = f"ai:{rule.rule_id}"
+    return next((r for r in _rows(st, "ai_answers") if r["record_key"] == key), None)
+
+
+def ai_evidence(st: Store, key: str) -> tuple[list[int], str]:
+    """Fact ids of an AI answer and its quotes as '"..." (Main Report p. 39)'."""
+    facts = st.query("SELECT id, field, value_raw FROM facts WHERE record_type='ai_answer' AND record_key=? "
+                     "AND superseded_by IS NULL ORDER BY id", (key,))
+    quotes = []
+    for f in facts:
+        if f["field"].startswith("quote_"):
+            s = st.query("SELECT doc_type, page FROM sources WHERE fact_id=? LIMIT 1", (f["id"],))
+            where = f" ({s[0]['doc_type'].replace('_', ' ')} p. {s[0]['page']})" if s else ""
+            quotes.append(f'"{f["value_raw"]}"{where}')
+    return [f["id"] for f in facts], "; ".join(quotes)
+
+
+def check_ai(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    row = ai_row(st, rule)
+    if not row or row.get("answer") in (None, "yes"):
+        return []  # not run (the outcome says so) or satisfied (an orange 'AI suggestion' outcome, no finding)
+    ids, quotes = ai_evidence(st, row["record_key"])
+    evidence = (f"Evidence: {quotes}." if quotes else
+                f"Searched {row.get('n_passages') or 0} passages (pages {row.get('pages_searched') or '-'}).")
+    return [Hit(record_keys=[row["record_key"]], fact_ids=ids, doc_types=[row["doc_type"]],
+                values={"answer": row["answer"], "answer_words": AI_WORDS.get(row["answer"], "AI suggestion"),
+                        "reason": row.get("reason") or "", "evidence": evidence})]
+
+
 def check_manual(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     return []  # not automated: the rule's outcome tells the officer to check it by hand
 
@@ -380,4 +415,5 @@ CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
     CheckType.invalid_value: check_invalid_value,
     CheckType.required_document: check_required_document,
     CheckType.manual: check_manual,
+    CheckType.ai: check_ai,
 }

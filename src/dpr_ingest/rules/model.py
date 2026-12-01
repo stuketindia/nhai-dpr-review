@@ -33,6 +33,7 @@ class CheckType(str, Enum):
     invalid_value = "invalid_value"
     required_document = "required_document"
     manual = "manual"  # not automated yet: always reported as "officer to check", never silently skipped
+    ai = "ai"  # a question put to the AI with passages code chose; kept only with quotes found on the page
 
 
 class Condition(BaseModel):
@@ -196,6 +197,19 @@ class Rule(BaseModel):
         elif ct == CheckType.required_document:
             if not p.get("doc_types"):
                 errs.append("doc_types: at least one")
+        elif ct == CheckType.ai:
+            from ..models import DocType
+            known = {d.value for d in DocType}
+            if not str(p.get("question") or "").strip():
+                errs.append("question: say what the AI is asked")
+            if not p.get("docs"):
+                errs.append("docs: at least one document type to search")
+            for d in p.get("docs") or []:
+                if d not in known:
+                    errs.append(f"docs: unknown document type {d!r}")
+            kws = p.get("keywords")
+            if not isinstance(kws, list) or len([k for k in kws if str(k).strip()]) < 2:
+                errs.append("keywords: at least two words that find the passages to read")
         elif ct == CheckType.manual:
             if not str(p.get("what") or "").strip():
                 errs.append("what: say what the officer has to check")
