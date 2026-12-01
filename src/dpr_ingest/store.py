@@ -33,6 +33,9 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(text, content='chunks',
 CREATE TABLE IF NOT EXISTS rejections(
   id INTEGER PRIMARY KEY, file_id TEXT, field TEXT, value_raw TEXT, reason TEXT, payload_json TEXT);
 CREATE TABLE IF NOT EXISTS run_log(id INTEGER PRIMARY KEY, step TEXT, status TEXT, detail TEXT);
+CREATE TABLE IF NOT EXISTS alias_suggestions(
+  id INTEGER PRIMARY KEY, key TEXT, label TEXT, record_type TEXT, file_id TEXT, file_name TEXT, doc_type TEXT,
+  status TEXT, facts_found INTEGER, reason TEXT);
 CREATE TABLE IF NOT EXISTS tickets(
   id INTEGER PRIMARY KEY, fact_id INTEGER NULL, rejection_id INTEGER NULL, file_id TEXT,
   field TEXT, value_raw TEXT, reason TEXT, status TEXT, resolution_fact_id INTEGER NULL);
@@ -175,6 +178,12 @@ class Store:
     def add_link(self, record_type, key_a, key_b, score, delta_km, method, reason) -> None:
         self.db.execute("INSERT INTO links(record_type,key_a,key_b,score,delta_km,method,reason) VALUES(?,?,?,?,?,?,?)",
                         (record_type, key_a, key_b, score, delta_km, method, reason))
+
+    def add_alias_suggestion(self, s: dict) -> None:
+        self.db.execute("INSERT INTO alias_suggestions(key,label,record_type,file_id,file_name,doc_type,status,"
+                        "facts_found,reason) VALUES(?,?,?,?,?,?,?,?,?)",
+                        tuple(s.get(k) for k in ("key", "label", "record_type", "file_id", "file_name", "doc_type",
+                                                 "status", "facts_found", "reason")))
 
     def log(self, step: str, status: str, detail: str = "") -> None:
         self.db.execute("INSERT INTO run_log(step,status,detail) VALUES(?,?,?)", (step, status, detail))

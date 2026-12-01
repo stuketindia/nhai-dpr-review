@@ -34,6 +34,14 @@
   </section>
   {% endif %}
 </div>
+{% if name_suggestions %}
+<section class="panel" style="margin-top:16px"><h2>Names the AI suggested</h2>
+  <p class="muted">This DPR seems to name some sheets or headings differently. The AI picked the document's own label for each; the tool re-read the data with it and verified every value at its source. Findings built on these are orange until you approve the name.</p>
+  <table class="t"><tr><th>Looked for</th><th>Name in this DPR</th><th>File</th><th>Records read</th><th>AI's reason</th><th></th></tr>
+  {% for s in name_suggestions %}<tr><td>{{ s.describe }}</td><td><strong>{{ s.label }}</strong></td><td>{{ s.file_name }}</td><td>{{ s.facts_found }}</td><td class="muted">{{ s.reason }}</td>
+    <td>{% if s.approved %}Approved{% else %}<form method="post" action="/project/names/approve"><input type="hidden" name="project_id" value="{{ project.project_id }}"><input type="hidden" name="suggestion_id" value="{{ s.id }}"><input type="text" name="reason" required placeholder="Why it is right" aria-label="Why this name is right"> <button class="btn" type="submit">Approve</button></form>{% endif %}</td></tr>{% endfor %}</table>
+</section>
+{% endif %}
 {% if runs %}
 <section class="panel" style="margin-top:16px"><h2>Rule runs</h2>
   <table class="t"><tr><th>Run</th><th>When</th><th>Why</th><th>Findings</th></tr>

@@ -40,7 +40,7 @@ Document classification is left until batch 3 is merged, because batch 3 rewrite
    - the new facts go through `verify_all`;
    - if zero verified facts result, the alias is rejected (`alias_rejected`).
 7. **Marking:** facts found through an alias get `reason = "via_alias:<key>=<label>"` and `verification = needs_check`. So every finding built on them is orange: "read through a name the AI suggested: 'Clearance Needed?'; confirm". They are never green until an officer approves the name.
-8. **Records:** a table `alias_suggestions` in the package DB with key, label, file, doc_type, facts_found, status (suggested / rejected) and the AI's reason. The dashboard's Project page lists them. Approving one writes it to `out/approved_names.yaml`, which the vocabulary loads, so the next build reads it as a normal name (green). This needs the officer's name and a reason, like other settings.
+8. **Records:** a table `alias_suggestions` in the package DB with key, label, file, doc_type, facts_found, status (suggested / rejected) and the AI's reason. The dashboard's Project page lists them. Approving one (with a reason, kept in the settings history) writes it to `approved_names.yaml` in the project's folder (`out/` for the command-line build), which the vocabulary loads, so the next build reads it as a normal name (green). This needs the officer's name and a reason, like other settings.
 9. **No key:** no recovery runs. The checks stay red "nothing of this kind read", as today, and the coverage report lists the expected-but-missing record types so the officer knows where to look.
 
 ## Testing without a second DPR

@@ -21,6 +21,7 @@ from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_j
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
 from .project_limits import choose_limits, limit_facts
+from .recovery import missing, recover
 from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
 from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params, parse_msa_tables,
                                   parse_pavement_design, parse_pcu_projection)
@@ -54,7 +55,9 @@ def _project_facts(fi: FileInfo) -> list[Fact]:
 
 
 def _cached(cache: Path, fi: FileInfo, name: str, fn):
-    p = cache / f"{fi.file_id}.{name}.v{CACHE_VERSION}.json"
+    from . import names
+    fp = names.fingerprint()  # officer-approved names change what parsers read
+    p = cache / f"{fi.file_id}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
     if p.exists():
         return json.loads(p.read_text())
     data = fn()
@@ -126,6 +129,9 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         llm_errors += 1
         st.log("llm", "error", f"{where}: {type(exc).__name__}: {str(exc)[:200]}")
 
+    from . import names
+    names.load_approved(out_dir / "approved_names.yaml")
+    missing_expected: list[dict] = []
     files = scan(folder)
     ctx = VerifyContext(paths={f.file_id: f.path for f in files})
     # the project's design chainage range, as the DPR states it (no range stated: no range check)
@@ -141,12 +147,29 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, len(fi.text_pages),
                     json.dumps({"scanned_pages": fi.scanned_pages, "sheets": fi.sheets}))
         # 1. facts from deterministic parsers, each re-verified against its source
-        for f in verify_all(_parse(fi, cache), ctx):
+        parsed = verify_all(_parse(fi, cache), ctx)
+        for f in parsed:
             if f.verification == Verification.failed:
                 st.reject(fi.file_id, f.field, f.value_raw, f.reason, f.model_dump(mode="json"))
             else:
                 st.add_fact(f, commit=False)
         st.commit()
+        # 1b. data this document should have given but did not (a sheet or heading named differently?)
+        kept = [f for f in parsed if f.verification != Verification.failed]
+        if llm and missing(fi, kept):
+            try:
+                found, suggestions = recover(fi, kept, llm, ctx, cache / "recovery")
+                for f in found:
+                    st.add_fact(f, commit=False)
+                for s in suggestions:
+                    st.add_alias_suggestion(s)
+                st.commit()
+                kept += found
+            except Exception as exc:
+                llm_failed(f"recovery {fi.name}", exc)
+        for m in missing(fi, kept):
+            missing_expected.append({"file": fi.name, "doc_type": fi.doc_type.value, "record_type": m.record_type,
+                                     "name_key": m.key})
         # 2. search chunks
         chs = _chunks(fi, cache)
         for c in chs:
@@ -193,6 +216,7 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         llm_status = "partial_error"
         extra["llm_errors"] = llm_errors
         st.log("llm", llm_status, f"{llm_errors} AI call(s) failed")
+    extra["missing_expected"] = missing_expected
     st.build_flat_tables()
     link_all(st)
     ctx.close()

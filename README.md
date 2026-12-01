@@ -45,6 +45,10 @@ Without it, everything else still runs and the dashboard says which pages were n
 6. An exception agent re-reads suspected reading errors. It may only re-locate the same value; it can never choose a
    different one.
 
+## When a DPR names things differently
+
+Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab_names.yaml`. If a document gives none of the data it should (say the curve sheet is called "Horizontal Alignment Report" instead of "HCR Data"), the build lists it in `coverage.json` (`missing_expected`). With `GEMINI_API_KEY` set, the **recovery agent** asks the AI which of the document's own labels is the missing one. The code then re-reads the data with that label and verifies every value at its source. Anything read this way stays orange until an officer approves the name on the Project page; after that the name is used like a built-in one.
+
 ## Rules shipped (editable)
 
 119 checks: 75 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
