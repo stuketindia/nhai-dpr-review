@@ -47,7 +47,7 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## When a DPR names things differently
 
-Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab_names.yaml`. If a document gives none of the data it should (say the curve sheet is called "Horizontal Alignment Report" instead of "HCR Data"), the build lists it in `coverage.json` (`missing_expected`). With `GEMINI_API_KEY` set, the **recovery agent** asks the AI which of the document's own labels is the missing one. The code then re-reads the data with that label and verifies every value at its source. Anything read this way stays orange until an officer approves the name on the Project page; after that the name is used like a built-in one.
+Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab_names.yaml`. If a document gives none of the data it should (say the curve sheet is called "Horizontal Alignment Report" instead of "HCR Data"), the build lists it in `coverage.json` (`missing_expected`). With `GEMINI_API_KEY` set, the **recovery agent** asks the AI which of the document's own labels is the missing one. The code then re-reads the data with that label and verifies every value at its source. Anything read this way stays orange until an officer approves the name on the Project page; after that the name is used like a built-in one. It covers sheet names, curve-report column headers, schedule column labels, clearance/feature/cost-amount headings, and files the tool cannot classify (the AI names the kind of document; it is kept only if that kind's parser reads at least 3 verified records).
 
 ## Rules shipped (editable)
 

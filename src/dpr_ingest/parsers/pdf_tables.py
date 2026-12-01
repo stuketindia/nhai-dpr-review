@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
+from .. import names
 from ..inventory import FileInfo
 from ..models import ChainageSystem, DocType, Fact, Method, Source, StructureType
 from ..normalize import is_nil, map_structure_type, parse_chainage, parse_quantity, parse_spans
@@ -19,28 +20,29 @@ from ..normalize import is_nil, map_structure_type, parse_chainage, parse_quanti
 EXTRACTOR_VER = "pdf-tables-0.1"
 
 # (field, chainage system or None, regex on the label lowercased with all spaces removed); first hit wins
+# (field, chainage system, vocabulary key): the label patterns live in vocab_names.yaml; first match wins
 LABEL_RULES: list[tuple[str, str | None, str]] = [
-    ("sr", None, r"^(sr|s)\.?no|^sr\.?$"),
-    ("ch_km", "existing", r"existingch"),
-    ("ch_km", "design", r"designch"),
-    ("from_km", "design", r"from$|^from"),
-    ("to_km", "design", r"(^|\)|km)to$"),
-    ("ch_km", "unknown", r"location\(km\)|chainage"),
-    ("provision", None, r"provision"),
-    ("crossing_type", None, r"crossing"),
-    ("status", None, r"^new/|reconstruction"),
-    ("footpath_m", None, r"footpath"),
-    ("span_arrangement", None, r"span"),
-    ("clearance_m", None, r"clearance"),
-    ("lhs_width_m", None, r"lhs"),
-    ("rhs_width_m", None, r"rhs"),
-    ("skew_deg", None, r"skew"),
-    ("remarks", None, r"remarks"),
-    ("length_m", None, r"length"),
-    ("tcs_code", None, r"tcs"),
-    ("description", None, r"description"),
-    ("structure_name", None, r"structure|culverttype|nameof"),
-    ("width_m", None, r"width"),
+    ("sr", None, "col.sched.sr"),
+    ("ch_km", "existing", "col.sched.ch_existing"),
+    ("ch_km", "design", "col.sched.ch_design"),
+    ("from_km", "design", "col.sched.from"),
+    ("to_km", "design", "col.sched.to"),
+    ("ch_km", "unknown", "col.sched.ch_unknown"),
+    ("provision", None, "col.sched.provision"),
+    ("crossing_type", None, "col.sched.crossing_type"),
+    ("status", None, "col.sched.status"),
+    ("footpath_m", None, "col.sched.footpath"),
+    ("span_arrangement", None, "col.sched.span"),
+    ("clearance_m", None, "col.sched.clearance"),
+    ("lhs_width_m", None, "col.sched.lhs"),
+    ("rhs_width_m", None, "col.sched.rhs"),
+    ("skew_deg", None, "col.sched.skew"),
+    ("remarks", None, "col.sched.remarks"),
+    ("length_m", None, "col.sched.length"),
+    ("tcs_code", None, "col.sched.tcs"),
+    ("description", None, "col.sched.description"),
+    ("structure_name", None, "col.sched.structure_name"),
+    ("width_m", None, "col.sched.width"),
 ]
 TEXT_FIELDS = {"remarks", "description", "structure_name", "tcs_code", "crossing_type", "status", "provision"}
 CH_FIELDS = {"ch_km", "from_km", "to_km", "ch_km_alt"}
@@ -64,11 +66,10 @@ def _norm(s) -> str:
 
 
 def map_label(label: str) -> tuple[str, str | None] | None:
-    key = re.sub(r"\s+", "", label.lower())
-    if not key:
+    if not re.sub(r"\s+", "", label or ""):
         return None
-    for fld, system, rx in LABEL_RULES:
-        if re.search(rx, key):
+    for fld, system, key in LABEL_RULES:
+        if names.match_label(key, label):
             return (fld, system)
     return None
 

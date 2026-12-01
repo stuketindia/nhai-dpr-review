@@ -122,6 +122,11 @@ def inspect(path: Path) -> FileInfo:
         fi.sheets = list(wb.sheetnames)
         wb.close()
     fi.doc_type = classify(path.name, first_text)
+    if fi.doc_type == DocType.unknown:
+        from . import names
+        confirmed = names.approved_doctype(fi.file_id)  # an officer approved the AI's suggestion for this file
+        if confirmed in {d.value for d in DocType}:
+            fi.doc_type = DocType(confirmed)
     return fi
 
 

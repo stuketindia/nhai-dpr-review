@@ -47,3 +47,21 @@ def copy(src: Path, dst: Path) -> Path:
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(src, dst)
     return dst
+
+
+def rename_cell_texts(src: Path, dst: Path, renames: dict[str, str]) -> Path:
+    """Change text cells (e.g. column headers) by editing xl/sharedStrings.xml only, so cached values survive."""
+    import html
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/sharedStrings.xml":
+                text = data.decode("utf-8")
+                for old, new in renames.items():
+                    text, n = re.subn(rf'(<t(?: [^>]*)?>)\s*{re.escape(html.escape(old, quote=False))}\s*(</t>)',
+                                      lambda m: m.group(1) + html.escape(new, quote=False) + m.group(2), text)
+                    assert n >= 1, f"text {old!r} not found in {src.name}"
+                data = text.encode("utf-8")
+            zout.writestr(item, data)
+    return dst

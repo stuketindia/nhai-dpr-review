@@ -228,3 +228,135 @@ def test_dashboard_lists_and_approves_a_suggested_name(dash):
         assert r.status_code == 404
     finally:
         names_file.unlink(missing_ok=True)
+
+
+# ---- columns of a sheet that is there ----
+
+def _after_looks_for(p):
+    return p.lower().split("looks for:")[1][:220] if "looks for:" in p.lower() else ""
+
+
+@pytest.fixture(scope="module")
+def renamed_columns(sample, tmp_path_factory):
+    from variants import rename_cell_texts
+    src = find(sample, "Curve Reports*.xlsx")
+    dst = tmp_path_factory.mktemp("variant") / src.name
+    return inspect(rename_cell_texts(src, dst, {"Type": "Element Kind", "Radius": "R (m)"}))
+
+
+def test_renamed_columns_recovered_one_by_one(renamed_columns, tmp_path):
+    from dpr_ingest.parsers.excel_curves import parse_curve_report
+    from dpr_ingest.recovery import recover
+    facts = parse_curve_report(renamed_columns)
+    assert not [f for f in facts if f.record_type == "h_curve"]  # no 'Type' column: no curve rows at all
+
+    def pick(p):
+        what = _after_looks_for(p)
+        if "element type of each row" in what:
+            return {"candidate": number_of(p, "Element Kind"), "reason": "the element type column"}
+        if "gives the curve radius in metres" in what:
+            return {"candidate": number_of(p, "R (m)"), "reason": "the radius column"}
+        return {"candidate": None}
+    new, sugg = recover(renamed_columns, facts, FakeLLM(pick), ctx(renamed_columns), tmp_path / "c")
+    hc = [f for f in new if f.record_type == "h_curve"]
+    assert len({f.record_key for f in hc}) == 100
+    assert any(f.field == "radius_m" for f in hc)          # the second name was used together with the first
+    s = {x["key"]: x for x in sugg if x["status"] == "suggested"}
+    assert s["col.hcr.type"]["label"] == "Element Kind" and s["col.hcr.radius"]["label"] == "R (m)"
+
+
+def test_column_suggestion_that_adds_nothing_is_rejected(renamed_columns, tmp_path):
+    from dpr_ingest.parsers.excel_curves import parse_curve_report
+    from dpr_ingest.recovery import recover
+
+    def pick(p):  # 'R (m)' offered as the element type: no rows come back, so it is rejected
+        return {"candidate": number_of(p, "R (m)")} if "element type of each row" in _after_looks_for(p) \
+            else {"candidate": None}
+    new, sugg = recover(renamed_columns, parse_curve_report(renamed_columns), FakeLLM(pick), ctx(renamed_columns),
+                        tmp_path / "c")
+    assert not [f for f in new if f.record_type == "h_curve"]
+    assert {x["status"] for x in sugg if x["key"] == "col.hcr.type"} == {"rejected"}
+
+
+# ---- schedule column labels ----
+
+def test_schedule_chainage_column_recovered(sample, tmp_path, monkeypatch):
+    from dpr_ingest.parsers.pdf_tables import parse_schedule_structures
+    from dpr_ingest.recovery import recover
+    real = names.entry
+    hidden = {"col.sched.ch_existing", "col.sched.ch_design", "col.sched.ch_unknown"}
+    monkeypatch.setattr(names, "entry", lambda k: {**real(k), "patterns": []} if k in hidden else real(k))
+    fi = inspect(find(sample, "Schedule B*.pdf"))  # stands in for a schedule whose chainage column is named otherwise
+    assert not [f for f in parse_schedule_structures(fi) if f.record_type == "structure"]
+
+    def pick(p):
+        if "chainage (location in km) column" not in _after_looks_for(p):
+            return {"candidate": None}
+        return {"candidate": number_of(p, "Design Chainage (Km)"), "reason": "the chainage column"}
+    new, sugg = recover(fi, [], FakeLLM(pick), ctx(fi), tmp_path / "c")
+    st = [f for f in new if f.record_type == "structure"]
+    assert len({f.record_key for f in st}) > 50
+    assert all(f.reason.startswith("via_alias:col.sched.ch_unknown=") for f in st)
+
+
+# ---- what kind of document a file is ----
+
+@pytest.fixture(scope="module")
+def anonymous_curves(sample, tmp_path_factory):
+    from variants import copy
+    src = find(sample, "Curve Reports*.xlsx")
+    return inspect(copy(src, tmp_path_factory.mktemp("anon") / "Annexure-7.xlsx"))
+
+
+def test_unknown_file_classified_only_if_its_parser_verifies(anonymous_curves, tmp_path):
+    from dpr_ingest.models import DocType
+    from dpr_ingest.recovery import classify_unknown
+    assert anonymous_curves.doc_type == DocType.unknown
+
+    def choose(label):
+        def pick(p):
+            for line in p.splitlines():
+                if line.startswith("[") and line.split("] ", 1)[1].strip() == label:
+                    return {"candidate": int(line[1:].split("]")[0]), "reason": "r"}
+            return {"candidate": None}
+        return pick
+    dt, facts, sugg = classify_unknown(anonymous_curves, FakeLLM(choose("Curve report")), ctx(anonymous_curves),
+                                       tmp_path / "a")
+    assert dt == DocType.curve_report and sugg["status"] == "suggested" and sugg["facts_found"] >= 3
+    assert facts and all(f.reason == "via_doctype:curve_report" and f.verification == V.needs_check for f in facts)
+    dt, facts, sugg = classify_unknown(anonymous_curves, FakeLLM(choose("Cost estimate")), ctx(anonymous_curves),
+                                       tmp_path / "b")
+    assert dt is None and facts == [] and sugg["status"] == "rejected"
+    for odd in ({"candidate": 99}, {"candidate": "Curve report"}, "junk"):
+        dt, facts, _ = classify_unknown(anonymous_curves, FakeLLM(odd), ctx(anonymous_curves), tmp_path / str(id(odd)))
+        assert dt is None and facts == []
+
+
+def test_approved_document_kind_is_used_by_the_inventory(anonymous_curves, tmp_path):
+    from dpr_ingest.models import DocType
+    f = tmp_path / "approved_names.yaml"
+    f.write_text(f'"doc_type:{anonymous_curves.file_id}": ["curve_report"]\n')
+    names.load_approved(f)
+    assert inspect(anonymous_curves.path).doc_type == DocType.curve_report
+
+
+def test_pipeline_classifies_an_unknown_file(anonymous_curves, tmp_path, monkeypatch):
+    from dpr_ingest import llm as L
+    from dpr_ingest.pipeline import run
+    from dpr_ingest.store import Store
+    folder = tmp_path / "pkg"
+    folder.mkdir()
+    (folder / anonymous_curves.path.name).write_bytes(anonymous_curves.path.read_bytes())
+
+    def pick(p):
+        if "sort the files" in p:
+            for line in p.splitlines():
+                if line.startswith("[") and line.split("] ", 1)[1].strip() == "Curve report":
+                    return {"candidate": int(line[1:].split("]")[0]), "reason": "sheets of curve data"}
+        return {"candidate": None}
+    monkeypatch.setattr(L, "get_llm", lambda: FakeLLM(pick))
+    run(folder, tmp_path / "p.db", out_dir=tmp_path / "out", use_llm=True)
+    st = Store(tmp_path / "p.db")
+    assert st.query("SELECT doc_type FROM files")[0]["doc_type"] == "curve_report"
+    assert st.facts("h_curve") and all(f["reason"] == "via_doctype:curve_report" for f in st.facts("h_curve"))
+    assert st.query("SELECT status FROM alias_suggestions WHERE key='doc_type'")[0]["status"] == "suggested"

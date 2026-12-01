@@ -209,14 +209,17 @@ def register(web, ctx) -> None:
         except ValueError:
             return HTMLResponse("Unknown suggestion.", status_code=404)
         row = next((r for r in name_suggestions(p) if r["id"] == sid), None)
-        if row is None or row["key"] not in names.vocab():
+        if row is None or (row["key"] not in names.vocab() and row["key"] != "doc_type"):
             return HTMLResponse("Unknown suggestion.", status_code=404)
         path = Path(p["folder"]) / "approved_names.yaml"
         data = (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
-        labels = [str(x) for x in data.get(row["key"], [])]
-        if row["label"] not in labels:
-            labels.append(row["label"])
-        data[row["key"]] = labels
+        if row["key"] == "doc_type":  # what kind of document one file is (by its content fingerprint)
+            data[f"doc_type:{row['file_id']}"] = [row["label"]]
+        else:
+            labels = [str(x) for x in data.get(row["key"], [])]
+            if row["label"] not in labels:
+                labels.append(row["label"])
+            data[row["key"]] = labels
         path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=True))
         ctx.app.save_setting(p["project_id"], f"name:{row['key']}", row["label"], ctx.officer(request), reason)
         return RedirectResponse("/project?msg=Name approved. It is used as a normal name the next time the package "
@@ -262,6 +265,10 @@ def name_suggestions(p: dict | None) -> list[dict]:
     path = Path(p["folder"]) / "approved_names.yaml" if p.get("folder") else None
     approved = (yaml.safe_load(path.read_text()) or {}) if path and path.exists() else {}
     for r in rows:
-        r["describe"] = names.vocab().get(r["key"], {}).get("describe", r["key"])
-        r["approved"] = r["label"] in (approved.get(r["key"]) or [])
+        if r["key"] == "doc_type":
+            r["describe"] = "what kind of document this file is"
+            r["approved"] = r["label"] in (approved.get(f"doc_type:{r['file_id']}") or [])
+        else:
+            r["describe"] = names.vocab().get(r["key"], {}).get("describe", r["key"])
+            r["approved"] = r["label"] in (approved.get(r["key"]) or [])
     return rows
