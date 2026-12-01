@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 import pymupdf
 
+from .. import names
 from ..inventory import FileInfo
 from ..models import Fact, Method, Source
 from ..verify import exact_hits
@@ -313,9 +314,9 @@ def parse_clearances(fi: FileInfo) -> list[Fact]:
     out: list[Fact] = []
     seen: dict = {}
     for tid, page, rows in table_rows(fi):
-        if not rows or not any(re.search(r"clearance", c.text, re.I) for c in rows[0]):
+        if not rows or not any(names.match("table.clearance_header", c.text) for c in rows[0]):
             continue
-        ans_col = next((c.src.col for c in rows[0] if re.search(r"required", c.text, re.I)), None)
+        ans_col = next((c.src.col for c in rows[0] if names.match("table.clearance_answer", c.text)), None)
         for r in rows[1:]:
             cells = r[1:] if r and re.fullmatch(r"\d+\.?", r[0].text) else r
             if len(cells) < 2:

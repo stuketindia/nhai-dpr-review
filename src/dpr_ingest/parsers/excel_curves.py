@@ -8,7 +8,8 @@ from __future__ import annotations
 from ..inventory import FileInfo
 from ..models import ChainageSystem, Fact
 from ..normalize import parse_chainage, parse_quantity
-from .excel_util import XCell, cell_fact, get_sheet, open_wb, rows
+from .. import names
+from .excel_util import XCell, cell_fact, open_wb, rows
 
 DESIGN = ChainageSystem.design
 
@@ -53,8 +54,14 @@ def parse_curve_report(fi: FileInfo) -> list[Fact]:
     wb = open_wb(fi)
     facts: list[Fact] = []
     try:
-        ws = get_sheet(wb, "HCR Data")
-        for _, row in rows(ws, header_row=1):
+        sheets = {}
+        for key in ("sheet.curve_h", "sheet.curve_v"):
+            try:
+                sheets[key] = names.find_sheet(wb, key)
+            except KeyError:
+                pass  # named differently in this DPR: nothing read (the recovery agent may find it)
+        ws = sheets.get("sheet.curve_h")
+        for _, row in (rows(ws, header_row=1) if ws is not None else []):
             typ = str(row["Type"].value).strip() if "Type" in row and not row["Type"].empty else ""
             number = row["Number"].value if "Number" in row else None
             if typ == "Curve":
@@ -64,8 +71,8 @@ def parse_curve_report(fi: FileInfo) -> list[Fact]:
                 fields = {1: SPIRAL_IN, 2: ARC, 3: SPIRAL_OUT}.get(part)
                 if fields:
                     facts += _row_facts(fi, ws, row, fields, "h_curve", f"curve_report:HC#{number}")
-        ws = get_sheet(wb, "VCR DATA")
-        for _, row in rows(ws, header_row=1):
+        ws = sheets.get("sheet.curve_v")
+        for _, row in (rows(ws, header_row=1) if ws is not None else []):
             t = row.get("Profile Curve Type")
             if t is None or str(t.value).strip() not in ("Crest", "Sag"):
                 continue
@@ -81,7 +88,7 @@ def parse_widening_ref(fi: FileInfo) -> list[Fact]:
     wb = open_wb(fi)
     out: list[Fact] = []
     try:
-        ws = get_sheet(wb, "Widening")
+        ws = names.find_sheet(wb, "sheet.widening")
     except KeyError:
         wb.close()
         return out
