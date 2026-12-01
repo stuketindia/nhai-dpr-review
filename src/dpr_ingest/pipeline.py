@@ -23,6 +23,7 @@ from .parsers.pdf_text import chunks
 from .parsers.completeness import parse_drawing_sheets, parse_existing_row_lengths, parse_report_items
 from .parsers.counts import facility_counts, structure_counts, tcs_covered_length
 from .parsers.environment import parse_env_lengths
+from .parsers.land_status import parse_la_notifications
 from .parsers.traffic_survey import (cbr_basis, parse_base_traffic, parse_traffic_stations, parse_vdf_survey,
                                      parse_vdf_used, projection_span, survey_summary)
 from .project_limits import choose_limits, limit_facts, range_lengths
@@ -33,7 +34,7 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "32"  # batch 7: TCS schedule covered length
+CACHE_VERSION = "33"  # drawing presence items, land notification status
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
@@ -48,9 +49,9 @@ PARSERS = {
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
                                      + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
                                      + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
-                                     + parse_base_traffic(fi) + parse_env_lengths(fi)),
+                                     + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)),
     DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi)
-                                      + parse_base_traffic(fi) + parse_env_lengths(fi)),
+                                      + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)),
     DocType.road_furniture: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_rf_facilities(fi)),
     DocType.schedule_c: lambda fi: _counted(fi, parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi)),
     DocType.plan_profile: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi)

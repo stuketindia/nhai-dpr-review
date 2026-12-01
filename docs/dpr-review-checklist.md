@@ -49,7 +49,7 @@
 | A3 | A Drainage Design Report and an Engineering Report are submitted | TOR 10.7 (1) | Auto `COMP-REPORTS` (separate report presence) | Yes |
 | A4 | The sub-soil exploration report is an appendix to the Design Report | TOR 10.7 (3)(ii) | Partly auto `COMP-REPORTS` (report presence; appendix placement and contents manual) | Yes |
 | A5 | Field data and design input data are in a separate appendix volume to the Main Report | TOR 10.7 (3)(i) | Partly auto `COMP-REPORTS` (separate volume presence; input-data completeness manual) | Yes |
-| A6 | Reports and drawings are submitted separately for each traffic-homogeneous link | TOR 9.1 | No | Partly |
+| A6 | Reports and drawings are submitted separately for each traffic-homogeneous link | TOR 9.1 | AI `AI-A6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | A7 | Analysis and designs are based on primary surveys done in this assignment; sources of other data are stated | TOR 9.1 | AI `AI-A7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | A8 | Quality Assurance Plan covering surveys, traffic, materials, pavement, structures, environment, economics, drawings; approved before field work | TOR 4.6; S1-8.1 to 8.11 | No | Needs doc (inception stage) |
 | A9 | Inception report: project appreciation, ToR gap review, start and end location agreed with client, methodology, manning schedule, data formats, draft design standards | S1-1 to 10 | No | Needs doc (inception stage) |
@@ -59,7 +59,7 @@
 | A13 | Peer review done for major projects; proof consultant for major bridges and complex structures | WM §3.8.1 | No | Outside DPR |
 | A14 | Development plans of local bodies taken into account and shown in reports and drawings | TOR 4.2; S1-7 | AI `AI-A14` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | A15 | Tie-in with ongoing or sanctioned works of MoRTH, NHAI and other agencies | TOR 4.1 (xxiv) | AI `AI-A15` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| A16 | Ongoing/sanctioned adjacent works and the preceding package are consistent (e.g. toll spacing, carriageway) | PATSC slides 3, 24 | No | Partly |
+| A16 | Ongoing/sanctioned adjacent works and the preceding package are consistent (e.g. toll spacing, carriageway) | PATSC slides 3, 24 | AI `AI-A16` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | A17 | All work as per the latest MoRTH circulars, IRC and BIS; codes cited are current editions | TOR 4.5 | Auto `DS-CODES` (IRC:37, SP:84 only) | Yes, once the code list is extended |
 | A18 | All notations, abbreviations and symbols are consistent across reports and drawings | TOR 4.5 (2) | No | Partly |
 | A19 | Values the tool could not read are listed for the officer | — (tool's own honesty check) | Auto `DQ-UNREAD`, Manual `DOC-PICTURES` | Yes |
@@ -69,7 +69,7 @@
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | B1 | Name of work, scope, authority and plan provision | SP19 App. 9 1.1 (i)–(ii) | Partly auto `COMP-DESCRIPTION` (statement presence; authority and plan adequacy manual) | Yes (presence) |
-| B2 | History, geography, climate; necessity of the project | SP19 App. 9 1.1 (iii)–(iv) | No | Partly |
+| B2 | History, geography, climate; necessity of the project | SP19 App. 9 1.1 (iii)–(iv) | AI `AI-B2` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | B3 | Economic profile of the region and of the project influence area, last 10 years | S2-4.1, 4.2; SP19 App. 9 1.1 (v) | AI `AI-B3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | B4 | Start and end chainage, villages and districts; location on state and district maps | S1-2.4 to 2.6 | Partly auto `COMP-LOCATION`, `LIMITS-MATCH` (statements and title ranges; state/district map adequacy manual) | Yes (presence and match with Schedule A) |
 | B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Partly auto `SEC-LENGTH`, `LEN-MR-PATSC`, `LEN-MR`, `LEN-RANGE`, `LEN-TCS` (stated lengths vs each document's chainage range and the TCS schedule; cost estimate length not compared) | Yes, extend to project length across documents |
@@ -79,11 +79,11 @@
 | B9 | Inventory lists ROW width, culverts and bridges (type, size, spans, location), roadside trees, utilities, drainage, design speed of existing road | TOR 4.11.3.1 (xi)–(xvi) | No | Needs doc |
 | B10 | Geometric features of the existing road: design speed, sight distance, horizontal and vertical alignment, embankment height | S4-4.1 | No | Needs doc |
 | B11 | Geology (map, seismicity) and climate (temperature, rainfall, wind) | S2-7.4, 7.5; S4-4.6, 4.7 | Partly auto `COMP-GEO-CLIMATE`, `COMP-WIND` (statement presence; map, measurements and adequacy manual) | Yes (presence) |
-| B12 | Land-use map along the alignment (agriculture, habitation, forest) and map of existing structures (huts, buildings, temples, public buildings) | S4-4.8, 4.9 | No | Partly |
+| B12 | Land-use map along the alignment (agriculture, habitation, forest) and map of existing structures (huts, buildings, temples, public buildings) | S4-4.8, 4.9 | Partly auto `DRAW-PLANS` (a land-use map is in the package; existing-structures map not checked) | Partly |
 | B13 | Schedule A land-use stretches have no gaps or overlaps | SP84 / Schedule A format | Auto `LANDUSE-GAP` | Yes |
 | B14 | Built-up locations named anywhere fall inside a built-up land-use stretch | Schedule A, B | Auto `BUILTUP-LISTED` | Yes |
 | B15 | Accident data compiled by type and frequency; black spots identified with causes and remedies | TOR 4.12.3 (3) | AI `AI-B15` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| B16 | Site photographs of the alignment | S1-2.7 | No | Partly |
+| B16 | Site photographs of the alignment | S1-2.7 | AI `AI-B16` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
 ## C. Traffic surveys and forecast
 
@@ -91,7 +91,7 @@
 |---|---|---|---|---|
 | C1 | Classified volume counts: at least 3 stations, 7 days continuous, direction-wise | TOR 4.9.1, 4.9.2 (4); S2-6.1, S4-5.1 | Partly auto `TRF-TVC-STATIONS`, `TRF-TVC-DAYS`, `TRF-ADT-ARITH` (station count, 7 days, ADT arithmetic; direction-wise counts not checked) | Yes (station count and survey dates are in the Traffic Report) |
 | C2 | Count stations placed so the data are representative; homogeneous sections identified | WM (c); PATSC slide 6 | Manual `TRF-SURVEY` | Judgement |
-| C3 | Counts use IHMCL (FASTag) data where the RFP asks for it | S2-6.1, S4-5.1 | No | Partly |
+| C3 | Counts use IHMCL (FASTag) data where the RFP asks for it | S2-6.1, S4-5.1 | AI `AI-C3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | C4 | Origin–destination and commodity survey: at least 2 stations; trip matrices per vehicle type; diversion potential | TOR 4.9.1, 4.9.4; S2-6.6 | AI `AI-C4` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | C5 | Axle load survey: at least 2 stations, by axle configuration; VDF per truck type derived from it | TOR 4.9.1, 4.9.5; S2-6.10 | Partly auto `TRF-AXLE-STATIONS`, `TRF-AXLE-DAYS`, `VDF-SURVEY-MATCH` (stations, duration, survey VDF consistent; per-axle configuration detail not checked) | Yes (VDF in the MSA table vs the axle load results) |
 | C6 | Turning movement counts at all major intersections (IRC:SP:41) | TOR 4.9.1; S2-6.8 | AI `AI-C6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
@@ -114,15 +114,15 @@
 | D1 | Survey accuracy: ground 2 cm horizontal and vertical, more than 50 points per m²; aerial 5 cm, more than 10 points per m² | TOR 4.11.2 (2) | No | Needs doc (survey report) |
 | D2 | Check points: at least 25, or one every 4 km | TOR 4.11.2 | No | Needs doc |
 | D3 | Survey corridor wide enough: 30 m beyond the toe/edge, 100 m either side of centre line for new alignments | TOR 4.11.2 (4) | No | Needs doc |
-| D4 | Benchmarks tied to GTS every 250 m on RCC pillars | TOR 4.11.2 (ii) | No | Partly (BMs on P&P drawings) |
-| D5 | Boundary pillars every 50 m on realignments and bypasses | TOR 4.11.2 (iii) | No | Partly |
+| D4 | Benchmarks tied to GTS every 250 m on RCC pillars | TOR 4.11.2 (ii) | Partly auto `DRAW-BM` (benchmarks shown at all on the P&P; 250 m spacing and RCC pillars not checked) | Partly (BMs on P&P drawings) |
+| D5 | Boundary pillars every 50 m on realignments and bypasses | TOR 4.11.2 (iii) | AI `AI-D5` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | D6 | L-section every 1 m along the final centre line, plus curve points, streams, intersections | TOR 4.11.2.1 (i) | No | Needs doc |
 | D7 | Cross-sections every 1 m (50 m at feasibility stage; 25 m on hill roads) and closer on curves | TOR 4.11.2.1 (ii); hill supplement | No | Needs doc |
 | D8 | All physical features mapped: buildings, monuments, burial and cremation grounds, places of worship, railways, water bodies, mains, sewers, pipelines, trees over 0.3 m girth, poles, OFC | TOR 4.11.2.2; WM (k) | No | Partly |
 | D9 | Alignment options: at least two alternatives with map, length, land, cost; recommended one justified | S2-16.1 to 16.6; WM (e) | AI `AI-D9` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | D10 | Bypass and realignment proposals based on ground reconnaissance and meeting design standards | WM (e); TOR 4.11 (iv) | No | Judgement |
-| D11 | Strip plan: centre line, existing and proposed ROW, land ownership, widening side (left, right, symmetric) agreed with State PWD | TOR 10.4; S2-15.1 to 15.6 | No | Partly |
-| D12 | Coordinates of BMs, reference pillars, HIPs and VIPs on a common datum (GTS) shown on drawings | TOR 10.7 (3)(ix) | No | Partly |
+| D11 | Strip plan: centre line, existing and proposed ROW, land ownership, widening side (left, right, symmetric) agreed with State PWD | TOR 10.4; S2-15.1 to 15.6 | Partly auto `DRAW-PLANS` (a strip plan is in the package; its contents and agreement not checked) | Partly |
+| D12 | Coordinates of BMs, reference pillars, HIPs and VIPs on a common datum (GTS) shown on drawings | TOR 10.7 (3)(ix) | Partly auto `DRAW-BM` (a GTS / WGS-84 / UTM datum stated on the P&P; coordinates of each point not checked) | Partly |
 | D13 | Alignment KMZ agrees with the P&P chainages and curve data | — (consistency) | No | Yes |
 
 ## E. Geometric design (IRC:SP:84 for four-laning)
@@ -139,14 +139,14 @@
 | E8 | Gradient not steeper than ruling and limiting gradients | SP84 §2 | Auto `GEO-GRADE-RUL`, `GEO-GRADE-LIM` | Yes |
 | E9 | Crest and sag vertical curve K values meet stopping and headlight sight distance | SP84 §2; SP23 | Auto `GEO-K-CREST`, `GEO-K-SAG` | Yes |
 | E10 | Vertical curve minimum length | SP23 | Switched off `GEO-VC-MINLEN` (limits to confirm) | Yes, once limits are confirmed |
-| E11 | Sight distance verified along the alignment; signs and markings where it cannot be met | TOR 4.12.3 (5) | No | Partly |
+| E11 | Sight distance verified along the alignment; signs and markings where it cannot be met | TOR 4.12.3 (5) | AI `AI-E11` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | E12 | Carriageway and paved shoulder widths per lane configuration | SP84 §1, §2 | Auto `TCS-CW`, `TCS-PS` | Yes |
 | E13 | Cross-section widths in the Main Report match the TCS drawings | consistency | Manual `DS-WIDTHS` | Yes, where the Main Report states them |
 | E14 | Median, earthen shoulder, ROW, service road and footpath widths as per SP:84 | SP84 §1, §2 | No | Yes (TCS drawings) |
-| E15 | Refuge lane of 50 m every 2 km (where the TOR asks) | TOR 4.12.3 (4)(iii) | No | Partly |
+| E15 | Refuge lane of 50 m every 2 km (where the TOR asks) | TOR 4.12.3 (4)(iii) | AI `AI-E15` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | E16 | Sections with geometric deficiencies identified and improved | TOR 4.12.3 (2) | AI `AI-E16` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | E17 | Deviations from design standards listed with reasons (Schedule D / Design Report) | TOR 10.7 (3)(ii) | Partly auto: findings of `GEO-R-ABS`, `GEO-R-DES`, `GEO-GRADE-RUL`, `TCS-PS`, `STR-*-VC/HC`, `GEO-K-*` become Advisory with the Schedule D deviation cited when one covers them (reasons and approval manual) | Yes |
-| E18 | Hill roads: hairpin bends and steep grades avoided; cross-sections every 25 m | TOR hill supplement 4.12.1, 4.12.3 | No | Partly |
+| E18 | Hill roads: hairpin bends and steep grades avoided; cross-sections every 25 m | TOR hill supplement 4.12.1, 4.12.3 | AI `AI-E18` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
 ## F. Junctions, access and service roads
 
@@ -157,9 +157,9 @@
 | F3 | Summary junction counts equal the lists | consistency | Auto `MR-JUNCTION-COUNT` | Yes |
 | F4 | Closely spaced cross roads examined: grade separation, service roads, closing some accesses | TOR 4.12.3 (7) | No | Judgement |
 | F5 | Junction counts and costs in the cost estimate and PATSC match the junction lists (NH-753B PATSC slide 33 says 49 minor; Schedule B lists 26) | PATSC slides 16, 33 | Partly auto `SUM-FEATURES`, `MR-JUNCTION-COUNT` (counts; costs not yet) | Yes |
-| F6 | Service roads in built-up areas and where local traffic needs segregation; effect on viability stated | TOR 4.4, 4.12.3 (10) | No | Partly |
-| F7 | Median openings located as per standards and shown on the linear chart | TOR 10.7 (3)(ix) | No | Partly |
-| F8 | Grade-separated pedestrian or animal crossings where cross traffic is large | TOR 4.12.3 (8) | No | Partly |
+| F6 | Service roads in built-up areas and where local traffic needs segregation; effect on viability stated | TOR 4.4, 4.12.3 (10) | AI `AI-F6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
+| F7 | Median openings located as per standards and shown on the linear chart | TOR 10.7 (3)(ix) | AI `AI-F7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
+| F8 | Grade-separated pedestrian or animal crossings where cross traffic is large | TOR 4.12.3 (8) | AI `AI-F8` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | F9 | Local people consulted on underpass and realignment needs | WM (t) | No | Needs doc |
 
 ## G. Pavement investigation and design
@@ -202,7 +202,7 @@
 | H4 | Water for construction tested per IS:456 | S2-10.4; S4-11.15 | No | Needs doc |
 | H5 | No material taken from the ROW except levelling and formation cuts | TOR 4.11.5 (2) | No | Judgement |
 | H6 | Fly ash used within 100 km of thermal power stations (mandatory) | TOR 4.12.5 (1) | AI `AI-H6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| H7 | Embankments over 6 m high designed in detail; also on poor soils | TOR 4.1 (xii), 4.12.5 (2) | No | Partly (heights from P&P) |
+| H7 | Embankments over 6 m high designed in detail; also on poor soils | TOR 4.1 (xii), 4.12.5 (2) | AI `AI-H7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly (heights from P&P) |
 | H8 | Problem soils located with improvement measures (stabilisation) | TOR 10.7 (3)(iii) | No | Needs doc |
 | H9 | Borehole layout for structures: 6–30 m one abutment (+ one intermediate if multi-span); 30–60 m one abutment + one intermediate; over 60 m every abutment and pier | TOR 4.11.4.4 table | No | Needs doc (borehole logs) |
 | H10 | Approach road boreholes at each major change or every 2 km, 2 m below embankment base | TOR 4.11.4.4 (7) | No | Needs doc |
@@ -220,10 +220,10 @@
 | J4 | Bridge clearance and road level above HFL with free board | IRC:5; SP84 | Partly auto `STR-HFL-SCHB`, `STR-HFL-PP` (HFL stated at all); Manual `STR-HFL` (clearance and freeboard) | Yes, once HFL is read |
 | J5 | Hydraulic parameters based on correct data and field survey | WM (j) | No | Judgement |
 | J6 | Roadside drainage designed for the whole length and tied into cross drainage; outfalls shown | TOR 4.1 (xiv), 4.12.7 (1), (3) | AI `AI-J6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| J7 | Special drainage at superelevated sections, high embankments, cuts and urban sections | TOR 4.12.7 (2) | No | Partly |
+| J7 | Special drainage at superelevated sections, high embankments, cuts and urban sections | TOR 4.12.7 (2) | AI `AI-J7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | J8 | One drainage drawing sheet per 5 km | TOR 4.12.1 (xi), 4.12.7 (3) | No | Yes |
 | J9 | Drain lengths in the BOQ match the drainage layout | consistency; PATSC slide 34 | No | Yes |
-| J10 | Sub-surface drainage, blanket courses, sub-drains; catch-water drains | SP19 App. 9 1.4 | No | Partly |
+| J10 | Sub-surface drainage, blanket courses, sub-drains; catch-water drains | SP19 App. 9 1.4 | AI `AI-J10` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | J11 | River cross-sections at 500 m spacing; annual peak flood series for at least 15 years | TOR hydrology (p. 96) | No | Needs doc |
 | J12 | Model study needed or not stated | TOR 4.12.6 (1)(xvii) | AI `AI-J12` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
@@ -242,9 +242,9 @@
 | K9 | Span arrangement equal in Schedule B and drawings | consistency | Auto `XD-SPAN` | Yes |
 | K10 | Structure counts by type equal across Schedule B, Main Report, PATSC and cost estimate | consistency; PATSC slides 15, 16 | Partly auto `SUM-FEATURES`, `SUM-FEATURES-MR`, `SUM-FEATURES-SCHB`, `SUM-FEATURES-PP` (Main Report, PATSC, Schedule B, drawings; cost estimate not yet) | Yes |
 | K11 | Retaining walls where land is not enough for slopes; RE wall on techno-economic grounds | TOR 4.12.6 (11) | AI `AI-K11` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| K12 | Protection and river training works designed where needed | TOR 4.12.1 (xv), 4.12.6 (10) | No | Partly |
-| K13 | Structures with inadequate width widened or reconstructed as per MoRTH | TOR 4.12.6 (7) | No | Partly |
-| K14 | Skew angles stated; traffic diversion routes for construction | ST-6.6, 6.7 | No | Partly |
+| K12 | Protection and river training works designed where needed | TOR 4.12.1 (xv), 4.12.6 (10) | AI `AI-K12` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
+| K13 | Structures with inadequate width widened or reconstructed as per MoRTH | TOR 4.12.6 (7) | AI `AI-K13` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
+| K14 | Skew angles stated; traffic diversion routes for construction | ST-6.6, 6.7 | AI `AI-K14` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | K15 | Design calculations with computer output included | TOR 10.7 (3)(ii) | No | Needs doc |
 
 ## L. Road safety, signs, markings, lighting
@@ -255,11 +255,11 @@
 | L2 | Signs as per IRC:67 | TOR 4.12.8 | Manual `RF-SIGNS` | Partly (drawn as symbols) |
 | L3 | Markings as per IRC:35 | TOR 4.12.8 | Manual `RF-MARKINGS` | Partly |
 | L4 | Crash barriers where needed (high fills, bridges, medians) | TOR 4.12.8 | Manual `RF-BARRIERS` | Partly |
-| L5 | Locations of signals, signs, markings, overhead signs, barriers, delineators given in the reports and drawings | TOR 4.12.8 | No | Partly |
+| L5 | Locations of signals, signs, markings, overhead signs, barriers, delineators given in the reports and drawings | TOR 4.12.8 | AI `AI-L5` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | L6 | Curve data on the road furniture drawings equal the curve report | consistency | Auto `XD-CURVE-RF` | Yes |
 | L7 | Highway lighting at junctions, built-up sections and structures | TOR 10.7 (ix) | AI `AI-L7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | L8 | Traffic management and safety plan during construction | TOR 4.12.13 (3) | No | Needs doc |
-| L9 | Fencing and physical barriers where needed | TOR 4.4 | No | Partly |
+| L9 | Fencing and physical barriers where needed | TOR 4.4 | AI `AI-L9` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
 ## M. Wayside facilities
 
@@ -275,7 +275,7 @@
 | M8 | Facility counts equal across Schedule C, Main Report, PATSC and BOQ | consistency | Partly auto `SUM-FEATURES`, `SUM-FEATURES-SCHC`, `SUM-FEATURES-RF` (Main Report, PATSC, Schedule C, road furniture drawing; BOQ not yet); Manual `FAC-FURNITURE-QTY` | Yes |
 | M9 | Plantation stretch lengths equal their chainages | arithmetic | Auto `FAC-PLANTATION` | Yes |
 | M10 | Arboriculture and landscaping plan; trees retained or transplanted where possible | TOR 4.12.9 | AI `AI-M10` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| M11 | Petrol pumps per OISD guidelines | TOR 4.12.11 | No | Partly |
+| M11 | Petrol pumps per OISD guidelines | TOR 4.12.11 | AI `AI-M11` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
 ## N. Environment and social
 
@@ -299,7 +299,7 @@
 | P1 | Schedule of landholdings from revenue records, with costs from district authorities | TOR 10.5 (1); S3-10.1 | No | Needs doc |
 | P2 | Total land, land available, land to acquire (forest, private, government) stated and adding up | S3-10.5; PATSC slide 12 | Partly auto `LAND-MR-PATSC`, `LAND-MR` (figures consistent; PATSC table arithmetic not) | Yes (arithmetic on the PATSC/Main Report table) |
 | P3 | LA plan on digital cadastral map | S3-10.6 | No | Needs doc |
-| P4 | 3a, 3A, 3D, 3G notification status and dates | TOR (p. 41); S3-10.7 to 10.12; S6-10 | No | Partly |
+| P4 | 3a, 3A, 3D, 3G notification status and dates | TOR (p. 41); S3-10.7 to 10.12; S6-10 | Partly auto `PROJ-LA-STATUS` (3A / 3D / 3G status or date stated in the PATSC land table) | Partly |
 | P5 | LA report in Hindi and English | TOR 10.5 (1) | No | Needs doc |
 | P6 | Compensatory afforestation plan, land and cost | TOR 10.5 (2) | No | Needs doc |
 | P7 | Kilometre-wise trees to be felled, by type and girth, valued at District Forest Office rates | TOR 10.4 (3)(iv); S3-3.3 | No | Needs doc |
@@ -320,7 +320,7 @@
 |---|---|---|---|---|
 | R1 | Need for environmental clearance assessed (EIA notification 2006: highways over 100 km with extra land) | S3-2.1; PATSC slide 13 | Partly auto `CLR-EC` (length over 100 km; ROW width not checked) | Partly |
 | R2 | Forest clearance: area of forest land, Stage I and final approvals | S3-3; S6-3; PATSC slide 14 | AI `AI-R2` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| R3 | Wildlife and eco-sensitive zone clearance need assessed | S3-4; S6-4; PATSC slide 13 | No | Partly |
+| R3 | Wildlife and eco-sensitive zone clearance need assessed | S3-4; S6-4; PATSC slide 13 | AI `AI-R3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | R4 | Railway clearance for ROB/RUB; GAD approval | S3-8; S6-8 | No | Outside DPR |
 | R5 | Other clearances (irrigation, CRZ, archaeology) identified | S3-9; SP19 App. 11 B | AI `AI-R5` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | R6 | Status of every clearance stated consistently across documents | PATSC slides 13, 14 | Auto `CLR-MR-PATSC` (Main Report vs PATSC) | Yes |
@@ -340,7 +340,7 @@
 | S9 | Sub-estimates add up to total civil cost | arithmetic | Auto `BOQ-RECAP` | Yes |
 | S10 | TCS sheet of the estimate covers every TCS segment with the same type | consistency | Auto `XD-TCS-COVER`, `XD-TCS-CODE` | Yes |
 | S11 | Centages (contingency, escalation, supervision, O&M, IDC, GST, labour cess) at the rates in force, computed on the right base | PATSC slide 26 | Partly auto `COST-ABSTRACT` (each line against its own label; rates in force not checked) | Yes |
-| S12 | Civil cost compared with MoRTH normative cost; differences explained | PATSC slides 28–35 | No | Partly (needs the normative cost figures) |
+| S12 | Civil cost compared with MoRTH normative cost; differences explained | PATSC slides 28–35 | AI `AI-S12` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly (needs the normative cost figures) |
 | S13 | Cost abstract in the PATSC deck and Main Report equals the cost estimate workbook | consistency | Partly auto `COST-MR-PATSC` (PATSC vs Main Report; workbook not yet) | Yes |
 | S14 | Value engineering and costing done | TOR 4.1 (xv) | AI `AI-S14` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Judgement |
 | S15 | Escalation stated | S2-13.2 | No | Yes |
@@ -353,7 +353,7 @@
 | T1 | Parameters match the implementation mode (EPC, HAM, BOT) | WM (i) | AI `AI-T1` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | T2 | Cost, revenue, assumptions stated; EIRR, FIRR, sensitivity, viability | S2-14; S4-8; IRC:SP:30 | No | Needs doc |
 | T3 | Project cost used in the analysis equals the cost estimate | consistency | No | Yes, once the analysis is given |
-| T4 | Contract packaging and implementation schedule | TOR 4.1 (xvii) | No | Partly |
+| T4 | Contract packaging and implementation schedule | TOR 4.1 (xvii) | AI `AI-T4` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | T5 | Construction programme (working season, low-water periods) | SP19 App. 9 1.7 | AI `AI-T5` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
 ## U. Technical schedules (concession agreement)
@@ -373,8 +373,8 @@
 | V1 | Drawings can be built without further instructions ("good for construction") | WM (m); TOR 10.7 (3)(ix) | No | Judgement |
 | V2 | P&P at 1:2500 H, 1:250 V, one km per sheet, A2 | TOR 10.7 (3)(ix) | Partly auto `PP-PLAN-SCALE`, `PP-SCALE`, `PP-SCALE-V`, `PP-PAPER` (readable scales and PDF size; sheet-length rule disabled, limits to confirm) | Yes |
 | V3 | Drawing set has: alignment and profile, cross-sections every 50 m, TCS with pavement, every culvert and bridge, junctions, signs and markings, toll plaza, bus bays, rest areas | TOR 10.7 (3)(ix); SP19 App. 9 3 | Partly auto `DRAW-SET` (drawing titles; cross-section interval, every structure and drawing adequacy manual) | Yes |
-| V4 | Linear chart: widening scheme, median openings, junctions, structures, service roads, signs, toll plaza, bus bays | TOR 10.7 (3)(ix) | No | Partly |
-| V5 | TCS drawings show future widening; urban sections show footpaths, drainage, lighting | TOR 10.7 (3)(ix) | No | Partly |
+| V4 | Linear chart: widening scheme, median openings, junctions, structures, service roads, signs, toll plaza, bus bays | TOR 10.7 (3)(ix) | Partly auto `DRAW-PLANS` (a linear chart is in the package; its contents not checked) | Partly |
+| V5 | TCS drawings show future widening; urban sections show footpaths, drainage, lighting | TOR 10.7 (3)(ix) | Partly auto `TCS-FUTURE` (future widening labelled on the TCS drawings; urban footpath/drainage/lighting not checked) | Partly |
 | V6 | LA plans and material source drawings | SP19 App. 9 3 (ii), (iii) | No | Needs doc |
 | V7 | Drawings, BOQ and specifications compatible | WM (u) | Partly: `XD-*`, `PAV-LAYERS-BOQ` | Partly |
 | V8 | Curve data on drawings equal the curve report | consistency | Auto `XD-CURVE` | Yes |
@@ -391,27 +391,27 @@
 
 | Section | Checks | Auto now | AI (needs key) | Manual in tool | Not in tool, or only partly |
 |---|---|---|---|---|---|
-| A Completeness and process | 19 | 5 | 3 | 0 | 11 |
-| B Project description and existing road | 16 | 2 | 2 | 0 | 12 |
-| C Traffic surveys and forecast | 17 | 3 | 5 | 1 | 8 |
-| D Topographic survey and alignment | 13 | 0 | 1 | 0 | 12 |
-| E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 1 | 2 | 6 |
-| F Junctions, access and service roads | 9 | 2 | 0 | 0 | 7 |
+| A Completeness and process | 19 | 5 | 5 | 0 | 9 |
+| B Project description and existing road | 16 | 2 | 4 | 0 | 10 |
+| C Traffic surveys and forecast | 17 | 3 | 6 | 1 | 7 |
+| D Topographic survey and alignment | 13 | 0 | 2 | 0 | 11 |
+| E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 4 | 2 | 3 |
+| F Junctions, access and service roads | 9 | 2 | 3 | 0 | 4 |
 | G Pavement investigation and design | 25 | 8 | 4 | 0 | 13 |
-| H Materials, geotechnical and embankments | 13 | 0 | 1 | 0 | 12 |
-| J Hydrology and drainage | 12 | 0 | 3 | 0 | 9 |
-| K Bridges and structures | 15 | 4 | 2 | 0 | 9 |
-| L Road safety, signs, markings, lighting | 9 | 1 | 2 | 3 | 3 |
-| M Wayside facilities | 11 | 4 | 2 | 3 | 2 |
+| H Materials, geotechnical and embankments | 13 | 0 | 2 | 0 | 11 |
+| J Hydrology and drainage | 12 | 0 | 5 | 0 | 7 |
+| K Bridges and structures | 15 | 4 | 5 | 0 | 6 |
+| L Road safety, signs, markings, lighting | 9 | 1 | 4 | 3 | 1 |
+| M Wayside facilities | 11 | 4 | 3 | 3 | 1 |
 | N Environment and social | 10 | 1 | 0 | 0 | 9 |
 | P Land acquisition | 8 | 0 | 0 | 0 | 8 |
 | Q Utilities | 4 | 0 | 0 | 0 | 4 |
-| R Clearances | 6 | 1 | 2 | 0 | 3 |
-| S Cost estimate, rates and BOQ | 16 | 7 | 1 | 2 | 6 |
-| T Economic and financial analysis | 5 | 0 | 2 | 0 | 3 |
+| R Clearances | 6 | 1 | 3 | 0 | 2 |
+| S Cost estimate, rates and BOQ | 16 | 7 | 2 | 2 | 5 |
+| T Economic and financial analysis | 5 | 0 | 3 | 0 | 2 |
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **240** | **52** | **31** | **11** | **146** |
+| **Total** | **240** | **52** | **55** | **11** | **122** |
 
 Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).

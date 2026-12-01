@@ -47,6 +47,15 @@ EXAMPLES = {
     "rigid_flexural": ("28-day Flexural strength of cement concrete, MPa 4.50", "Compressive strength of concrete M-40"),
     "rigid_cvpd": ("Design traffic CVPD 3483 in the design year", "Commercial vehicles were counted at two stations"),
     "hfl": ("HFL 112.450 m at the bridge site", "Bridges shall be high level bridges."),
+    "bm_labels": ("TBM 12 RL 145.320", "Remarks: bitumen mix"),
+    "gts_reference": ("Coordinates are on WGS-84 UTM zone 43", "Ground level at centre line"),
+    "future_widening": ("Future widening to six lanes on the median side", "Proposed widening on both sides"),
+    "linear_chart": ("LINEAR CHART", "Chart of linear regression"),
+    "strip_plan": ("STRIP PLAN", "Strips of bitumen plan"),
+    "land_use_map": ("LAND USE MAP", "Land acquisition plan"),
+    "la_3a": ("3A Status Published on 24.07.2026", "3A Status -"),
+    "la_3d": ("3D notification published on 12.10.2026", "3D Status -"),
+    "la_3g": ("3G award declared on 01.11.2026", "3G Status -"),
 }
 
 
