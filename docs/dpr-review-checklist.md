@@ -89,11 +89,11 @@
 
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
-| C1 | Classified volume counts: at least 3 stations, 7 days continuous, direction-wise | TOR 4.9.1, 4.9.2 (4); S2-6.1, S4-5.1 | Manual `TRF-SURVEY` | Yes (station count and survey dates are in the Traffic Report) |
+| C1 | Classified volume counts: at least 3 stations, 7 days continuous, direction-wise | TOR 4.9.1, 4.9.2 (4); S2-6.1, S4-5.1 | Partly auto `TRF-TVC-STATIONS`, `TRF-TVC-DAYS`, `TRF-ADT-ARITH` (station count, 7 days, ADT arithmetic; direction-wise counts not checked) | Yes (station count and survey dates are in the Traffic Report) |
 | C2 | Count stations placed so the data are representative; homogeneous sections identified | WM (c); PATSC slide 6 | Manual `TRF-SURVEY` | Judgement |
 | C3 | Counts use IHMCL (FASTag) data where the RFP asks for it | S2-6.1, S4-5.1 | No | Partly |
 | C4 | Origin–destination and commodity survey: at least 2 stations; trip matrices per vehicle type; diversion potential | TOR 4.9.1, 4.9.4; S2-6.6 | AI `AI-C4` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| C5 | Axle load survey: at least 2 stations, by axle configuration; VDF per truck type derived from it | TOR 4.9.1, 4.9.5; S2-6.10 | No | Yes (VDF in the MSA table vs the axle load results) |
+| C5 | Axle load survey: at least 2 stations, by axle configuration; VDF per truck type derived from it | TOR 4.9.1, 4.9.5; S2-6.10 | Partly auto `TRF-AXLE-STATIONS`, `TRF-AXLE-DAYS`, `VDF-SURVEY-MATCH` (stations, duration, survey VDF consistent; per-axle configuration detail not checked) | Yes (VDF in the MSA table vs the axle load results) |
 | C6 | Turning movement counts at all major intersections (IRC:SP:41) | TOR 4.9.1; S2-6.8 | AI `AI-C6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | C7 | Speed and delay study (IRC:102) | S2-6.7, S4-5.7 | AI `AI-C7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | C8 | Pedestrian and animal cross-traffic counts at major habitations | TOR 4.9.1, 4.9.7 | AI `AI-C8` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
@@ -101,10 +101,10 @@
 | C10 | Level crossings analysed for ROB/RUB (TVU) | S2-6.9, S4-5.9; ST-1.4 | No | Yes, where TVU is given |
 | C11 | Growth rates per vehicle class from past trends, population, per-capita income, elasticity; source of elasticity stated | TOR 4.10 (1), (2); IRC108 | AI `AI-C11` (with GEMINI_API_KEY; orange at best, quotes verified on the page); Manual `TRF-GROWTH` stays | Judgement |
 | C12 | Growth rate for commercial vehicles not below 5 % | IRC37 cl. 4.2.2 | Auto `PAV-GROWTH-MIN` | Yes |
-| C13 | Traffic projected for 20 years; current and projected PCU and TVU | S2-6.3 to 6.5; S4-5.3 to 5.5 | Partly: `TRF-PCU-TOTAL` checks the sums | Yes |
+| C13 | Traffic projected for 20 years; current and projected PCU and TVU | S2-6.3 to 6.5; S4-5.3 to 5.5 | Partly auto `TRF-HORIZON` (projection span; current and projected PCU/TVU presence not checked) | Yes |
 | C14 | PCU projection totals equal the sum of the classes | arithmetic | Auto `TRF-PCU-TOTAL` | Yes |
 | C15 | Traffic capacity and level of service of the existing road and of the improved road over the horizon; widening justified | TOR 4.12.3 (6); IRC64 cl. 11 | Auto `TRF-CAPACITY` | Yes |
-| C16 | Base-year traffic is the same in the Traffic Report, Main Report, Pavement Report and PATSC | PATSC slide 8 | No | Yes |
+| C16 | Base-year traffic is the same in the Traffic Report, Main Report, Pavement Report and PATSC | PATSC slide 8 | Partly auto `TRF-BASE-SURVEY`, `TRF-BASE-PCU` (presentation vs survey daily counts, Main Report vs presentation; Pavement Report base traffic not compared) | Yes |
 | C17 | Traffic surveys monitored and reviewed by the client | S2-6.12, S4-5.12 | No | Outside DPR |
 
 ## D. Topographic survey and alignment
@@ -173,10 +173,10 @@
 | G5 | Homogeneous sections by condition, strength and subgrade | TOR 4.11.3.3 (1) | No | Needs doc |
 | G6 | Subgrade soil: at least 3 samples per homogeneous segment or 3 per soil type, whichever is more; on new alignments a test pit every 5 km or per soil type; in-situ density, moisture and DCP CBR at each pit | TOR 4.11.3.3 (2), (3) | No | Needs doc |
 | G7 | Design CBR is the 90th percentile of the test results (NH) | IRC37 cl. 6.2.2 | Auto `PAV-CBR-P90` | Yes |
-| G8 | Subgrade CBR used matches the borrow-soil test results | IRC37 | Manual `PAV-CBR` | Yes (Annexure tables) |
+| G8 | Subgrade CBR used matches the borrow-soil test results | IRC37 | Partly auto `PAV-CBR-BASIS` (design CBR vs tests and the specified subgrade-top CBR); Manual `PAV-CBR` (effective CBR method, borrow source) | Yes (Annexure tables) |
 | G9 | Design period at least 20 years for flexible pavement on NH | IRC37 cl. 4.3.1 | Auto `PAV-PERIOD` | Yes |
 | G10 | Lane distribution factor as per IRC:37 for the lane configuration | IRC37 cl. 4.5.1.5 | Auto `PAV-LDF` | Yes |
-| G11 | VDF from the axle load survey | IRC37 cl. 4.5; TOR 4.9.5 | No | Yes (with C5) |
+| G11 | VDF from the axle load survey | IRC37 cl. 4.5; TOR 4.9.5 | Partly auto `PAV-VDF-USED`, `TRF-VDF-USED` (VDF used vs survey, one-to-one classes; combined classes not compared) | Yes (with C5) |
 | G12 | MSA per year = traffic × VDF × LDF × D × 365; totals and cumulative add up | IRC37 eq. 4.5 | Auto `TRF-MSA-YEAR`, `TRF-MSA-TOTAL`, `TRF-MSA-CUM` | Yes |
 | G13 | Adopted design traffic not below the cumulative MSA for the design period | IRC37 cl. 4.6.1 | Auto `PAV-MSA` | Yes |
 | G14 | Layer thicknesses and materials meet IRC:37 for the design MSA and CBR (bitumen grade, DBM for ≥ 20 msa) | IRC37 cl. 9 | No | Yes (design catalogue checks) |
@@ -189,7 +189,7 @@
 | G21 | Paved shoulders designed as part of the main carriageway pavement | TOR 4.12.4 (7) | No | Yes (TCS layers) |
 | G22 | Recycling and geosynthetics considered; alternative low-GHG materials compared (MoRTH circular 20.11.2013) | TOR 4.11.5 (1), 4.12.4 (6) | AI `AI-G22` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | G23 | Maintenance and strengthening schedule over the life | TOR 4.12.4 (8) | AI `AI-G23` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| G24 | Rigid pavement designed as per IRC:58 | IRC:58 | No | Yes (not yet coded) |
+| G24 | Rigid pavement designed as per IRC:58 | IRC:58 | Partly auto `PAV-RIGID-INPUTS` (IRC:58, k-value, flexural strength, CVPD stated; thickness adequacy manual) | Yes (not yet coded) |
 | G25 | Pavement design takes material characteristics and the traffic forecast into account | WM (n) | Partly via G7–G17 | Partly |
 
 ## H. Materials, geotechnical and embankments
@@ -393,11 +393,11 @@
 |---|---|---|---|---|---|
 | A Completeness and process | 19 | 5 | 3 | 0 | 11 |
 | B Project description and existing road | 16 | 2 | 2 | 0 | 12 |
-| C Traffic surveys and forecast | 17 | 3 | 5 | 2 | 7 |
+| C Traffic surveys and forecast | 17 | 3 | 5 | 1 | 8 |
 | D Topographic survey and alignment | 13 | 0 | 1 | 0 | 12 |
 | E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 1 | 2 | 6 |
 | F Junctions, access and service roads | 9 | 2 | 0 | 0 | 7 |
-| G Pavement investigation and design | 25 | 8 | 4 | 1 | 12 |
+| G Pavement investigation and design | 25 | 8 | 4 | 0 | 13 |
 | H Materials, geotechnical and embankments | 13 | 0 | 1 | 0 | 12 |
 | J Hydrology and drainage | 12 | 0 | 3 | 1 | 8 |
 | K Bridges and structures | 15 | 4 | 2 | 0 | 9 |
@@ -412,6 +412,6 @@
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **240** | **51** | **31** | **14** | **144** |
+| **Total** | **240** | **51** | **31** | **12** | **146** |
 
 Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).

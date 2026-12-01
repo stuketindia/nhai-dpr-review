@@ -21,6 +21,8 @@ from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_j
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
 from .parsers.completeness import parse_drawing_sheets, parse_existing_row_lengths, parse_report_items
+from .parsers.traffic_survey import (cbr_basis, parse_base_traffic, parse_traffic_stations, parse_vdf_survey,
+                                     parse_vdf_used, projection_span, survey_summary)
 from .project_limits import choose_limits, limit_facts
 from .recovery import classify_unknown, missing, recover
 from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
@@ -29,7 +31,7 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "28"  # batch 3: negative statements, embedded drawing titles and drawing formats
+CACHE_VERSION = "29"  # batch 4: traffic stations, VDF, base traffic, projection span, CBR basis, rigid inputs
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
@@ -39,12 +41,14 @@ PARSERS = {
     DocType.schedule_b: lambda fi: (parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi)
                                     + parse_junctions(fi)),
     DocType.schedule_d: lambda fi: parse_range_tables(fi) + parse_deviation_list(fi) + parse_table_totals(fi),
-    DocType.traffic_report: lambda fi: parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi),
-    DocType.pavement_report: lambda fi: parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi),
+    DocType.traffic_report: lambda fi: _traffic_report(fi),
+    DocType.pavement_report: lambda fi: _pavement_report(fi),
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
                                      + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
-                                     + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)),
-    DocType.presentation: lambda fi: parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi),
+                                     + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
+                                     + parse_base_traffic(fi)),
+    DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi)
+                                      + parse_base_traffic(fi)),
     DocType.road_furniture: lambda fi: parse_plan_profile(fi) + parse_rf_facilities(fi),
     DocType.schedule_c: lambda fi: parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: (parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi)
@@ -56,6 +60,19 @@ for _doc in DocType:
     _previous = PARSERS.get(_doc)
     PARSERS[_doc] = (lambda fi, previous=_previous:
                     (previous(fi) if previous else []) + parse_report_items(fi))
+
+
+def _traffic_report(fi: FileInfo) -> list[Fact]:
+    base = parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi)
+    stations = parse_traffic_stations(fi)
+    return (base + stations + survey_summary(fi, stations) + parse_vdf_survey(fi) + parse_vdf_used(fi)
+            + projection_span(fi, base))
+
+
+def _pavement_report(fi: FileInfo) -> list[Fact]:
+    base = parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi)
+    return (base + parse_vdf_survey(fi) + parse_vdf_used(fi) + projection_span(fi, base) + cbr_basis(fi, base)
+            + parse_report_items(fi))
 
 
 def _project_facts(fi: FileInfo) -> list[Fact]:

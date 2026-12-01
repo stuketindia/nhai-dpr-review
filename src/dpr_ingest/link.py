@@ -181,12 +181,30 @@ def _kind_pairs(st: Store, table: str, link_type: str) -> int:
     return n
 
 
+def _vdfs(st: Store) -> int:
+    """Survey VDF of one class in two reports (vdf_survey); a VDF used in an MSA table and the survey VDF of the same
+    class in the same report (vdf_used). Combined classes have no survey counterpart and stay unlinked."""
+    rows = st.query("SELECT doc_type, record_key, kind, vclass FROM vdfs")
+    n = 0
+    for a, b in combinations(rows, 2):
+        if a["vclass"] != b["vclass"]:
+            continue
+        if a["kind"] == b["kind"] == "survey" and a["doc_type"] != b["doc_type"]:
+            st.add_link("vdf_survey", a["record_key"], b["record_key"], 1.0, 0.0, "same_class", a["vclass"])
+            n += 1
+        elif {a["kind"], b["kind"]} == {"survey", "used"} and a["doc_type"] == b["doc_type"]:
+            used, survey = (a, b) if a["kind"] == "used" else (b, a)
+            st.add_link("vdf_used", used["record_key"], survey["record_key"], 1.0, 0.0, "same_class", a["vclass"])
+            n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
          + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
          + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
-         + _kind_pairs(store, "clearances", "clearance"))
+         + _kind_pairs(store, "clearances", "clearance") + _vdfs(store))
     limits = store.query("SELECT record_key FROM project_limits")
     for a, b in combinations(limits, 2):
         store.add_link("project_limits", a["record_key"], b["record_key"], 1.0, None,

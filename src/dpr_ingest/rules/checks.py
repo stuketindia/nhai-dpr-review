@@ -228,7 +228,35 @@ LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve
               "design_param": "design_params", "facility": "facilities",
               "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
               "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-              "project_limits": "project_limits"}
+              "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs"}
+
+
+def in_set_rows(rule: Rule, st: Store) -> tuple[list[dict], list[float]]:
+    """(rows of the checked document that have the value, the reference document's values)."""
+    p = rule.params
+    rows = [r for r in _rows(st, p["table"]) if r["doc_type"] == p["doc"] and _num(r.get(p["field"]))]
+    refs = [float(r[p["ref_field"]]) for r in _rows(st, p["ref_table"])
+            if r["doc_type"] == p["ref_doc"] and _num(r.get(p["ref_field"]))]
+    return rows, refs
+
+
+def check_in_set(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    """Each value must equal (within tolerance) one of the reference document's values. Used where the two documents
+    name their sections differently, so no link can pair them; no reference values means nothing is said."""
+    p = rule.params
+    rows, refs = in_set_rows(rule, st)
+    if not refs:
+        return []
+    tol = float(p.get("tolerance", 0))
+    hits = []
+    for r in rows:
+        v = float(r[p["field"]])
+        if any(abs(v - x) <= tol + 1e-9 for x in refs):
+            continue
+        shown = ", ".join(f"{x:g}" for x in sorted(set(round(x, 1) for x in refs)))
+        hits.append(Hit(record_keys=[r["record_key"]], fact_ids=_field_fact_ids(st, r, [p["field"]]),
+                        values={**_clean(r), "value": r[p["field"]], "refs": shown}, doc_types=[r["doc_type"]]))
+    return hits
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:
@@ -473,4 +501,5 @@ CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
     CheckType.required_item: check_required_item,
     CheckType.manual: check_manual,
     CheckType.ai: check_ai,
+    CheckType.in_set: check_in_set,
 }
