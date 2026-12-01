@@ -106,3 +106,29 @@ def package_limits(db: Path | str) -> tuple[float, float] | None:
                   value_norm=json.loads(v), sources=[Source(file_id="-", file_name="-", doc_type="unknown")],
                   method=Method.regex, verification=V.verified, extractor_ver=EXTRACTOR_VER) for k, f, v in rows]
     return choose_limits(facts)
+
+
+def range_lengths(facts: list[Fact]) -> list[Fact]:
+    """Each document's design length implied by its own stated range (end - start), as a project_length record that
+    links with the lengths the documents state (checklist B5)."""
+    pairs: dict[str, dict[str, Fact]] = {}
+    for f in facts:  # verify these together with the range facts: a derived value is checked through its inputs
+        if f.record_type == "project_limits":
+            pairs.setdefault(f.record_key, {})[f.field] = f
+    out = []
+    for key, p in pairs.items():
+        if "start_km" not in p or "end_km" not in p:
+            continue
+        s, e = p["start_km"], p["end_km"]
+        doc = key.split(":", 1)[0]
+        lkey = f"{doc}:LEN#design@range"
+        inputs = [f"{key}|start_km", f"{key}|end_km"]
+        srcs = [s.sources[0], e.sources[0]]
+        span = round(float(e.value_norm) - float(s.value_norm), 3)
+        for fld, raw, val in (("kind", f"{e.value_raw} - {s.value_raw}", "design"),
+                              ("name", f"{e.value_raw} - {s.value_raw}", "design length"),
+                              ("length_km", f"{e.value_raw} - {s.value_raw}", span)):
+            out.append(Fact(record_type="project_length", record_key=lkey, field=fld, value_raw=raw, value_norm=val,
+                            unit="km" if fld == "length_km" else None, sources=srcs, method=Method.derived,
+                            inputs=inputs, extractor_ver=EXTRACTOR_VER))
+    return out

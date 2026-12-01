@@ -208,3 +208,12 @@ def test_junction_checks_run(ran):
     assert len(of(app, run_id, "MR-JUNCTIONS-SCHB")) == 2
     (c,) = of(app, run_id, "MR-JUNCTION-COUNT")
     assert "49 minor" in c["message"] and "list 25" in c["message"]
+
+
+def test_underpass_clearances_declared_in_schedule_d_are_advisory(ran):
+    """Schedule D Sr 10 declares 'Vertical & Horizontal Clearance at Underpasses' as given in Schedule B: the PUP
+    clearance findings stay, lowered to Advisory with the deviation cited for the officer to confirm."""
+    app, _, run_id = ran
+    pup = of(app, run_id, "STR-PUP-VC")
+    assert pup and all(f["severity"] == "Advisory" and "Declared as a deviation in Schedule D (Sr 10" in f["message"]
+                       for f in pup)

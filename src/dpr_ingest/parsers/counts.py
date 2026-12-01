@@ -92,3 +92,20 @@ def facility_counts(fi: FileInfo, facts: list[Fact]) -> list[Fact]:
                             _fact("feature_count", key, "count", m.group(1), int(m.group(1)), src, Method.regex)]
                     break
     return out
+
+
+def tcs_covered_length(fi: FileInfo, facts: list[Fact]) -> list[Fact]:
+    """The design length a TCS schedule assigns cross sections to: the sum of its segment lengths, as a
+    project_length record (checklist B5)."""
+    segs = [f for f in facts if f.record_type == "tcs_segment" and f.field == "length_m"
+            and isinstance(f.value_norm, (int, float)) and not isinstance(f.value_norm, bool)]
+    if not segs:
+        return []
+    key = f"{fi.doc_type.value}:LEN#design@tcs"
+    total = round(sum(float(f.value_norm) for f in segs) / 1000, 3)
+    srcs = [f.sources[0] for f in segs[:6]]
+    inputs = [f"{f.record_key}|length_m" for f in segs]
+    raw = f"sum of {len(segs)} TCS segment lengths"
+    return [_fact("project_length", key, "kind", raw, "design", srcs, Method.derived, inputs),
+            _fact("project_length", key, "name", raw, "design length", srcs, Method.derived, inputs),
+            _fact("project_length", key, "length_km", raw, total, srcs, Method.derived, inputs, "km")]
