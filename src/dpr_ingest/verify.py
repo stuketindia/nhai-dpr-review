@@ -137,9 +137,20 @@ def _check_pptx(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | No
     return None if text_found(text, raw) else (V.failed, "text_not_in_cell")
 
 
+def _check_pptx_shape(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    """Re-open the deck and look for the value in the text box the parser cited ('sN_shK': shape K of slide N)."""
+    shapes = list(ctx.pptx(src.file_id).slides[src.slide - 1].shapes)
+    k = int(src.table_id.rsplit("_sh", 1)[1]) - 1
+    if k >= len(shapes) or not shapes[k].has_text_frame:
+        return (V.failed, "shape_not_found")
+    return None if text_found(shapes[k].text_frame.text, raw) else (V.failed, "text_not_in_shape")
+
+
 def _check_source(src: Source, raw: str, ctx: VerifyContext, formula: bool = False) -> tuple[V, str] | None:
     if src.slide and src.table_id and src.row is not None and src.col is not None:
         return _check_pptx(src, raw, ctx)
+    if src.slide and src.table_id and "_sh" in src.table_id:
+        return _check_pptx_shape(src, raw, ctx)
     if src.sheet and src.cell:
         return _check_excel(src, raw, ctx, formula)
     if src.page and src.bbox:

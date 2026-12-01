@@ -40,6 +40,8 @@ TABLE_DOCS = {
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
     "feature_counts": ["main_report", "presentation"], "cost_lines": ["main_report", "presentation"],
+    "land_areas": ["main_report", "presentation"], "project_lengths": ["main_report", "presentation"],
+    "toll_gaps": ["main_report", "presentation"], "clearances": ["main_report", "presentation"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
@@ -52,6 +54,8 @@ NOUN = {
     "msa_params": "MSA tables", "pcu_years": "PCU projection years", "code_citations": "code citations",
     "tcs_layers": "layer labels", "layer_measures": "measured layer lines", "junctions": "junctions",
     "junction_counts": "junction counts", "feature_counts": "feature counts", "cost_lines": "cost abstract lines",
+    "land_areas": "land figures", "project_lengths": "project lengths", "toll_gaps": "toll plaza spacings",
+    "clearances": "clearances",
 }
 
 
@@ -70,6 +74,8 @@ FIELD_WORDS = {
     "design_speed_min_kmph": "minimum design speed", "design_speed_max_kmph": "maximum design speed", "cum_diff": "cumulative MSA (construction years)",
     "growth_min_pct": "growth rate (too few years or vehicles)",
     ("pcu_years", "sum_diff"): "class PCUs to add up",
+    ("clearances", "length_km"): "project length stated in the clearance row",
+    ("toll_gaps", "gap_km"): "distance to the neighbouring toll plaza",
     ("cost_lines", "excess_cr"): "computation the tool can redo (per-annum rates depend on an unstated construction period; other lines give no bracketed base such as '(A)')",
 }
 

@@ -167,9 +167,25 @@ def _cost_lines(st: Store) -> int:
     return n
 
 
+def _kind_pairs(st: Store, table: str, link_type: str) -> int:
+    """Two records of the same kind (land: private land; length: design length; clearance: forest), in two documents
+    or twice in one."""
+    by: dict[str, list[dict]] = defaultdict(list)
+    for r in st.query(f'SELECT doc_type, record_key, kind FROM "{table}" WHERE kind IS NOT NULL'):
+        by[r["kind"]].append(r)
+    n = 0
+    for kind, rs in by.items():
+        for a, b in combinations(rs, 2):
+            st.add_link(link_type, a["record_key"], b["record_key"], 1.0, 0.0, "same_kind", f"both give {kind}")
+            n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
-         + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store))
+         + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
+         + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
+         + _kind_pairs(store, "clearances", "clearance"))
     store.commit()
     return n

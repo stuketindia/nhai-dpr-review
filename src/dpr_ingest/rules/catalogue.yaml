@@ -971,6 +971,99 @@
   suggested_fix: "Update the presentation (or the Main Report) so both carry the same cost estimate."
   message_template: "{label}: the Main Report gives {a} Cr, the presentation {b} Cr."
 
+- rule_id: LAND-MR-PATSC
+  enabled: true
+  check_type: match
+  title: "Land figure differs between the Main Report and the presentation"
+  category: Cross-document
+  severity: Major
+  params: {link_type: land, doc_a: main_report, doc_b: presentation, fields: [area_ha], tolerance: 0.001,
+           confidence_cap: orange, confidence_note: "documents may count land with or without the existing ROW; the officer should read both tables"}
+  clause: "DPR RFP Appendix VII, LA & Clearances I (S3-10.5): total land, land available and land to acquire stated; consistency of the DPR (NHAI Works Manual 3.10.1.2)"
+  suggested_fix: "Make the presentation and the Main Report give the same land figures, or say what each includes."
+  message_template: "{name}: the Main Report gives {a} ha, the presentation {b} ha."
+
+- rule_id: LAND-MR
+  enabled: true
+  check_type: match
+  title: "Land figure differs between two parts of the Main Report"
+  category: Cross-document
+  severity: Major
+  params: {link_type: land, doc_a: main_report, doc_b: main_report, fields: [area_ha], tolerance: 0.001,
+           confidence_cap: orange, confidence_note: "two tables may count land differently (with or without the existing ROW); the officer should read both"}
+  clause: "Consistency of the DPR (NHAI Works Manual 3.10.1.2)"
+  suggested_fix: "Correct the outdated figure so the Main Report states one land requirement."
+  message_template: "{name}: one part of the Main Report gives {a} ha, another {b} ha."
+
+- rule_id: LEN-MR-PATSC
+  enabled: true
+  check_type: match
+  title: "Project length differs between the Main Report and the presentation"
+  category: Cross-document
+  severity: Major
+  params: {link_type: length, doc_a: main_report, doc_b: presentation, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5)"
+  suggested_fix: "Make the presentation and the Main Report state the same design and existing length."
+  message_template: "{name}: the Main Report gives {a} km, the presentation {b} km."
+
+- rule_id: LEN-MR
+  enabled: true
+  check_type: match
+  title: "Project length differs between two parts of the Main Report"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: main_report, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5)"
+  suggested_fix: "State one design length and one existing length throughout the Main Report."
+  message_template: "{name}: one part of the Main Report gives {a} km, another {b} km."
+
+- rule_id: TOLL-SPACING
+  enabled: true
+  check_type: threshold
+  title: "Toll plaza closer than 60 km to the neighbouring one"
+  category: Facilities
+  severity: Major
+  params: {table: toll_gaps, field: gap_km, op: ">=", limit: 60, unit: km,
+           conditions: [{field: primary, op: "=", value: "yes"}],
+           confidence_cap: orange, confidence_note: "the fee rules allow a shorter distance for reasons recorded in writing; the officer judges the DPR's reason"}
+  clause: "National Highways Fee (Determination of Rates and Collection) Rules, 2008, rule 8(2): 60 km between toll plazas on the same section"
+  suggested_fix: "Record the reason for the shorter spacing and get the competent authority's approval, or move the plaza."
+  message_template: "The toll plaza is {gap_km} km from the neighbouring one, less than 60 km."
+
+- rule_id: TOLL-GAP-STATED
+  enabled: true
+  check_type: threshold
+  title: "Distance to the neighbouring toll plaza stated differently"
+  category: Facilities
+  severity: Minor
+  params: {table: toll_gaps, field: diff_km, op: "<=", limit: 0, unit: km, missing_ok: true}
+  clause: "Consistency of the DPR; the distance follows from the two plazas' chainages"
+  suggested_fix: "Correct the statement so it matches the chainages."
+  message_template: "The distance to the neighbouring toll plaza is given as {gap_km} km, but {ref_km} km elsewhere (from the toll chainages where stated)."
+
+- rule_id: CLR-MR-PATSC
+  enabled: true
+  check_type: match
+  title: "Clearance needed in one document, not needed in the other"
+  category: Cross-document
+  severity: Major
+  params: {link_type: clearance, doc_a: main_report, doc_b: presentation, fields: [required], tolerance: 0}
+  clause: "DPR RFP Appendix VII, LA & Clearances I (S3-2 to S3-9): status of every clearance; checklist R6"
+  suggested_fix: "Make the Main Report and the presentation say the same about each clearance."
+  message_template: "{name}: required = {a} in the Main Report, {b} in the presentation."
+
+- rule_id: CLR-EC
+  enabled: true
+  check_type: threshold
+  title: "Environmental clearance said not required for a highway over 100 km"
+  category: Environment
+  severity: Major
+  params: {table: clearances, field: length_km, op: "<=", limit: 100, unit: km,
+           conditions: [{field: kind, op: "=", value: "environment"}, {field: required, op: "=", value: "no"}]}
+  clause: "EIA Notification 2006 (as amended), Schedule item 7(f): highway expansion over 100 km with additional right of way needs prior environmental clearance"
+  suggested_fix: "Re-assess the need for environmental clearance against the EIA notification."
+  message_template: "Environmental clearance is said not to be required, but the stated length is {length_km} km (over 100 km)."
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual

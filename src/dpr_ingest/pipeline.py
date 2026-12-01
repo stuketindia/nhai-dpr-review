@@ -20,12 +20,13 @@ from .parsers.pdf_drawings import (parse_plan_profile, parse_pp_features, parse_
 from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_junction_counts, parse_junctions, parse_range_tables, parse_schedule_structures,
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
+from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
 from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params, parse_msa_tables,
                                   parse_pavement_design, parse_pcu_projection)
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "24"  # bump whenever a parser changes its output
+CACHE_VERSION = "25"  # bump whenever a parser changes its output
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
@@ -39,12 +40,16 @@ PARSERS = {
     DocType.pavement_report: lambda fi: parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi),
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
                                      + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
-                                     + parse_table_totals(fi)),
-    DocType.presentation: lambda fi: parse_feature_counts(fi) + parse_cost_lines(fi),
+                                     + parse_table_totals(fi) + _project_facts(fi)),
+    DocType.presentation: lambda fi: parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi),
     DocType.road_furniture: lambda fi: parse_plan_profile(fi) + parse_rf_facilities(fi),
     DocType.schedule_c: lambda fi: parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.plan_profile: lambda fi: parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi),
 }
+
+
+def _project_facts(fi: FileInfo) -> list[Fact]:
+    return parse_land(fi) + parse_lengths(fi) + parse_toll_gaps(fi) + parse_clearances(fi)
 
 
 def _cached(cache: Path, fi: FileInfo, name: str, fn):

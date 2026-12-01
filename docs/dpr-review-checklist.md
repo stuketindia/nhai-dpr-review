@@ -72,7 +72,7 @@
 | B2 | History, geography, climate; necessity of the project | SP19 App. 9 1.1 (iii)–(iv) | No | Partly |
 | B3 | Economic profile of the region and of the project influence area, last 10 years | S2-4.1, 4.2; SP19 App. 9 1.1 (v) | No | Partly |
 | B4 | Start and end chainage, villages and districts; location on state and district maps | S1-2.4 to 2.6 | No | Yes (presence and match with Schedule A) |
-| B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Auto `SEC-LENGTH` (Schedule sections) | Yes, extend to project length across documents |
+| B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Partly auto `SEC-LENGTH` (schedule sections), `LEN-MR-PATSC`, `LEN-MR` (design and existing length, Main Report and PATSC) | Yes, extend to project length across documents |
 | B6 | Existing lanes, pavement type, existing ROW, number and location of major and minor bridges, level crossings, ROB/RUB | S1-2.9 to 2.13 | No | Yes |
 | B7 | Road inventory every 500 m and at each change: carriageway width and surfacing, shoulder type and width | TOR 4.11.3.1 (iii), (iv) | No | Needs doc (inventory appendix) |
 | B8 | Land use every km; terrain; water bodies at every occurrence; embankment height or cut depth every 200 m | TOR 4.11.3.1 (i), (ii), (ix), (x) | No | Needs doc |
@@ -156,7 +156,7 @@
 | F2 | Junction list in Schedule B equals the Main Report's lists (chainage and type) | consistency | Auto `STR-JUNCTIONS`, `MR-JUNCTIONS-SCHB` | Yes |
 | F3 | Summary junction counts equal the lists | consistency | Auto `MR-JUNCTION-COUNT` | Yes |
 | F4 | Closely spaced cross roads examined: grade separation, service roads, closing some accesses | TOR 4.12.3 (7) | No | Judgement |
-| F5 | Junction counts and costs in the cost estimate and PATSC match the junction lists (NH-753B PATSC slide 33 says 49 minor; Schedule B lists 26) | PATSC slides 16, 33 | No | Yes |
+| F5 | Junction counts and costs in the cost estimate and PATSC match the junction lists (NH-753B PATSC slide 33 says 49 minor; Schedule B lists 26) | PATSC slides 16, 33 | Partly auto `SUM-FEATURES`, `MR-JUNCTION-COUNT` (counts; costs not yet) | Yes |
 | F6 | Service roads in built-up areas and where local traffic needs segregation; effect on viability stated | TOR 4.4, 4.12.3 (10) | No | Partly |
 | F7 | Median openings located as per standards and shown on the linear chart | TOR 10.7 (3)(ix) | No | Partly |
 | F8 | Grade-separated pedestrian or animal crossings where cross traffic is large | TOR 4.12.3 (8) | No | Partly |
@@ -240,7 +240,7 @@
 | K7 | Pipe culvert diameter not below the minimum; existing pipes below 900 mm replaced | SP84 | Auto `STR-PIPE-NEW`, `STR-PIPE-OLD` | Yes |
 | K8 | Every Schedule B structure appears on the P&P drawings | consistency | Auto `XD-SCHB-DRAW` | Yes |
 | K9 | Span arrangement equal in Schedule B and drawings | consistency | Auto `XD-SPAN` | Yes |
-| K10 | Structure counts by type equal across Schedule B, Main Report, PATSC and cost estimate | consistency; PATSC slides 15, 16 | No (needs a better type mapping) | Yes |
+| K10 | Structure counts by type equal across Schedule B, Main Report, PATSC and cost estimate | consistency; PATSC slides 15, 16 | Partly auto `SUM-FEATURES`, `SUM-FEATURES-MR` (Main Report vs PATSC; Schedule B and cost estimate not yet) | Yes |
 | K11 | Retaining walls where land is not enough for slopes; RE wall on techno-economic grounds | TOR 4.12.6 (11) | No | Partly |
 | K12 | Protection and river training works designed where needed | TOR 4.12.1 (xv), 4.12.6 (10) | No | Partly |
 | K13 | Structures with inadequate width widened or reconstructed as per MoRTH | TOR 4.12.6 (7) | No | Partly |
@@ -266,13 +266,13 @@
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | M1 | Toll plaza location from traffic studies and land; designed as per code; agreed with NHAI | TOR 4.3, 4.12.10 | Manual `FAC-TOLL` | Partly |
-| M2 | Toll plaza spacing from the neighbouring plaza (NH fee rules: 60 km; NH-753B is 50.24 km and explained) | PATSC slide 24 | No | Yes (with the neighbour's chainage) |
+| M2 | Toll plaza spacing from the neighbouring plaza (NH fee rules: 60 km; NH-753B is 50.24 km and explained) | PATSC slide 24 | Auto `TOLL-SPACING` (60 km, orange: officer judges the reason), `TOLL-GAP-STATED` | Yes (with the neighbour's chainage) |
 | M3 | Toll plaza in Schedule C equals drawings and cost | consistency | Manual `FAC-TOLL` | Yes |
 | M4 | Bus bays and shelters at built-up locations; location reviewed | TOR 4.12.13, 4.13.1 (5)(b) | Manual `FAC-BUS-BAY` | Yes |
 | M5 | Bus shelters in Schedule C appear on the furniture drawings, same side | consistency | Auto `RF-BUS-SHELTER` | Yes |
 | M6 | Truck lay-byes in Schedule C appear on the drawings | consistency | Auto `FAC-TRUCK-LAYBY` | Yes |
 | M7 | Rest areas, parking, weighing stations about every 50 km; type of weighing system justified | TOR 4.12.11 | No | Partly |
-| M8 | Facility counts equal across Schedule C, Main Report, PATSC and BOQ | consistency | Manual `FAC-FURNITURE-QTY` | Yes |
+| M8 | Facility counts equal across Schedule C, Main Report, PATSC and BOQ | consistency | Partly auto `SUM-FEATURES` (Main Report vs PATSC); Manual `FAC-FURNITURE-QTY` | Yes |
 | M9 | Plantation stretch lengths equal their chainages | arithmetic | Auto `FAC-PLANTATION` | Yes |
 | M10 | Arboriculture and landscaping plan; trees retained or transplanted where possible | TOR 4.12.9 | No | Partly |
 | M11 | Petrol pumps per OISD guidelines | TOR 4.12.11 | No | Partly |
@@ -297,7 +297,7 @@
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | P1 | Schedule of landholdings from revenue records, with costs from district authorities | TOR 10.5 (1); S3-10.1 | No | Needs doc |
-| P2 | Total land, land available, land to acquire (forest, private, government) stated and adding up | S3-10.5; PATSC slide 12 | No | Yes (arithmetic on the PATSC/Main Report table) |
+| P2 | Total land, land available, land to acquire (forest, private, government) stated and adding up | S3-10.5; PATSC slide 12 | Partly auto `LAND-MR-PATSC`, `LAND-MR` (figures consistent; PATSC table arithmetic not) | Yes (arithmetic on the PATSC/Main Report table) |
 | P3 | LA plan on digital cadastral map | S3-10.6 | No | Needs doc |
 | P4 | 3a, 3A, 3D, 3G notification status and dates | TOR (p. 41); S3-10.7 to 10.12; S6-10 | No | Partly |
 | P5 | LA report in Hindi and English | TOR 10.5 (1) | No | Needs doc |
@@ -318,12 +318,12 @@
 
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
-| R1 | Need for environmental clearance assessed (EIA notification 2006: highways over 100 km with extra land) | S3-2.1; PATSC slide 13 | No | Partly |
+| R1 | Need for environmental clearance assessed (EIA notification 2006: highways over 100 km with extra land) | S3-2.1; PATSC slide 13 | Partly auto `CLR-EC` (length over 100 km; ROW width not checked) | Partly |
 | R2 | Forest clearance: area of forest land, Stage I and final approvals | S3-3; S6-3; PATSC slide 14 | No | Partly |
 | R3 | Wildlife and eco-sensitive zone clearance need assessed | S3-4; S6-4; PATSC slide 13 | No | Partly |
 | R4 | Railway clearance for ROB/RUB; GAD approval | S3-8; S6-8 | No | Outside DPR |
 | R5 | Other clearances (irrigation, CRZ, archaeology) identified | S3-9; SP19 App. 11 B | No | Partly |
-| R6 | Status of every clearance stated consistently across documents | PATSC slides 13, 14 | No | Yes |
+| R6 | Status of every clearance stated consistently across documents | PATSC slides 13, 14 | Auto `CLR-MR-PATSC` (Main Report vs PATSC) | Yes |
 
 ## S. Cost estimate, rates and BOQ
 
@@ -339,9 +339,9 @@
 | S8 | No spreadsheet error values | data | Auto `BOQ-INVALID` | Yes |
 | S9 | Sub-estimates add up to total civil cost | arithmetic | Auto `BOQ-RECAP` | Yes |
 | S10 | TCS sheet of the estimate covers every TCS segment with the same type | consistency | Auto `XD-TCS-COVER`, `XD-TCS-CODE` | Yes |
-| S11 | Centages (contingency, escalation, supervision, O&M, IDC, GST, labour cess) at the rates in force, computed on the right base | PATSC slide 26 | No | Yes |
+| S11 | Centages (contingency, escalation, supervision, O&M, IDC, GST, labour cess) at the rates in force, computed on the right base | PATSC slide 26 | Partly auto `COST-ABSTRACT` (each line against its own label; rates in force not checked) | Yes |
 | S12 | Civil cost compared with MoRTH normative cost; differences explained | PATSC slides 28–35 | No | Partly (needs the normative cost figures) |
-| S13 | Cost abstract in the PATSC deck and Main Report equals the cost estimate workbook | consistency | No | Yes |
+| S13 | Cost abstract in the PATSC deck and Main Report equals the cost estimate workbook | consistency | Partly auto `COST-MR-PATSC` (PATSC vs Main Report; workbook not yet) | Yes |
 | S14 | Value engineering and costing done | TOR 4.1 (xv) | No | Judgement |
 | S15 | Escalation stated | S2-13.2 | No | Yes |
 | S16 | Printed totals equal the sum of their columns (all PDFs) | arithmetic | Auto `PDF-TOTAL` | Yes |
@@ -392,7 +392,7 @@
 | Section | Checks | Auto now | Manual in tool | Not in tool, or only partly |
 |---|---|---|---|---|
 | A Completeness and process | 19 | 4 | 0 | 15 |
-| B Project description and existing road | 16 | 3 | 0 | 13 |
+| B Project description and existing road | 16 | 2 | 0 | 14 |
 | C Traffic surveys and forecast | 17 | 3 | 3 | 11 |
 | D Topographic survey and alignment | 13 | 0 | 0 | 13 |
 | E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 1 | 8 |
@@ -402,16 +402,16 @@
 | J Hydrology and drainage | 12 | 0 | 1 | 11 |
 | K Bridges and structures | 15 | 4 | 0 | 11 |
 | L Road safety, signs, markings, lighting | 9 | 1 | 3 | 5 |
-| M Wayside facilities | 11 | 3 | 4 | 4 |
+| M Wayside facilities | 11 | 4 | 3 | 4 |
 | N Environment and social | 10 | 0 | 0 | 10 |
 | P Land acquisition | 8 | 0 | 0 | 8 |
 | Q Utilities | 4 | 0 | 0 | 4 |
-| R Clearances | 6 | 0 | 0 | 6 |
+| R Clearances | 6 | 1 | 0 | 5 |
 | S Cost estimate, rates and BOQ | 16 | 7 | 2 | 7 |
 | T Economic and financial analysis | 5 | 0 | 0 | 5 |
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 1 |
-| **Total** | **240** | **49** | **15** | **176** |
+| **Total** | **240** | **50** | **14** | **176** |
 
 Counted by a script from the rows above, using the "Tool now" column: a row counts as Auto only when that column starts with Auto.

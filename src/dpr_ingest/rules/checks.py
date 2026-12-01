@@ -224,7 +224,8 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 # ---------------- cross-document ----------------
 LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
               "design_param": "design_params", "facility": "facilities",
-              "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines"}
+              "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
+              "land": "land_areas", "length": "project_lengths", "clearance": "clearances"}
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:

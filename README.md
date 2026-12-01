@@ -47,9 +47,9 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## Rules shipped (editable)
 
-80 checks: 67 automated and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+88 checks: 75 automated and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
-and the BOQ measurement depths; junction lists are compared between Schedule B and the Main Report. Road furniture
+and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
 and code editions are checked against the curves, the Pavement Design Report and the codes the rules use. Pavement and traffic checks recompute the MSA table
 year by year (IRC:37-2018 eq. 4.5), the PCU projection, the 90th-percentile CBR, and check LDF, growth, design period
