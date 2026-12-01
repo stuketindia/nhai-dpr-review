@@ -25,7 +25,7 @@ def count(st, table):
 def test_pipeline_runs_without_key(result):
     cov, st, out = result
     assert cov["llm"] == "skipped_no_key"
-    assert cov["missing_required"] == []
+    assert set(cov["missing_required"]) == {"drainage_report", "engineering_report", "geotech_report", "field_data_volume"}
     assert count(st, "structures") >= 3 and count(st, "h_curves") >= 30
     assert count(st, "tcs_segments") >= 28 and count(st, "boq_items") >= 20
     assert st.query("SELECT COUNT(*) n FROM facts WHERE verification='failed'")[0]["n"] == 0

@@ -14,7 +14,7 @@ def test_seed_once(app):
     n = len(app.current_rules())
     app.seed_rules(load_catalogue())
     assert len(app.current_rules()) == n == len(load_catalogue())
-    assert len(app.current_rules(enabled_only=True)) == n - 1  # GEO-VC-MINLEN ships off
+    assert len(app.current_rules(enabled_only=True)) == sum(r.enabled for r in load_catalogue())
 
 
 def test_save_rule_versions(app):

@@ -184,7 +184,18 @@ def verify(f: Fact, ctx: VerifyContext) -> Fact:
         out.verification, out.reason = status, reason
         return out
 
-    if f.method == Method.derived:
+    if f.method == Method.file_metadata:
+        if ctx.paths[f.sources[0].file_id].name != f.value_raw:
+            return done(V.failed, "file_name_mismatch")
+    elif f.method == Method.pdf_metadata:
+        src = f.sources[0]
+        if not src.page or f.field not in ("width_pt", "height_pt"):
+            return done(V.failed, "unsupported_pdf_metadata")
+        page = ctx.pdf(src.file_id)[src.page - 1]
+        value = page.rect.width if f.field == "width_pt" else page.rect.height
+        if not cell_matches(value, f.value_raw) or not cell_matches(value, str(f.value_norm)):
+            return done(V.failed, "page_dimension_mismatch")
+    elif f.method == Method.derived:
         statuses = [ctx.input_status.get(ref, V.needs_check) for ref in f.inputs]
         if not statuses or any(s != V.verified for s in statuses):
             return done(V.needs_check, "derived_from_unverified")

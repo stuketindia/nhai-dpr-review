@@ -15,6 +15,10 @@ class DocType(str, Enum):
     main_report = "main_report"
     pavement_report = "pavement_report"
     traffic_report = "traffic_report"
+    drainage_report = "drainage_report"
+    engineering_report = "engineering_report"
+    geotech_report = "geotech_report"
+    field_data_volume = "field_data_volume"
     tcs_drawing = "tcs_drawing"
     tcs_schedule = "tcs_schedule"
     plan_profile = "plan_profile"
@@ -28,6 +32,8 @@ class DocType(str, Enum):
 
 class Method(str, Enum):
     text_layer = "text_layer"
+    pdf_metadata = "pdf_metadata"  # PDF page dimensions, rechecked by the verifier
+    file_metadata = "file_metadata"  # supplied filename, rechecked against the inventory path
     excel_cell = "excel_cell"
     excel_formula = "excel_formula"  # the cell's formula text (checked against the formula, not the value)
     table_parse = "table_parse"

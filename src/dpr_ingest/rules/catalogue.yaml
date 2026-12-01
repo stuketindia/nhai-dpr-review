@@ -1064,6 +1064,293 @@
   suggested_fix: "Re-assess the need for environmental clearance against the EIA notification."
   message_template: "Environmental clearance is said not to be required, but the stated length is {length_km} km (over 100 km)."
 
+- rule_id: COMP-REPORTS
+  enabled: true
+  check_type: required_document
+  title: Required report or appendix volume missing
+  category: Completeness
+  severity: Major
+  params:
+    doc_types:
+    - drainage_report
+    - engineering_report
+    - geotech_report
+    - field_data_volume
+  clause: 'TOR 10.7(1), p. 83: Engineering Report and Drainage Design Report; 10.7(3)(i)-(ii), p. 84: separate field/design
+    input data volume and sub-soil exploration appendix.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Supply the required separate report or appendix volume; verify its position in the Main or Design Report.
+  message_template: 'Required report or appendix missing: {name}.'
+- rule_id: COMP-DESCRIPTION
+  enabled: true
+  check_type: required_item
+  title: Project description statement not found
+  category: Completeness
+  severity: Major
+  params:
+    doc: main_report
+    kinds:
+    - name_of_work
+    - scope
+    - authority
+    - plan_provision
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'IRC:SP:19-2001 Appendix 9, 1.1(i)-(ii), also section 17.2.2: name and broad scope of work; authority and provision
+    in the relevant development plan.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COMP-LOCATION
+  enabled: true
+  check_type: required_item
+  title: Project location information not found
+  category: Completeness
+  severity: Major
+  params:
+    doc: main_report
+    kinds:
+    - start_end_chainage
+    - districts
+    - villages
+    - location_map
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'RFP Appendix VII S1-2.4 to 2.6, p. 207: start/end locations, chainages, villages/districts and location on
+    state/district maps.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: LIMITS-MATCH
+  enabled: true
+  check_type: match
+  title: Declared design chainage ranges differ
+  category: Cross-document
+  severity: Major
+  params:
+    link_type: project_limits
+    doc_a: '*'
+    doc_b: '*'
+    fields:
+    - start_km
+    - end_km
+    tolerance: 0.0005
+  clause: RFP Appendix VII S1-2.4 to 2.5, p. 207; project start/end locations and chainages stated consistently across
+    documents.
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Reconcile the design chainage ranges in the cited document titles.
+  message_template: 'The declared {field_name} differs: {a} km in {doc_a}, {b} km in {doc_b}.'
+- rule_id: COMP-EXISTING
+  enabled: true
+  check_type: required_item
+  title: Existing road information not found
+  category: Completeness
+  severity: Major
+  params:
+    doc: main_report
+    kinds:
+    - existing_lanes
+    - existing_pavement_type
+    - existing_row
+    - existing_bridges
+    - level_crossings
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'RFP Appendix VII S1-2.9 to 2.13, p. 208: existing lanes/pavement, ROW, major/minor bridges, level crossings
+    and ROB/RUB.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: EXIST-ROW-LEN
+  enabled: true
+  check_type: threshold
+  title: ROW-band lengths differ from the existing road length
+  category: Completeness
+  severity: Minor
+  params:
+    table: existing_row_lengths
+    field: difference_km
+    op: <=
+    limit: 0.01
+    unit: km
+  clause: RFP Appendix VII S1-2.10, p. 208; internal consistency of stated ROW lengths with the existing length (0.01
+    km rounding allowance).
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Check the ROW width-band lengths and reconcile them with the stated existing road length.
+  message_template: Existing ROW bands add up to {bands_km} km; the same table gives an existing length of {existing_km}
+    km.
+- rule_id: COMP-GEO-CLIMATE
+  enabled: true
+  check_type: required_item
+  title: Geological or climatic information not found
+  category: Completeness
+  severity: Major
+  params:
+    doc: main_report
+    kinds:
+    - seismic_zone
+    - geology
+    - rainfall
+    - temperature
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'RFP Appendix VII S2-7.4 to 7.5, pp. 212-213; S4-4.6 to 4.7: geological survey/map and seismicity; temperature,
+    rainfall and wind.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COMP-WIND
+  enabled: true
+  check_type: required_item
+  title: Wind information not found
+  category: Completeness
+  severity: Advisory
+  params:
+    doc: main_report
+    kinds:
+    - wind
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'RFP Appendix VII S2-7.5, p. 213 and S4-4.7: climatic conditions include wind.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: PP-PLAN-SCALE
+  enabled: true
+  check_type: threshold
+  title: Horizontal plan scale differs from the TOR
+  category: Design standards
+  severity: Minor
+  params:
+    table: drawing_sheets
+    field: plan_scale
+    op: '='
+    limit: 2500
+    group_all: true
+  clause: 'TOR 10.7(3)(ix), p. 85: plan and profile drawings in scale 1:250V and 1:2500H.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Confirm the original drawing scale against the TOR; supply legible drawings at the required scale.
+  message_template: 'Horizontal plan scale differs from 1:{limit} on {count} sheet(s); the first cited sheet states 1:{value}.'
+
+- rule_id: PP-SCALE
+  enabled: true
+  check_type: threshold
+  title: Horizontal profile scale differs from the TOR
+  category: Design standards
+  severity: Minor
+  params:
+    table: drawing_sheets
+    field: scale_h
+    op: '='
+    limit: 2500
+    group_all: true
+  clause: 'TOR 10.7(3)(ix), p. 85: plan and profile drawings in scale 1:250V and 1:2500H.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Confirm the original drawing scale against the TOR; supply legible drawings at the required scale.
+  message_template: 'Horizontal profile scale differs from 1:{limit} on {count} sheet(s); the first cited sheet states 1:{value}.'
+- rule_id: PP-SCALE-V
+  enabled: true
+  check_type: threshold
+  title: Vertical profile scale differs from the TOR
+  category: Design standards
+  severity: Minor
+  params:
+    table: drawing_sheets
+    field: scale_v
+    op: '='
+    limit: 250
+    group_all: true
+  clause: 'TOR 10.7(3)(ix), p. 85: plan and profile drawings in scale 1:250V and 1:2500H.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Confirm the original vertical profile scale against the TOR; supply drawings at the required scale.
+  message_template: 'Vertical profile scale differs from 1:{limit} on {count} sheet(s); the first cited sheet states 1:{value}.'
+- rule_id: PP-PAPER
+  enabled: true
+  check_type: threshold
+  title: Plan/profile paper size differs from A2
+  category: Design standards
+  severity: Advisory
+  params:
+    table: drawing_sheets
+    field: paper_size
+    op: '='
+    limit: 2
+    group_all: true
+    confidence_cap: orange
+    confidence_note: A reduced print may have been submitted; confirm the original drawing sheet size.
+  clause: 'TOR 10.7(3)(ix), p. 86: All drawings will be prepared in A2 size sheets.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Confirm whether reduced copies were submitted and obtain the original A2 drawings.
+  message_template: '{count} plan/profile PDF page(s) differ from A2; the first cited page is {paper}. A reduced print
+    may have been submitted.'
+- rule_id: PP-KM-PER-SHEET
+  enabled: false
+  check_type: threshold
+  title: Plan/profile sheet covers more than the proposed allowance
+  category: Design standards
+  severity: Minor
+  params:
+    table: drawing_sheets
+    field: span_km
+    op: <=
+    limit: 1.1
+    unit: km
+    group_all: true
+  clause: 'limits to confirm: TOR 10.7(3)(ix), p. 85 requires one km in one sheet; no authority for the proposed 1.1
+    km allowance was found in references/.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Confirm the permitted sheet coverage and any tolerance from the applicable TOR before enabling this
+    rule.
+  message_template: '{count} sheet(s) cover more than {limit} km; the allowance must be confirmed before this check is
+    enabled.'
+- rule_id: DRAW-SET
+  enabled: true
+  check_type: required_item
+  title: Required drawing kind not found in the package
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds:
+    - plan_profile
+    - cross_sections_50m
+    - tcs
+    - culvert_gad
+    - bridge_gad
+    - junction_layout
+    - signs_markings
+    - toll_plaza_layout
+    - bus_bay_layout
+    - rest_area_layout
+    - drainage_layout
+    confidence_cap: orange
+    confidence_note: No matching statement or drawing title was found in the readable text; an officer must confirm the
+      absence and adequacy.
+  clause: 'TOR 10.7(3)(ix), pp. 85-86: P&P, cross-sections at 50 m, TCS, individual culvert/bridge working drawings,
+    junctions, signs/markings and facility layouts; IRC:SP:19-2001 Appendix 9, section 3.'
+  clause_source: ''
+  clause_page: ''
+  suggested_fix: Provide the missing statement or document, with its source and applicable approvals.
+  message_template: '{name} not found in the {doc_label}.'
+
 - rule_id: AI-A7
   enabled: true
   check_type: ai

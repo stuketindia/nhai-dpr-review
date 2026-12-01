@@ -21,7 +21,7 @@ CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness",
               "Pavement", "Traffic", "Road furniture", "Design standards", "Environment")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line", "land",
-              "length", "clearance")
+              "length", "clearance", "project_limits")
 
 
 class CheckType(str, Enum):
@@ -32,6 +32,7 @@ class CheckType(str, Enum):
     within_range = "within_range"
     invalid_value = "invalid_value"
     required_document = "required_document"
+    required_item = "required_item"
     manual = "manual"  # not automated yet: always reported as "officer to check", never silently skipped
     ai = "ai"  # a question put to the AI with passages code chose; kept only with quotes found on the page
 
@@ -150,7 +151,8 @@ class Rule(BaseModel):
             tname = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
                      "design_param": "design_params", "facility": "facilities",
                      "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
-                     "land": "land_areas", "length": "project_lengths", "clearance": "clearances"}.get(
+                     "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
+                     "project_limits": "project_limits"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")
@@ -197,6 +199,17 @@ class Rule(BaseModel):
         elif ct == CheckType.required_document:
             if not p.get("doc_types"):
                 errs.append("doc_types: at least one")
+        elif ct == CheckType.required_item:
+            from ..models import DocType
+            from ..parsers.completeness import vocabulary
+            if p.get("doc") not in {d.value for d in DocType} | {"package"}:
+                errs.append("doc: choose a known document type or package")
+            kinds = p.get("kinds")
+            if not isinstance(kinds, list) or not kinds or any(not isinstance(k, str) or k not in vocabulary() for k in kinds):
+                errs.append("kinds: list at least one known item kind")
+            if isinstance(p.get("min_count", 1), bool) or not isinstance(p.get("min_count", 1), int) or p.get("min_count", 1) < 1:
+                errs.append("min_count: must be a positive integer")
+
         elif ct == CheckType.ai:
             from ..models import DocType
             known = {d.value for d in DocType}

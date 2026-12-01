@@ -13,7 +13,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..store import Store
-from .checks import LINK_TABLE, _num, _rows, declared_rows, declared_value, param_names, templated
+from .checks import (LINK_TABLE, _num, _rows, declared_rows, declared_value, match_docs,
+                     param_names, required_item_data, templated)
 from .model import CheckType, Condition, Rule
 
 DOC_LABEL = {
@@ -23,9 +24,14 @@ DOC_LABEL = {
     "plan_profile": "Plan & Profile drawings", "road_furniture": "Road Furniture drawings",
     "curve_report": "Curve report", "cost_estimate": "Cost estimate", "presentation": "Presentation",
     "alignment": "Alignment (KMZ)", "unknown": "Unclassified files",
+    "drainage_report": "Drainage Design Report", "engineering_report": "Engineering Report",
+    "geotech_report": "Sub-soil exploration appendix", "field_data_volume": "Field and design input data appendix",
 }
 # which documents feed each flat table (what part 1 parses today)
 TABLE_DOCS = {
+    "report_items": ["main_report", "plan_profile", "tcs_drawing", "road_furniture", "unknown"],
+    "project_limits": ["main_report", "schedule_a", "schedule_b", "schedule_c", "schedule_d", "presentation"],
+    "existing_row_lengths": ["main_report"], "drawing_sheets": ["plan_profile"],
     "structures": ["schedule_a", "schedule_b", "plan_profile"],
     "tcs_segments": ["tcs_schedule", "cost_estimate"],
     "h_curves": ["curve_report", "plan_profile", "road_furniture"],
@@ -46,6 +52,8 @@ TABLE_DOCS = {
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
 }
 NOUN = {
+    "report_items": "required items", "project_limits": "stated design chainage ranges",
+    "existing_row_lengths": "ROW length summaries", "drawing_sheets": "drawing sheets",
     "structures": "structures", "tcs_segments": "TCS segments", "h_curves": "horizontal curves",
     "v_curves": "vertical curves", "listed_sections": "listed sections", "boq_items": "BOQ lines",
     "cost_summary": "cost summary lines", "qty_traces": "BOQ quantities", "design_params": "design parameters",
@@ -61,6 +69,10 @@ NOUN = {
 
 # plain words for fields, used when a value was not available ("had no <words>")
 FIELD_WORDS = {
+    "scale_h": "readable horizontal profile scale", "scale_v": "readable vertical profile scale",
+    "plan_scale": "readable horizontal plan scale",
+    "paper_size": "recognisable paper size", "span_km": "stated start and end sheet chainages",
+    "difference_km": "ROW-band lengths and existing length to compare",
     "sum_diff": "SUM total to check (the measurement total is not a plain SUM of its lines)",
     "lines_sum": "SUM total to check (the measurement total is not a plain SUM of its lines)",
     "qty_diff": "measurement-sheet quantity to compare with (typed in, or the reference could not be followed)",
@@ -277,22 +289,27 @@ def _match(rule, st, settings) -> Count:
     p = rule.params
     table = LINK_TABLE[p["link_type"]]
     rows = {r["record_key"]: r for r in _rows(st, table)}
-    cnt = Count(docs=[p["doc_a"], p["doc_b"]], pool=sum(1 for r in rows.values() if r["doc_type"] == p["doc_a"]))
+    wildcard = p.get("doc_a") == "*" or p.get("doc_b") == "*"
+    docs = sorted({r["doc_type"] for r in rows.values()}) if wildcard else [p["doc_a"], p["doc_b"]]
+    cnt = Count(docs=docs or TABLE_DOCS.get(table, []),
+                pool=sum(1 for r in rows.values() if p["doc_a"] == "*" or r["doc_type"] == p["doc_a"]))
     pairs = 0
     for lk in st.query("SELECT key_a, key_b FROM links WHERE record_type=?", (p["link_type"],)):
         ra, rb = rows.get(lk["key_a"]), rows.get(lk["key_b"])
         if not ra or not rb:
             continue
-        if {ra["doc_type"], rb["doc_type"]} != {p["doc_a"], p["doc_b"]}:
+        if not (match_docs(p, ra, rb) or match_docs(p, rb, ra)):
             continue
         pairs += 1
-        if any(ra.get(f) is not None and rb.get(f) is not None for f in p["fields"]):
+        present = [ra.get(f) is not None and rb.get(f) is not None for f in p["fields"]]
+        if (all(present) if p["link_type"] == "project_limits" else any(present)):
             cnt.checked += 1
         else:
             cnt.skip(f"matched pairs had no {', '.join(words(f) for f in p['fields'])} on one side")
     cnt.applicable = pairs
     if not pairs:
-        cnt.missing = f"no {label(p['doc_a'])} item could be matched to a {label(p['doc_b'])} item"
+        cnt.missing = ("fewer than two stated design chainage ranges were read" if wildcard else
+                       f"no {label(p['doc_a'])} item could be matched to a {label(p['doc_b'])} item")
     return cnt
 
 
@@ -334,8 +351,16 @@ def _invalid(rule, st, settings) -> Count:
     return Count(docs=docs or ["unknown"], pool=n, applicable=n, checked=n)
 
 
+def _required_item(rule, st, settings) -> Count:
+    data = required_item_data(rule, st)
+    n = len(set(rule.params["kinds"]))
+    return Count(docs=[rule.params["doc"]], pool=len(data["readable"]), applicable=n,
+                 checked=n if data["readable"] else 0)
+
+
 COUNTERS = {CheckType.threshold: _threshold, CheckType.presence: _presence, CheckType.within_range: _within_range,
-            CheckType.match: _match, CheckType.formula: _formula, CheckType.invalid_value: _invalid}
+            CheckType.match: _match, CheckType.formula: _formula, CheckType.invalid_value: _invalid,
+            CheckType.required_item: _required_item}
 
 
 def _skips(cnt: Count) -> str:
@@ -357,6 +382,21 @@ def outcome(rule: Rule, st: Store, settings: dict, n_findings: int) -> dict:
         return {**base, "checked": n, "status": "issues" if n_findings else "passed", "confidence": "green",
                 "reason": f"package inventory read; {n} required document type(s) looked for, "
                           f"{n_findings} missing"}
+    if ct == CheckType.required_item:
+        from ..parsers.completeness import vocabulary
+        data = required_item_data(rule, st)
+        n = len(set(rule.params["kinds"]))
+        if not data["readable"]:
+            why = "document not in the package" if not data["files"] else "document present but no readable text found"
+            target = "package" if rule.params["doc"] == "package" else label(rule.params["doc"])
+            return {**base, "status": "not_checked", "confidence": "red", "reason": f"Could not check the {target}: {why}."}
+        present = [f"{vocabulary()[k]['name']} ({'; '.join(sorted(data['sources'].get(k, set())))})"
+                   for k in dict.fromkeys(rule.params["kinds"])
+                   if len(data["counts"].get(k, set())) >= rule.params.get("min_count", 1)]
+        note = "; some pages or files were not readable; absence must be confirmed by an officer" if data["partial"] else ""
+        return {**base, "checked": n, "status": "issues" if n_findings else "passed",
+                "confidence": "orange" if data["partial"] else "green",
+                "reason": f"Looked for {n} items; {n_findings} missing" + note + ". Found: " + (", ".join(present) or "none")}
     cnt = COUNTERS[ct](rule, st, settings)
     base.update(checked=cnt.checked, skipped=cnt.skipped)
     noun = NOUN.get(rule.params.get("table") or LINK_TABLE.get(rule.params.get("link_type"), ""), "items")

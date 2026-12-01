@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS ticket_attempts(
 
 # flat table -> (record_type, {column: field})
 FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
+    "report_items": ("report_item", {"kind": "kind", "name": "name", "found": "found"}),
+    "project_limits": ("project_limits", {"start_km": "start_km", "end_km": "end_km"}),
+    "existing_row_lengths": ("existing_row_length", {"bands_km": "bands_km", "existing_km": "existing_km",
+                                                     "difference_km": "difference_km"}),
+    "drawing_sheets": ("drawing_sheet", {"page": "page", "name": "name", "paper": "paper",
+                                         "paper_size": "paper_size", "width_pt": "width_pt", "height_pt": "height_pt",
+                                         "scale_h": "scale_h", "scale_v": "scale_v", "plan_scale": "plan_scale",
+                                         "from_km": "from_km", "to_km": "to_km", "span_km": "span_km"}),
     "structures": ("structure", {
         "type": "structure_type", "ch_km": "ch_km", "chainage_system": "_chainage_system",
         "span_arrangement": "span_arrangement", "span_count": "span_count", "total_span_m": "total_span_m",

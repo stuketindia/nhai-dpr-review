@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -53,10 +54,28 @@ def classify(name: str, first_page_text: str) -> DocType:
         return DocType.presentation
     if n.endswith((".kmz", ".kml")):
         return DocType.alignment
+    # Specific volume titles precede broad terms such as "design" or "report".
+    volume_titles = [
+        (r"\bdrainage\s+design\s+report\b", DocType.drainage_report),
+        (r"\bengineering\s+report\b", DocType.engineering_report),
+        (r"\b(?:sub[\s-]*soil\s+exploration|geo[\s-]*technical(?:\s+(?:investigation|exploration))?)\s+report\b",
+         DocType.geotech_report),
+        (r"\b(?:field(?:\s+and\s+design\s+input)?\s+data|design\s+input\s+data)\s+(?:appendix|volume)\b",
+         DocType.field_data_volume),
+        (r"\bplan\s*(?:and|&)\s*profile\b", DocType.plan_profile),
+        (r"\btypical\s+cross[\s-]*sections?\b", DocType.tcs_drawing),
+        (r"\broad\s+furniture\s+drawings?\b", DocType.road_furniture),
+    ]
+    for title, dt in volume_titles:
+        if re.search(title, n, re.I):
+            return dt
     for key, dt in _NAME_RULES:
         if key in n:
             return dt
     t = first_page_text.lower()
+    for title, dt in volume_titles:
+        if re.search(r"^\s*" + title + r"\s*(?:$|[:(\-]|\bfor\b)", t, re.I | re.M):
+            return dt
     for key, dt in _TEXT_RULES:
         if key in t:
             return dt
@@ -90,8 +109,8 @@ def inspect(path: Path) -> FileInfo:
             fi.pages = len(doc)
             for i, page in enumerate(doc, start=1):
                 text = page.get_text()
-                if i == 1:
-                    first_text = text
+                if i <= 2:
+                    first_text += "\n" + text
                 chars = sum(1 for c in text if not c.isspace())
                 if chars < IMAGE_PAGE_MAX_CHARS and _image_cover(page) >= IMAGE_COVER_MIN:
                     fi.scanned_pages.append(i)

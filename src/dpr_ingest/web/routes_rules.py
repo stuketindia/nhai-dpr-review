@@ -11,10 +11,10 @@ from pydantic import ValidationError
 from ..rules.engine import outcomes, preview_rule, run_rules
 from ..rules.model import CATEGORIES, OPS, SEVERITIES, CheckType, Rule, flat_columns
 
-NUMBER_KEYS = {"limit", "tolerance", "scale", "tolerance_km", "nearby_km"}
+NUMBER_KEYS = {"limit", "tolerance", "scale", "tolerance_km", "nearby_km", "min_count"}
 BOOL_KEYS = {"abs", "include_unparseable", "group_all", "flag_without_ranges", "missing_ok"}
 LIST_KEYS = {"fields", "chainage_fields", "range_kinds", "range_docs", "doc_types", "patterns", "exclude_patterns",
-             "docs"}
+             "docs", "kinds"}
 LABELS = {
     "table": "Applies to table", "field": "Field checked", "op": "Must be", "limit": "Limit", "tolerance": "Tolerance",
     "scale": "Multiply value by", "abs": "Use absolute value", "unit": "Unit shown", "link_type": "Linked items",
@@ -29,6 +29,8 @@ LABELS = {
     "missing_ok": "A missing value means the rule does not apply (not counted as unchecked)",
     "limit_from": "Limit is a value the DPR declares",
     "what": "What the officer has to check", "docs": "In which documents (comma separated)",
+    "doc": "Document to look in (or package)", "kinds": "Required item kinds (comma separated)",
+    "min_count": "Minimum number of documents containing each kind",
 }
 TEMPLATES = {
     "threshold": {"table": "h_curves", "field": "radius_m", "op": ">=", "limit": 0, "tolerance": 0, "unit": "",
@@ -41,6 +43,7 @@ TEMPLATES = {
                      "range_kinds": ["speed_deviation"], "range_docs": ["schedule_d"], "tolerance_km": 0},
     "invalid_value": {"doc_types": ["cost_estimate"], "patterns": ["#REF!"]},
     "required_document": {"doc_types": ["schedule_a"]},
+    "required_item": {"doc": "main_report", "kinds": ["scope"], "min_count": 1},
     "manual": {"what": "", "docs": ["main_report"]},
 }
 CHECK_HELP = {
@@ -51,6 +54,7 @@ CHECK_HELP = {
     "within_range": "An item must lie inside a section listed in another document",
     "invalid_value": "Error values (like #REF!) must not appear",
     "required_document": "A document must be present in the package",
+    "required_item": "Required statements or drawing titles must be found in a document or package",
     "manual": "Not automated yet: listed so the officer checks it by hand (always shown red)",
 }
 
