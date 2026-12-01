@@ -1954,6 +1954,328 @@
   suggested_fix: "Correct the stated length or the stated chainage range."
   message_template: "{name}: the Main Report gives {a} km; Schedule A's design chainage range spans {b} km."
 
+- rule_id: DRAW-BM
+  enabled: true
+  check_type: required_item
+  title: "Benchmarks or survey datum not shown on the Plan & Profile drawings"
+  category: Completeness
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [bm_labels, gts_reference]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text; benchmarks drawn only as symbols would be missed"
+  clause: "TOR 4.11.2 (ii) (benchmarks every 250 m on RCC pillars) and TOR 10.7 (3)(ix) (BMs and HIPs on a common GTS datum on the drawings); checklist D4, D12"
+  suggested_fix: "Show benchmarks with their levels and the coordinate datum on the plan and profile sheets."
+  message_template: "{name} not found on the {doc_label}."
+
+- rule_id: TCS-FUTURE
+  enabled: true
+  check_type: required_item
+  title: "Future widening not shown on the typical cross sections"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: tcs_drawing
+    kinds: [future_widening]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text; a future lane drawn without a label would be missed"
+  clause: "TOR 10.7 (3)(ix): TCS drawings show future widening (checklist V5)"
+  suggested_fix: "Show the land and layout for future widening on the TCS drawings."
+  message_template: "{name}: not found on the {doc_label}."
+
+- rule_id: DRAW-PLANS
+  enabled: true
+  check_type: required_item
+  title: "Linear chart, strip plan or land-use map not found in the package"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [linear_chart, strip_plan, land_use_map]
+    confidence_cap: orange
+    confidence_note: "found from drawing titles and file names; a sheet with no title would be missed"
+  clause: "TOR 10.7 (3)(ix) linear chart; TOR 10.4 strip plan; RFP Appendix VII S4-4.8, 4.9 land-use map (checklist V4, D11, B12)"
+  suggested_fix: "Add the missing planning drawings to the DPR."
+  message_template: "{name} not found in the package."
+
+- rule_id: PROJ-LA-STATUS
+  enabled: true
+  check_type: required_item
+  title: "Land acquisition notification stage without a status or date"
+  category: Completeness
+  severity: Advisory
+  params:
+    doc: presentation
+    kinds: [la_3a, la_3d, la_3g]
+  clause: "NH Act 1956 ss. 3A, 3D, 3G; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)"
+  suggested_fix: "State the status and date of each notification stage, or that it is not yet due."
+  message_template: "{name}: no status or date given in the {doc_label}."
+
+- rule_id: AI-A6
+  enabled: true
+  check_type: ai
+  title: "Reports not separated by homogeneous traffic link"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR present traffic, pavement and other analyses separately for each homogeneous traffic section (link) of the road?", "satisfied_when": "each homogeneous section is identified and analysed separately", "docs": ["main_report", "traffic_report"], "keywords": ["homogeneous", "section", "link", "traffic"]}
+  clause: "TOR 9.1 (checklist A6)"
+  suggested_fix: "Present the analyses and drawings separately for each homogeneous section."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-A16
+  enabled: true
+  check_type: ai
+  title: "Consistency with the preceding package not shown"
+  category: Cross-document
+  severity: Minor
+  params: {"question": "Does the DPR show that this package is consistent with the preceding/adjacent package (carriageway, toll spacing, design standards at the junction of the two packages)?", "satisfied_when": "the report compares or aligns this package with the adjoining package on those points", "docs": ["main_report"], "keywords": ["preceding package", "adjoining", "toll", "tie-in", "package"]}
+  clause: "checklist A16 (PATSC slides 3, 24) (checklist A16)"
+  suggested_fix: "Show how the package matches the adjoining package at the interface."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B2
+  enabled: true
+  check_type: ai
+  title: "History, geography or necessity of the project not described"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the DPR describe the road's history and geography and explain why the project is necessary?", "satisfied_when": "the report gives the road's background and a stated need for the project", "docs": ["main_report"], "keywords": ["history", "geography", "necessity", "need", "importance", "region"]}
+  clause: "IRC:SP:19 App. 9 1.1 (iii)-(iv) (checklist B2)"
+  suggested_fix: "Describe the road's background and the need for the project."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B16
+  enabled: true
+  check_type: ai
+  title: "Site photographs of the alignment not included"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the DPR include site photographs of the existing road / alignment (not only of survey equipment)?", "satisfied_when": "photographs of the alignment or existing road are included", "docs": ["main_report"], "keywords": ["photograph", "photo", "site", "alignment", "existing road"]}
+  clause: "RFP Appendix VII S1-2.7 (checklist B16)"
+  suggested_fix: "Add site photographs of the alignment."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C3
+  enabled: true
+  check_type: ai
+  title: "IHMCL / FASTag traffic data not used"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Does the traffic study use IHMCL (FASTag) traffic data, or explain why the stretch is not covered by IHMCL so the consultant's own counts were used?", "satisfied_when": "IHMCL data is used, or its absence on the stretch is stated", "docs": ["traffic_report", "main_report"], "keywords": ["IHMCL", "FASTag", "ATCC", "toll data", "classified"]}
+  clause: "RFP Appendix VII S2-6.1, S4-5.1; TOR 4.9.2 (1) (checklist C3)"
+  suggested_fix: "Use IHMCL data where available, or state that the stretch has none."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D5
+  enabled: true
+  check_type: ai
+  title: "Boundary pillars on realignments not addressed"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR provide boundary pillars (at about 50 m intervals) along the ROW of realignments and bypasses?", "satisfied_when": "boundary pillars along the new ROW are provided with their spacing", "docs": ["main_report", "schedule_c"], "keywords": ["boundary pillar", "boundary stone", "ROW", "realignment", "bypass"]}
+  clause: "TOR 4.11.2 (iii) (checklist D5)"
+  suggested_fix: "Provide boundary pillars at 50 m along the realignment and bypass ROW."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E11
+  enabled: true
+  check_type: ai
+  title: "Sight distance not verified along the alignment"
+  category: Geometry
+  severity: Major
+  params: {"question": "Does the DPR verify sight distance along the alignment and provide signs and markings where the required sight distance cannot be met?", "satisfied_when": "sight distance is checked and the response where it falls short is stated", "docs": ["main_report", "schedule_d"], "keywords": ["sight distance", "visibility", "intermediate sight", "stopping sight", "overtaking"]}
+  clause: "TOR 4.12.3 (5) (checklist E11)"
+  suggested_fix: "Verify sight distance and state the signs and markings where it cannot be met."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E15
+  enabled: true
+  check_type: ai
+  title: "Refuge lanes not addressed"
+  category: Geometry
+  severity: Advisory
+  params: {"question": "Does the DPR provide refuge lanes (about 50 m long every 2 km) where the TOR asks for them, or state they are not required?", "satisfied_when": "refuge lanes are provided or the report says why they are not needed", "docs": ["main_report", "schedule_b"], "keywords": ["refuge", "lay-bye", "lay by", "emergency", "2 km"]}
+  clause: "TOR 4.12.3 (4)(iii) (checklist E15)"
+  suggested_fix: "Provide refuge lanes as required, or state why not."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E18
+  enabled: true
+  check_type: ai
+  title: "Hill road requirements not addressed"
+  category: Geometry
+  severity: Advisory
+  params: {"question": "If any part of the road is in hilly or mountainous terrain, does the DPR avoid hairpin bends and steep grades and give cross-sections every 25 m? If the road is in plain or rolling terrain, the check is satisfied when the report states that terrain.", "satisfied_when": "the terrain is stated as plain/rolling, or the hill-road requirements are addressed", "docs": ["main_report"], "keywords": ["terrain", "hill", "hairpin", "steep", "rolling", "plain"]}
+  clause: "TOR hill-road supplement 4.12.1, 4.12.3 (checklist E18)"
+  suggested_fix: "State the terrain; for hill sections, address hairpin bends, grades and cross-sections."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F6
+  enabled: true
+  check_type: ai
+  title: "Service roads and their effect on viability not stated"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR provide service roads in built-up areas and where local traffic needs segregation, and state their effect on project cost or viability?", "satisfied_when": "service roads are located with reasons and their cost/viability effect is stated", "docs": ["main_report", "schedule_b"], "keywords": ["service road", "slip road", "built-up", "local traffic", "segregation"]}
+  clause: "TOR 4.4, 4.12.3 (10) (checklist F6)"
+  suggested_fix: "Justify service road locations and state their cost effect."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F7
+  enabled: true
+  check_type: ai
+  title: "Median openings not justified"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR locate median openings with their spacing and justify them against the standards?", "satisfied_when": "median openings are listed with locations and the spacing basis", "docs": ["main_report", "schedule_b"], "keywords": ["median opening", "U-turn", "median gap", "crossing"]}
+  clause: "TOR 10.7 (3)(ix); IRC:SP:84 (checklist F7)"
+  suggested_fix: "List median openings with locations and the standard they follow."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F8
+  enabled: true
+  check_type: ai
+  title: "Grade-separated pedestrian or animal crossings not justified"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR provide grade-separated pedestrian or animal crossings where cross traffic is large, based on the cross-traffic counts?", "satisfied_when": "crossings are provided with the cross-traffic counts that justify them", "docs": ["main_report", "traffic_report"], "keywords": ["pedestrian", "animal", "cattle", "underpass", "PUP", "crossing"]}
+  clause: "TOR 4.12.3 (8) (checklist F8)"
+  suggested_fix: "Justify each pedestrian/animal underpass with cross-traffic data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H7
+  enabled: true
+  check_type: ai
+  title: "High embankments not designed"
+  category: Pavement
+  severity: Major
+  params: {"question": "Are embankments higher than 6 m (and embankments on poor soils) designed in detail (slope stability, settlement)?", "satisfied_when": "high embankments are identified and their design is given", "docs": ["main_report", "pavement_report"], "keywords": ["embankment", "6 m", "high fill", "slope stability", "settlement"]}
+  clause: "TOR 4.1 (xii), 4.12.5 (2) (checklist H7)"
+  suggested_fix: "Identify embankments over 6 m and give their stability design."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J7
+  enabled: true
+  check_type: ai
+  title: "Special drainage at cuts, superelevation and urban sections not described"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR provide special drainage at superelevated sections, high embankments, cuttings and urban sections?", "satisfied_when": "drainage for these locations is described", "docs": ["main_report", "schedule_b"], "keywords": ["superelevat", "cut section", "urban", "median drain", "catch pit", "drainage"]}
+  clause: "TOR 4.12.7 (2) (checklist J7)"
+  suggested_fix: "Describe drainage for superelevated, cut, high-fill and urban sections."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J10
+  enabled: true
+  check_type: ai
+  title: "Sub-surface drainage not addressed"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR address sub-surface drainage (drainage layers, blanket courses, sub-drains, catch-water drains)?", "satisfied_when": "sub-surface drainage provisions are described", "docs": ["main_report", "pavement_report"], "keywords": ["sub-surface", "subsurface", "drainage layer", "blanket", "sub-drain", "catch water"]}
+  clause: "IRC:SP:19 App. 9 1.4 (checklist J10)"
+  suggested_fix: "Describe the sub-surface drainage provisions."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K12
+  enabled: true
+  check_type: ai
+  title: "Protection and river training works not designed"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR design protection and river training works for bridges where needed?", "satisfied_when": "protection/river training works are specified for the bridges that need them", "docs": ["main_report", "schedule_b"], "keywords": ["protection work", "river training", "apron", "pitching", "scour", "guide bund"]}
+  clause: "TOR 4.12.1 (xv), 4.12.6 (10) (checklist K12)"
+  suggested_fix: "Specify protection and river training works for each bridge that needs them."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K13
+  enabled: true
+  check_type: ai
+  title: "Narrow structures not widened or reconstructed"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR widen or reconstruct existing structures whose width is inadequate for the proposed carriageway?", "satisfied_when": "each existing structure of inadequate width has a widening or reconstruction proposal", "docs": ["main_report", "schedule_b"], "keywords": ["widening of existing", "reconstruct", "inadequate width", "existing bridge", "existing culvert"]}
+  clause: "TOR 4.12.6 (7) (checklist K13)"
+  suggested_fix: "State widening/reconstruction for every structure of inadequate width."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K14
+  enabled: true
+  check_type: ai
+  title: "Traffic diversion during construction not planned"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR state traffic diversion routes or arrangements for building the structures (and the skew angles of the structures)?", "satisfied_when": "diversion arrangements during construction are described", "docs": ["main_report", "schedule_b"], "keywords": ["diversion", "traffic management", "construction stage", "temporary", "skew"]}
+  clause: "Technical schedules ST-6.6, 6.7 (checklist K14)"
+  suggested_fix: "Describe traffic diversion arrangements for construction."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L5
+  enabled: true
+  check_type: ai
+  title: "Locations of signs, markings and barriers not given"
+  category: Road furniture
+  severity: Minor
+  params: {"question": "Does the DPR give the locations (chainages) of signals, signs, overhead signs, markings, crash barriers and delineators, not only their numbers?", "satisfied_when": "locations are given for these items", "docs": ["schedule_c", "main_report"], "keywords": ["sign", "marking", "crash barrier", "delineator", "location"]}
+  clause: "TOR 4.12.8 (checklist L5)"
+  suggested_fix: "Give the chainage-wise locations of signs, markings and barriers."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L9
+  enabled: true
+  check_type: ai
+  title: "Fencing and physical barriers not addressed"
+  category: Road furniture
+  severity: Minor
+  params: {"question": "Does the DPR provide fencing or physical barriers where needed (to control access or protect from animals)?", "satisfied_when": "fencing/barrier provisions are stated with locations", "docs": ["main_report", "schedule_c"], "keywords": ["fencing", "fence", "barrier", "boundary wall", "access control"]}
+  clause: "TOR 4.4 (checklist L9)"
+  suggested_fix: "State where fencing or barriers are provided."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-M11
+  enabled: true
+  check_type: ai
+  title: "Petrol pump access not per OISD"
+  category: Facilities
+  severity: Advisory
+  params: {"question": "Does the DPR address access to petrol pumps along the road as per OISD / MoRTH guidelines?", "satisfied_when": "petrol pump accesses are addressed with the guideline followed", "docs": ["main_report", "schedule_c"], "keywords": ["petrol pump", "fuel station", "OISD", "access"]}
+  clause: "TOR 4.12.11 (checklist M11)"
+  suggested_fix: "Address petrol pump accesses per the guidelines."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-R3
+  enabled: true
+  check_type: ai
+  title: "Wildlife and eco-sensitive zone clearance need not assessed"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR assess whether wildlife (NBWL) and eco-sensitive zone clearances are needed, and give the reason?", "satisfied_when": "the need for each clearance is assessed with a reason", "docs": ["main_report"], "keywords": ["wildlife", "eco-sensitive", "ESZ", "sanctuary", "NBWL", "clearance"]}
+  clause: "RFP Appendix VII S3-4, S6-4 (checklist R3)"
+  suggested_fix: "Assess the need for wildlife and ESZ clearances with reasons."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-S12
+  enabled: true
+  check_type: ai
+  title: "Civil cost not compared with the normative cost"
+  category: BOQ
+  severity: Major
+  params: {"question": "Does the DPR compare the civil cost with MoRTH normative cost and explain the differences?", "satisfied_when": "a normative cost comparison is given with explanations of differences", "docs": ["main_report"], "keywords": ["normative", "per km", "benchmark", "cost comparison", "normative cost"]}
+  clause: "checklist S12 (PATSC slides 28-35); MoRTH normative cost (checklist S12)"
+  suggested_fix: "Compare the civil cost with the normative cost and explain differences."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-T4
+  enabled: true
+  check_type: ai
+  title: "Contract packaging and implementation schedule not given"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR propose contract packaging and an implementation schedule?", "satisfied_when": "packaging and an implementation schedule are given", "docs": ["main_report"], "keywords": ["package", "packaging", "implementation", "schedule", "construction period"]}
+  clause: "TOR 4.1 (xvii) (checklist T4)"
+  suggested_fix: "Propose contract packaging and an implementation schedule."
+  message_template: "{answer_words}: {reason} {evidence}"
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual
