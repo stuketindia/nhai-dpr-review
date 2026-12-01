@@ -32,6 +32,13 @@ class VerifyContext:
     _wbs: dict = field(default_factory=dict, repr=False)
     _wbf: dict = field(default_factory=dict, repr=False)
     _ppts: dict = field(default_factory=dict, repr=False)
+    _kml: dict = field(default_factory=dict, repr=False)
+
+    def kml_names(self, file_id: str) -> list[str | None]:
+        if file_id not in self._kml:
+            from .parsers.alignment import placemark_names
+            self._kml[file_id] = placemark_names(self.paths[file_id])
+        return self._kml[file_id]
 
     def pptx(self, file_id: str):
         if file_id not in self._ppts:
@@ -57,7 +64,7 @@ class VerifyContext:
     def close(self) -> None:
         for d in self._pdfs.values():
             d.close()
-        self._pdfs.clear(); self._wbs.clear(); self._wbf.clear(); self._ppts.clear()
+        self._pdfs.clear(); self._wbs.clear(); self._wbf.clear(); self._ppts.clear(); self._kml.clear()
 
 
 def _collapse(s: str) -> str:
@@ -155,7 +162,24 @@ def _check_source(src: Source, raw: str, ctx: VerifyContext, formula: bool = Fal
         return _check_excel(src, raw, ctx, formula)
     if src.page and src.bbox:
         return _check_pdf(src, raw, ctx)
-    return None  # pptx/kmz/whole-page sources: nothing finer to check
+    if src.section and src.section.startswith(KML_PLACEMARK):
+        return _check_kml(src, raw, ctx)
+    return None  # pptx/whole-page sources: nothing finer to check
+
+
+KML_PLACEMARK = "KML placemark "
+
+
+def _check_kml(src: Source, raw: str, ctx: VerifyContext) -> tuple[V, str] | None:
+    """The cited placemark (1-based, in file order) carries this name."""
+    try:
+        idx = int(src.section[len(KML_PLACEMARK):])
+    except ValueError:
+        return (V.failed, "bad_placemark_ref")
+    names = ctx.kml_names(src.file_id)
+    if not 1 <= idx <= len(names) or names[idx - 1] is None or _collapse(names[idx - 1]) != _collapse(raw):
+        return (V.failed, "text_not_in_placemark")
+    return None
 
 
 def _plausibility(f: Fact, ctx: VerifyContext) -> tuple[V, str] | None:

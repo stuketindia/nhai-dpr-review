@@ -54,6 +54,8 @@ TABLE_DOCS = {
     "projection_spans": ["traffic_report", "pavement_report"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
+    "kmz_marker_summaries": ["alignment"], "kmz_marker_pairs": ["alignment"],
+    "railway_crossings": ["main_report", "presentation", "traffic_report"],
 }
 NOUN = {
     "report_items": "required items", "project_limits": "stated design chainage ranges",
@@ -70,7 +72,9 @@ NOUN = {
     "base_traffic": "base-year traffic figures", "projection_spans": "traffic projections",
     "env_lengths": "protected-area lengths",
     "land_areas": "land figures", "project_lengths": "project lengths", "toll_gaps": "toll plaza spacings",
-    "clearances": "clearances",
+    "clearances": "clearances", "kmz_marker_summaries": "KMZ chainage marker sets",
+    "kmz_marker_pairs": "consecutive KMZ chainage markers",
+    "railway_crossings": "railway crossing statements",
 }
 
 

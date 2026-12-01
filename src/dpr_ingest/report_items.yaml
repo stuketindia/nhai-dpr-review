@@ -126,6 +126,12 @@ drainage_layout:
   drawing: true
   clause: TOR 10.7(3)(ix), pp. 85-86
   patterns: ['\bdrainage\s+(?:layout|plan|detail\s+drawing)\b']
+# ---- flexible pavement design reliability (IRC:37-2018 cl. 12.3), looked for in the pavement design report
+irc37_reliability:
+  name: 90 % reliability adopted for the flexible pavement design
+  clause: "IRC:37-2018 cl. 12.3: for expressways, national highways, state highways and urban roads, 90% reliability should be adopted irrespective of the design traffic"
+  docs: [pavement_report]
+  patterns: ['\b90\s*%\s*reliability\b', '\breliability\s+(?:of\s+)?90\s*%']
 # ---- rigid pavement design inputs, looked for in the pavement design report (docs:)
 rigid_irc58:
   name: Rigid pavement design code (IRC:58) cited
@@ -154,6 +160,28 @@ hfl:
   docs: [schedule_b, plan_profile]
   patterns: ['\b(?:HFL|H\.F\.L\.?|high\s+flood\s+level)\b[^.]{0,40}?\d+(?:\.\d+)?']
 # ---- survey control and planning drawings (checklist D4, D12, V4, V5, D11, B12)
+# ---- physical features on the plan and profile sheets (checklist D8): a label or a legend entry counts
+pp_trees:
+  name: Trees shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\btrees?\b']
+pp_buildings:
+  name: Buildings, huts or fencing shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  # a proposed building (a toll plaza's 'ADMIN BUILDING') is not a surveyed feature
+  patterns: ['(?<!admin\s)(?<!prop\.\s)(?<!proposed\s)\b(?:buildings?|bldgs?\.?|huts?|houses?|shops?|fenc(?:e|ing)|compound\s+walls?|boundary\s+walls?)\b']
+pp_utilities:
+  name: Overhead electric or telephone installations shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\b(?:electric(?:al)?|telephone|HT|LT|EHT)\s+(?:poles?|lines?|towers?)\b', '\btransformers?\b']
+pp_underground:
+  name: Underground utilities (OFC, cables, pipelines) shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\bOFC\b', '\boptical\s+fib(?:re|er)\b', '\b(?:pipe\s*lines?|water\s+mains?|gas\s+lines?|oil\s+lines?|sewers?|underground\s+cables?)\b']
 bm_labels:
   name: Benchmarks shown on the plan and profile
   clause: TOR 4.11.2 (ii) benchmarks every 250 m on RCC pillars; TOR 10.7 (3)(ix) (checklist D4)

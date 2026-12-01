@@ -2276,6 +2276,214 @@
   suggested_fix: "Propose contract packaging and an implementation schedule."
   message_template: "{answer_words}: {reason} {evidence}"
 
+- rule_id: AI-A10
+  enabled: true
+  check_type: ai
+  title: "Report does not show it meets the RFP objectives and scope"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the report state its objectives and scope (as set by the RFP/TOR) and show which chapters cover each part of that scope?", "satisfied_when": "the objectives and scope are stated and the report maps its content to them", "docs": ["main_report"], "keywords": ["objective", "scope", "terms of reference", "TOR", "RFP"]}
+  clause: "RFP Appendix VII S1-10.2, S2-21.2, S3-11.2, S4-9.1, S6-11.2 (checklist A10)"
+  suggested_fix: "State the objectives and scope and map the report's chapters to them."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C9
+  enabled: true
+  check_type: ai
+  title: "Truck terminal need not assessed"
+  category: Traffic
+  severity: Advisory
+  params: {"question": "Does the DPR assess whether a truck terminal (or truck parking) is needed on the project road, using the commodity/O-D or truck traffic data?", "satisfied_when": "the need for a truck terminal is assessed with data and a conclusion", "docs": ["traffic_report", "main_report"], "keywords": ["truck terminal", "truck parking", "freight", "commodity", "trucks"]}
+  clause: "TOR 4.9.8 (checklist C9)"
+  suggested_fix: "Assess the need for a truck terminal from the truck traffic data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D10
+  enabled: true
+  check_type: ai
+  title: "Bypass and realignment not justified by reconnaissance and standards"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Are the proposed bypasses and realignments based on ground reconnaissance, and does the report show they meet the design standards?", "satisfied_when": "each bypass/realignment is justified by reconnaissance and its compliance with standards is stated", "docs": ["main_report"], "keywords": ["bypass", "realignment", "reconnaissance", "site visit", "design standard"]}
+  clause: "NHAI Works Manual 3.10.1.2 (e); TOR 4.11 (iv) (checklist D10)"
+  suggested_fix: "Justify each bypass/realignment by reconnaissance and show it meets the standards."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F4
+  enabled: true
+  check_type: ai
+  title: "Closely spaced cross roads not examined"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Where cross roads or accesses are closely spaced, does the DPR examine grade separation, service roads or closing some accesses?", "satisfied_when": "closely spaced cross roads are identified and the chosen treatment is stated", "docs": ["main_report", "schedule_b"], "keywords": ["cross road", "closely spaced", "access", "service road", "grade separat", "junction"]}
+  clause: "TOR 4.12.3 (7) (checklist F4)"
+  suggested_fix: "Identify closely spaced cross roads and state their treatment."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H5
+  enabled: true
+  check_type: ai
+  title: "Earth taken from within the ROW"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR take embankment and subgrade material from borrow areas outside the ROW (no material from within the ROW except levelling and formation cuts)?", "satisfied_when": "borrow areas outside the ROW are identified, or the report states no material is taken from the ROW", "docs": ["main_report", "pavement_report"], "keywords": ["borrow", "ROW", "earth", "material source", "quarry"]}
+  clause: "TOR 4.11.5 (2) (checklist H5)"
+  suggested_fix: "Identify borrow areas outside the ROW."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H12
+  enabled: true
+  check_type: ai
+  title: "Soil investigation detail not shown"
+  category: Pavement
+  severity: Advisory
+  params: {"question": "Does the DPR report how many subgrade and sub-soil tests were done, at what spacing and depth, so the officer can judge whether the investigation is detailed enough?", "satisfied_when": "the number, spacing and depth of the tests are stated", "docs": ["pavement_report", "main_report"], "keywords": ["test pit", "trial pit", "borehole", "CBR", "sample", "soil investigation"]}
+  clause: "NHAI Works Manual 3.10.1.2 (j) (checklist H12)"
+  suggested_fix: "State the number, spacing and depth of the soil tests."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J5
+  enabled: true
+  check_type: ai
+  title: "Hydraulic data source not stated"
+  category: Structures
+  severity: Advisory
+  params: {"question": "Does the DPR base the hydraulic parameters of bridges and culverts (discharge, HFL, waterway) on stated data and a field survey?", "satisfied_when": "the data and field survey used for the hydraulic parameters are stated", "docs": ["main_report"], "keywords": ["hydraulic", "discharge", "catchment", "HFL", "flood", "hydrological survey"]}
+  clause: "NHAI Works Manual 3.10.1.2 (j) (checklist J5)"
+  suggested_fix: "State the data and field survey behind the hydraulic parameters."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-V1
+  enabled: true
+  check_type: ai
+  title: "Drawings may need further instructions to build"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Judging only from the words and numbers printed on these drawings: do they carry the dimensions, levels and notes a contractor would need, or do they point to details given elsewhere or still to be supplied?", "satisfied_when": "the drawing text shows dimensions, levels and notes, with no 'to be supplied later' notes. This is a text-only suggestion; an engineer must look at the sheets", "docs": ["plan_profile", "tcs_drawing"], "keywords": ["level", "dimension", "note", "chainage", "scale", "detail"]}
+  clause: "NHAI Works Manual 3.10.1.2 (m); TOR 10.7 (3)(ix) (checklist V1)"
+  suggested_fix: "Complete the drawings with the dimensions, levels and notes needed for construction."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: PAV-SURFACE-BINDER
+  enabled: true
+  check_type: threshold
+  title: "Surface course over 50 msa is BC without a modified binder"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0,
+           conditions: [{field: param, op: "=", value: irc37_surface_gap}],
+           confidence_cap: orange, confidence_note: "the binder is looked for in the Pavement Design Report text only; a modified binder named only in the BOQ or the specifications would be missed"}
+  clause: "IRC:37-2018 cl. 9.1 and Table 9.1: for design traffic of more than 50 msa, SMA, GGRB or BC with modified binders are recommended for the surface course"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "27, 28"
+  suggested_fix: "Specify SMA, GGRB or BC with a modified binder for the surface course, or state why plain BC is adopted."
+  message_template: "The design traffic is over 50 msa and the surface course is BC, but the Pavement Design Report names no modified binder."
+
+- rule_id: PAV-DBM-VG40
+  enabled: true
+  check_type: threshold
+  title: "DBM binder for 20 msa or more is not stated as VG40"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0,
+           conditions: [{field: param, op: "=", value: irc37_dbm_gap}],
+           confidence_cap: orange, confidence_note: "VG40 (or a modified binder) is looked for anywhere in the Pavement Design Report, not tied to the DBM layer"}
+  clause: "IRC:37-2018 cl. 9.1: DBM mix with VG40 binder shall be the material used for base/binder courses for roads with 20 msa or more design traffic"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "28"
+  suggested_fix: "State VG40 bitumen for the DBM layers."
+  message_template: "The design traffic is 20 msa or more and the Pavement Design Report does not state VG40 for the DBM."
+
+- rule_id: PAV-GSB-MIN
+  enabled: true
+  check_type: threshold
+  title: "Granular sub-base thinner than 150 mm"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: ">=", limit: 150, unit: mm,
+           conditions: [{field: param, op: "in", value: [layer_gsb_mm, service_layer_gsb_mm, rigid_layer_gsb_mm, service_rigid_layer_gsb_mm]}]}
+  clause: "IRC:37-2018 cl. 7.2.2 (ii): the minimum thickness of the single filter-cum-drainage layer shall be 150 mm from functional requirement"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "22"
+  suggested_fix: "Provide at least 150 mm of granular sub-base."
+  message_template: "A crust composition gives the GSB as {value} mm, less than {limit} mm."
+
+- rule_id: PAV-RELIABILITY
+  enabled: true
+  check_type: required_item
+  title: "90 % reliability not stated for the flexible pavement design"
+  category: Pavement
+  severity: Major
+  params:
+    doc: pavement_report
+    kinds: [irc37_reliability]
+  clause: "IRC:37-2018 cl. 12.3: for national highways, 90% reliability should be adopted irrespective of the design traffic"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "35"
+  suggested_fix: "Design the flexible pavement with the 90 % reliability performance models and say so in the report."
+  message_template: "{name} not found in the {doc_label}."
+
+- rule_id: LEN-KMZ
+  enabled: true
+  check_type: match
+  title: "Length covered by the alignment KMZ's chainage markers differs from the Main Report's design length"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: alignment, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5, D13: the KMZ alignment matches the Plan & Profile)"
+  suggested_fix: "Make the KMZ's chainage markers run over the whole design length, or correct the stated length."
+  message_template: "{name}: the Main Report gives {a} km; the KMZ's chainage markers span {b} km."
+
+- rule_id: KMZ-MARKERS
+  enabled: false
+  check_type: threshold
+  title: "KMZ chainage markers farther apart on the ground than their chainages allow"
+  category: Cross-document
+  severity: Minor
+  params: {table: kmz_marker_pairs, field: excess_m, op: "<=", limit: 0, unit: m, group_all: true,
+           confidence_cap: orange, confidence_note: "limits to confirm: the marker is the label's position, which a CAD export may set off the centreline; on NH-753B the excess runs from -15 m to +13 m and cancels over a few markers"}
+  clause: "A straight line between two points of an alignment is never longer than the alignment between them (checklist D13); no code gives a tolerance for label offsets"
+  suggested_fix: "Place each chainage marker on the centreline at its chainage, or correct its label."
+  message_template: "{count} pair(s) of consecutive KMZ chainage markers are farther apart on the ground than their chainages allow, e.g. {from_km} to {to_km}: {ground_m} m apart ({value} m too far). All pairs are listed in the evidence."
+
+- rule_id: TRF-TVU
+  enabled: true
+  check_type: threshold
+  title: "Level crossing listed without a TVU count"
+  category: Traffic
+  severity: Major
+  params: {table: railway_crossings, field: tvu_stated, op: ">=", limit: 1,
+           confidence_cap: orange, confidence_note: "level crossings are read where the text gives an LC number; a crossing named only by chainage, or a TVU in a table without a TVU heading, would be missed"}
+  clause: "RFP Appendix VII: 'Current and Projected TVU' and 'Justification for need of an ROB/RUB (on basis of TVU count)' (checklist C10)"
+  suggested_fix: "State the current and projected TVU for each level crossing and justify the ROB/RUB decision on it."
+  message_template: "{name} is listed without a TVU count."
+
+- rule_id: DRAW-FEATURES
+  enabled: true
+  check_type: required_item
+  title: "Surveyed physical features not shown on the Plan & Profile drawings"
+  category: Completeness
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [pp_trees, pp_buildings, pp_utilities, pp_underground]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text (labels and legend); features drawn only as symbols with no legend entry would be missed"
+  clause: "TOR 4.11.2.2 (vi): collection of details for all features such as utilities, electric and telephone installations (both O/H as well as underground), huts, buildings, fencing and trees (girth greater than 0.3 m), oil and gas lines; checklist D8"
+  suggested_fix: "Show the surveyed features (trees, buildings, overhead and underground utilities) on the plan sheets, with a legend."
+  message_template: "No label or legend entry found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G21
+  enabled: true
+  check_type: ai
+  title: "Paved shoulders may not be designed as part of the main carriageway pavement"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR design the paved shoulders as an integral part of the main carriageway pavement, with the same crust layers (or say which layers differ and why)?", "satisfied_when": "the report states the paved shoulder takes the main carriageway crust composition", "docs": ["pavement_report", "main_report"], "keywords": ["paved shoulder", "shoulder", "crust", "composition", "integral"]}
+  clause: "TOR 4.12.4 (7): the paved shoulders shall be designed as integral part of the pavement for the main carriageway (checklist G21)"
+  suggested_fix: "State that the paved shoulder carries the main carriageway crust, and show it on the TCS drawings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual

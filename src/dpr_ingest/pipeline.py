@@ -13,6 +13,7 @@ from .models import Chunk, DocType, Fact, Method, Verification
 from .parsers.excel_cost import parse_cost_estimate
 from .parsers.excel_measure import parse_layer_measures, parse_qty_traces
 from .parsers.excel_curves import parse_curve_report, parse_widening_ref
+from .parsers.alignment import parse_kmz_markers
 from .parsers.other import kmz_points, pptx_chunks
 from .parsers.summary import parse_cost_lines, parse_feature_counts
 from .parsers.pdf_drawings import (parse_plan_profile, parse_pp_features, parse_pp_structures, parse_rf_facilities,
@@ -24,6 +25,8 @@ from .parsers.completeness import parse_drawing_sheets, parse_existing_row_lengt
 from .parsers.counts import facility_counts, structure_counts, tcs_covered_length
 from .parsers.environment import parse_env_lengths
 from .parsers.land_status import parse_la_notifications
+from .parsers.pavement_rules import irc37_requirements
+from .parsers.rail_crossings import parse_rail_crossings
 from .parsers.traffic_survey import (cbr_basis, parse_base_traffic, parse_traffic_stations, parse_vdf_survey,
                                      parse_vdf_used, projection_span, survey_summary)
 from .project_limits import choose_limits, limit_facts, range_lengths
@@ -34,7 +37,7 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "33"  # drawing presence items, land notification status
+CACHE_VERSION = "35"  # KMZ chainage markers, IRC:37 binder requirements, railway crossings, P&P features
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
@@ -49,9 +52,12 @@ PARSERS = {
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
                                      + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
                                      + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
-                                     + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)),
+                                     + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
+                                     + parse_rail_crossings(fi)),
     DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi)
-                                      + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)),
+                                      + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
+                                      + parse_rail_crossings(fi)),
+    DocType.alignment: parse_kmz_markers,
     DocType.road_furniture: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_rf_facilities(fi)),
     DocType.schedule_c: lambda fi: _counted(fi, parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi)),
     DocType.plan_profile: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi)
@@ -79,12 +85,13 @@ def _traffic_report(fi: FileInfo) -> list[Fact]:
     base = parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi)
     stations = parse_traffic_stations(fi)
     return (base + stations + survey_summary(fi, stations) + parse_vdf_survey(fi) + parse_vdf_used(fi)
-            + projection_span(fi, base))
+            + projection_span(fi, base) + parse_rail_crossings(fi))
 
 
 def _pavement_report(fi: FileInfo) -> list[Fact]:
     base = parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi)
-    return base + parse_vdf_survey(fi) + parse_vdf_used(fi) + projection_span(fi, base) + cbr_basis(fi, base)
+    return (base + parse_vdf_survey(fi) + parse_vdf_used(fi) + projection_span(fi, base) + cbr_basis(fi, base)
+            + irc37_requirements(fi, base))
 
 
 def _project_facts(fi: FileInfo) -> list[Fact]:

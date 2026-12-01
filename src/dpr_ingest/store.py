@@ -122,6 +122,13 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
                                              "span_years": "span_years"}),
     "env_lengths": ("env_length", {"kind": "kind", "basis": "basis", "name": "name", "length_km": "length_km"}),
     "tcs_layers": ("tcs_layer", {"layer": "layer", "thickness_mm": "thickness_mm"}),
+    "railway_crossings": ("railway_crossing", {"kind": "kind", "name": "name", "ch_km": "ch_km", "tvu": "tvu",
+                                               "tvu_stated": "tvu_stated"}),
+    "kmz_marker_summaries": ("kmz_marker_summary", {"markers": "markers", "first_km": "first_km", "last_km": "last_km",
+                                                    "ground_km": "ground_km", "max_excess_m": "max_excess_m",
+                                                    "worst_pair": "worst_pair"}),
+    "kmz_marker_pairs": ("kmz_marker_pair", {"from_km": "from_km", "to_km": "to_km", "ground_m": "ground_m",
+                                             "excess_m": "excess_m"}),
     "layer_measures": ("layer_measure", {"sheet": "sheet", "line": "line", "layer": "layer", "road": "road",
                                          "design_param": "design_param", "depth_mm": "depth_mm"}),
     "design_params": ("design_param", {
