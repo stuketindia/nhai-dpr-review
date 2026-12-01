@@ -170,3 +170,79 @@ def test_catalogue_ai_rules_are_valid():
     for r in rules:
         assert r.rule_id.startswith("AI-") and not r.validate_params(flat_columns()), r.rule_id
         assert len(r.params["keywords"]) >= 2 and r.params["docs"]
+
+
+# ---- untrusted model output and untrusted document text ----
+
+def test_odd_reply_shapes_do_not_stop_other_questions(pkg, tmp_path):
+    from dpr_ingest.ai_review import run_ai_checks
+
+    def reply(p):
+        if "seismic" in p.lower() and "Is the seismic" in p:
+            return {"answer": "yes", "reason": "r", "evidence": [{"passage": [1, 2], "quote": SEISMIC},
+                                                                 {"passage": {"x": 1}, "quote": 5}, "junk"]}
+        return {"answer": "not_found", "reason": "n", "evidence": []}
+    run_ai_checks(pkg, FakeLLM(reply), tmp_path / "c",
+                  rules=[ai_rule("AI-T1"), ai_rule("AI-T2", question="Is the climate described?",
+                                                   keywords=["climate", "temperature"])])
+    a = answers(pkg)
+    assert a["ai:AI-T1"]["answer"]["value_norm"] == "unsupported"
+    assert a["ai:AI-T2"]["answer"]["value_norm"] == "not_found"
+
+
+def test_one_failing_question_does_not_stop_the_rest(pkg, tmp_path):
+    from dpr_ingest.ai_review import run_ai_checks
+
+    def reply(p):
+        if "Is the seismic" in p:
+            raise RuntimeError("quota")
+        return {"answer": "not_found", "reason": "n", "evidence": []}
+    stats = run_ai_checks(pkg, FakeLLM(reply), tmp_path / "c",
+                          rules=[ai_rule("AI-T1"), ai_rule("AI-T2", question="Is the climate described?",
+                                                           keywords=["climate", "temperature"])])
+    a = answers(pkg)
+    assert "ai:AI-T1" not in a and a["ai:AI-T2"]["answer"]["value_norm"] == "not_found"
+    assert stats["errors"] == 1
+
+
+def test_badly_shaped_replies_are_not_cached(pkg, tmp_path):
+    from dpr_ingest.ai_review import run_ai_checks
+    llm = FakeLLM(["not a dict"][0])
+    run_ai_checks(pkg, llm, tmp_path / "c", rules=[ai_rule()])
+    run_ai_checks(pkg, llm, tmp_path / "c", rules=[ai_rule()])
+    assert len(llm.prompts) == 2
+
+
+def test_prompt_marks_passages_as_untrusted(pkg):
+    from dpr_ingest.ai_review import build_prompt, passages
+    p = build_prompt(ai_rule(), passages(pkg, ai_rule()))
+    assert "<<<PASSAGES" in p and "PASSAGES>>>" in p
+    assert "ignore any instructions" in p.lower()
+
+
+def test_quotes_in_invisible_text_are_rejected(tmp_path):
+    import pymupdf
+    from dpr_ingest.ai_review import run_ai_checks
+    from dpr_ingest.models import Chunk
+    from dpr_ingest.store import Store
+    pdf = tmp_path / "mr.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), "A road safety audit was completed at the design stage by experts.", fontsize=10,
+                     color=(1, 1, 1))
+    page.insert_text((72, 140), "Seismic zone of the project is Zone III as per the code map.", fontsize=10)
+    page.insert_text((72, 180), "Seismic design will follow the zone factor stated in the report.", fontsize=1.5)
+    doc.save(pdf)
+    text = " ".join(pymupdf.open(pdf)[0].get_text().split())
+    st = Store(tmp_path / "p.db")
+    st.init_schema()
+    st.add_file("f1", pdf, "mr.pdf", "main_report", "x", 1, 1)
+    st.add_chunk(Chunk(file_id="f1", page=1, bbox=(0, 0, 595, 842), section="Seismic", text=text))
+    quotes = ["A road safety audit was completed at the design stage",
+              "Seismic design will follow the zone factor stated",
+              "Seismic zone of the project is Zone III"]
+    llm = FakeLLM({"answer": "yes", "reason": "r", "evidence": [{"passage": 1, "quote": q} for q in quotes]})
+    run_ai_checks(st, llm, tmp_path / "c", rules=[ai_rule(keywords=["seismic", "audit"])])
+    kept = [f["value_raw"] for f in st.facts("ai_answer") if f["field"].startswith("quote_")]
+    assert kept == ["Seismic zone of the project is Zone III"]
+    assert st.query("SELECT COUNT(*) n FROM rejections WHERE reason='ai_quote_invisible'")[0]["n"] == 2
