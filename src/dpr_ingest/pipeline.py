@@ -20,6 +20,7 @@ from .parsers.pdf_drawings import (parse_plan_profile, parse_pp_features, parse_
 from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_junction_counts, parse_junctions, parse_range_tables, parse_schedule_structures,
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
+from .project_limits import choose_limits, limit_facts
 from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
 from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params, parse_msa_tables,
                                   parse_pavement_design, parse_pcu_projection)
@@ -127,6 +128,14 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
 
     files = scan(folder)
     ctx = VerifyContext(paths={f.file_id: f.path for f in files})
+    # the project's design chainage range, as the DPR states it (no range stated: no range check)
+    limit_facts_ = verify_all([f for fi in files for f in limit_facts(fi)], ctx)
+    ctx.limits = choose_limits(limit_facts_)
+    st.log("limits", "read" if ctx.limits else "not_stated", json.dumps(ctx.limits))
+    for f in limit_facts_:
+        if f.verification != Verification.failed:
+            st.add_fact(f, commit=False)
+    st.commit()
     unreadable: list[dict] = []
     for fi in files:
         st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, len(fi.text_pages),

@@ -15,7 +15,7 @@ def env(sample, tmp_path):
     fi = inspect(find(sample, "Schedule B*.pdf"))
     st = Store(tmp_path / "a.db"); st.init_schema()
     st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, 0)
-    return fi, st, VerifyContext(paths={fi.file_id: fi.path})
+    return fi, st, VerifyContext(paths={fi.file_id: fi.path}, limits=(116.67, 172.9))  # as read from the DPR
 
 
 def add(fi, st, ctx, bbox, raw="130+250", norm=130.25):

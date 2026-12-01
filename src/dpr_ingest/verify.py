@@ -26,7 +26,7 @@ NEAR_PAD = 20.0
 @dataclass
 class VerifyContext:
     paths: dict[str, Path]  # file_id -> path
-    limits: tuple[float, float] = (116.670, 172.900)
+    limits: tuple[float, float] | None = None  # the DPR's stated design chainage range (see project_limits)
     input_status: dict[str, V] = field(default_factory=dict)  # "record_key|field" -> status
     _pdfs: dict = field(default_factory=dict, repr=False)
     _wbs: dict = field(default_factory=dict, repr=False)
@@ -165,7 +165,7 @@ def _plausibility(f: Fact, ctx: VerifyContext) -> tuple[V, str] | None:
     if not isinstance(v, (int, float)) or isinstance(v, bool):
         return None
     if f.field in CHAINAGE_FIELDS:
-        if f.chainage_system == ChainageSystem.design and not (ctx.limits[0] <= v <= ctx.limits[1]):
+        if f.chainage_system == ChainageSystem.design and ctx.limits and not (ctx.limits[0] <= v <= ctx.limits[1]):
             return (V.needs_check, "out_of_project_limits")
         return None
     if f.field in RANGES:

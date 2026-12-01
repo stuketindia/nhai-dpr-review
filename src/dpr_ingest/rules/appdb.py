@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS review_history(id INTEGER PRIMARY KEY, fingerprint TE
 """
 
 DEFAULT_SETTINGS = {"terrain": "plain_rolling", "ruling_speed": 100, "min_speed": 80,
-                    "limits_km": [116.670, 172.900]}
+                    "limits_km": None}  # None: taken from the project's package (the DPR's stated range)
 
 
 def now() -> str:
@@ -195,6 +195,11 @@ class AppDB:
         s = dict(DEFAULT_SETTINGS)
         for r in self.q("SELECT key, value_json FROM settings WHERE project_id=? AND is_current=1", (project_id,)):
             s[r["key"]] = json.loads(r["value_json"])
+        if s.get("limits_km") is None:
+            from ..project_limits import package_limits
+            p = self.q("SELECT package_db FROM projects WHERE project_id=?", (project_id,))
+            lim = package_limits(p[0]["package_db"]) if p and p[0]["package_db"] else None
+            s["limits_km"] = list(lim) if lim else None
         return s
 
     def save_setting(self, project_id: int, key: str, value, author: str, reason: str) -> None:

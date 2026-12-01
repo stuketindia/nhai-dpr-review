@@ -24,8 +24,8 @@
         <label>Ruling speed (km/h) <input type="number" name="ruling_speed" value="{{ settings.ruling_speed }}" style="width:90px"></label>
         <label>Minimum speed (km/h) <input type="number" name="min_speed" value="{{ settings.min_speed }}" style="width:90px"></label></div>
       <div class="row" style="display:flex;gap:10px;margin-top:8px">
-        <label>Project from (km) <input type="number" step="0.001" name="limit_from" value="{{ settings.limits_km[0] }}" style="width:110px"></label>
-        <label>to (km) <input type="number" step="0.001" name="limit_to" value="{{ settings.limits_km[1] }}" style="width:110px"></label></div>
+        <label>Project from (km) <input type="number" step="0.001" name="limit_from" value="{{ settings.limits_km[0] if settings.limits_km else '' }}" style="width:110px"></label>
+        <label>to (km) <input type="number" step="0.001" name="limit_to" value="{{ settings.limits_km[1] if settings.limits_km else '' }}" style="width:110px"></label></div>
       <label style="display:block;margin-top:8px">Why (required) <input type="text" name="reason" required style="width:100%"></label>
       <p><button class="btn" type="submit">Save settings and re-check</button></p>
     </form>

@@ -46,6 +46,7 @@ def test_excel_cell(sample):
 
 def test_plausibility_limits(sample):
     c = ctx_for(sample, B="Schedule B (NH-753B).pdf")
+    c.limits = (116.67, 172.9)  # the range the pipeline reads from this DPR's title lines
     out = verify(pdf_fact("130+250", norm=180.0), c)
     assert out.verification == V.needs_check and out.reason == "out_of_project_limits"
     assert verify(pdf_fact("130+250", norm=180.0, system=ChainageSystem.existing), c).verification == V.verified

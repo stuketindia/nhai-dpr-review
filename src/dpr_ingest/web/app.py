@@ -87,7 +87,13 @@ class _ViewerProxy:
 # ---------------- overview helpers ----------------
 def road_model(fs: list[dict], limits: list[float], name: str) -> dict:
     w, h, x0, x1, ry, rh = 1200, 150, 130, 1185, 52, 34
-    lo, hi = float(limits[0]), float(limits[1])
+    if limits:
+        lo, hi = float(limits[0]), float(limits[1])
+    else:  # the DPR states no range: span the findings' chainages
+        kms = [f["chainage_km"] for f in fs if f.get("chainage_km") is not None]
+        lo, hi = (float(min(kms)), float(max(kms))) if kms else (0.0, 10.0)
+        if hi - lo < 1:
+            lo, hi = lo - 0.5, lo + 0.5
     sx = lambda km: x0 + (km - lo) / (hi - lo) * (x1 - x0)
     first5 = int(lo // 5 + 1) * 5
     stones = [{"x": round(sx(k), 1), "km": k} for k in range(first5, int(hi) + 1, 5)]
