@@ -145,12 +145,27 @@ def _quote_words(page: pymupdf.Page, rect: pymupdf.Rect, quote: str) -> list[pym
     return None
 
 
+LIGATURE_HEADS = set("ft")    # ligatures (fi, fl, ff, ffi, ffl, ft, ti, tt) start with one of these
 LIGATURE_TAILS = set("filt")  # letters a font may fold into the glyph before them (zero-width box)
+
+
+def _ligature_tail_ok(head_ch: str, ch: str, run: int, head: pymupdf.Rect, box: pymupdf.Rect) -> bool:
+    """A zero-width letter passes only as the tail of a real ligature: right after an f/t head, where that head's
+    box ends, a ligature letter, at most two in a row ('ffi')."""
+    return (head_ch in LIGATURE_HEADS and ch in LIGATURE_TAILS and 1 <= run <= 2
+            and abs(head.x1 - box.x0) < 1.0)
 PUNCT = set(".,:;'\"`-–—()[]/")  # too little ink, and placed off-centre, for a per-character ink test
 
 
 def _centre(r: pymupdf.Rect) -> pymupdf.Point:
     return pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+
+
+def _same_spot(a: pymupdf.Rect, b: pymupdf.Rect) -> bool:
+    """Two glyph boxes on top of each other: centres within 1 pt, sizes within 20 %."""
+    ca, cb = _centre(a), _centre(b)
+    big, small = max(a.get_area(), b.get_area()), min(a.get_area(), b.get_area())
+    return abs(ca.x - cb.x) <= 1.0 and abs(ca.y - cb.y) <= 1.0 and small >= 0.8 * big
 
 
 def _render_pair(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rect]):
@@ -174,10 +189,11 @@ def _render_pair(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rec
     return before.width, before.height, before.samples, after.samples
 
 
-def _inked(pair, clip: pymupdf.Rect, r: pymupdf.Rect) -> bool:
-    """Did removing the text change any pixel in the middle half of this character's box?"""
+def _inked(pair, clip: pymupdf.Rect, r: pymupdf.Rect, whole: bool = False) -> bool:
+    """Did removing the text change any pixel in the middle half of this character's box (the whole box for
+    punctuation, whose little ink sits off-centre)?"""
     w, h, a, b = pair
-    mid = pymupdf.Rect(r.x0 + r.width / 4, r.y0, r.x1 - r.width / 4, r.y1)
+    mid = r if whole else pymupdf.Rect(r.x0 + r.width / 4, r.y0, r.x1 - r.width / 4, r.y1)
     x0 = max(0, int((mid.x0 - clip.x0) * RENDER_ZOOM)); x1 = min(w, int((mid.x1 - clip.x0) * RENDER_ZOOM) + 1)
     y0 = max(0, int((mid.y0 - clip.y0) * RENDER_ZOOM)); y1 = min(h, int((mid.y1 - clip.y0) * RENDER_ZOOM) + 1)
     return any(abs(a[y * w + x] - b[y * w + x]) > INK_DELTA for y in range(y0, y1) for x in range(x0, x1))
@@ -207,23 +223,26 @@ def _invisible(page: pymupdf.Page, box, quote: str) -> bool:
         return True
     for ch, r in mine:
         for oc, orr in chars:
-            if orr is r or oc == ch:
-                continue  # the same glyph printed twice (fake bold) is not a disguise
+            if orr is r:
+                continue
             small = min(r.get_area(), orr.get_area())
-            if small > 0 and (r & orr).get_area() > 0.3 * small:
-                return True
+            if not (small > 0 and (r & orr).get_area() > 0.3 * small):
+                continue
+            if oc == ch and _same_spot(r, orr):
+                continue  # the same glyph printed again on itself (fake bold) is not a disguise
+            return True
     pair = _render_pair(page, rect & page.rect, words)
     if pair is None:
         return True
-    prev, run = None, 0
+    prev, prev_ch, run = None, "", 0
     for ch, r in mine:
         if r.width < 0.5:  # no box of its own: only the tail of a ligature ('ti', 'fi', 'ffi') is allowed
             run += 1
-            if not (ch in LIGATURE_TAILS and run <= 2 and prev is not None and abs(prev.x1 - r.x0) < 1.0):
+            if prev is None or not _ligature_tail_ok(prev_ch, ch, run, prev, r):
                 return True
             continue
-        run, prev = 0, r
-        if ch not in PUNCT and not _inked(pair, rect & page.rect, r):
+        run, prev, prev_ch = 0, r, ch
+        if not _inked(pair, rect & page.rect, r, whole=ch in PUNCT):
             return True
     return False
 
