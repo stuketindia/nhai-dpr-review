@@ -21,7 +21,7 @@ CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness",
               "Pavement", "Traffic", "Road furniture", "Design standards", "Environment")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line", "land",
-              "length", "clearance", "project_limits")
+              "length", "clearance", "project_limits", "vdf_survey", "vdf_used")
 
 
 class CheckType(str, Enum):
@@ -35,6 +35,7 @@ class CheckType(str, Enum):
     required_item = "required_item"
     manual = "manual"  # not automated yet: always reported as "officer to check", never silently skipped
     ai = "ai"  # a question put to the AI with passages code chose; kept only with quotes found on the page
+    in_set = "in_set"  # a value must equal one of another document's values (no reliable link between the two)
 
 
 class Condition(BaseModel):
@@ -152,7 +153,7 @@ class Rule(BaseModel):
                      "design_param": "design_params", "facility": "facilities",
                      "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
                      "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-                     "project_limits": "project_limits"}.get(
+                     "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")
@@ -210,6 +211,16 @@ class Rule(BaseModel):
             if isinstance(p.get("min_count", 1), bool) or not isinstance(p.get("min_count", 1), int) or p.get("min_count", 1) < 1:
                 errs.append("min_count: must be a positive integer")
 
+        elif ct == CheckType.in_set:
+            for t, fld in ((p.get("table"), p.get("field")), (p.get("ref_table"), p.get("ref_field"))):
+                if t not in cols:
+                    errs.append(f"table: unknown table {t!r}")
+                else:
+                    field(cols.get(t), fld, "field")
+            for k in ("doc", "ref_doc"):
+                if not p.get(k):
+                    errs.append(f"{k}: the document whose values are compared")
+            number("tolerance", required=False)
         elif ct == CheckType.ai:
             from ..models import DocType
             known = {d.value for d in DocType}

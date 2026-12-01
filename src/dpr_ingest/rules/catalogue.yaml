@@ -690,7 +690,7 @@
   title: "Subgrade CBR used matches the test results"
   category: Pavement
   severity: Critical
-  params: {what: "the design subgrade CBR is supported by the soil test results reported, and the effective CBR method is stated", docs: [pavement_report]}
+  params: {what: "the effective CBR method is stated and the borrow soil specified can reach the CBR the design assumes (whether the design CBR is supported at all is checked by PAV-CBR-BASIS)", docs: [pavement_report]}
   clause: "IRC:37-2018 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -801,7 +801,7 @@
   title: "Traffic surveys complete"
   category: Traffic
   severity: Major
-  params: {what: "classified volume counts (duration, locations), origin–destination and axle-load surveys are reported for every homogeneous section", docs: [traffic_report]}
+  params: {what: "origin–destination surveys are reported and homogeneous traffic sections are justified (station counts, count duration and axle load surveys are checked by TRF-TVC-*, TRF-AXLE-*)", docs: [traffic_report]}
   clause: "IRC:SP:19 / IRC:108 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -1691,6 +1691,161 @@
   clause: "IRC:SP:19 App. 9 1.7 (checklist T5)"
   suggested_fix: "Give the construction programme with period and working seasons."
   message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: TRF-ADT-ARITH
+  enabled: true
+  check_type: threshold
+  title: "Stated ADT differs from the average of its daily counts"
+  category: Traffic
+  severity: Minor
+  params: {table: traffic_stations, field: adt_diff, op: "<=", limit: 1, unit: veh/day, missing_ok: true}
+  clause: "Arithmetic: average daily traffic is the mean of the 24-hour counts (TOR 4.9.2)"
+  suggested_fix: "Recompute the ADT from the daily counts and correct the report."
+  message_template: "Count station at {chainage_km}: the report states ADT {adt_stated} veh/day, but its {days} daily counts average {adt_mean} veh/day."
+
+- rule_id: TRF-TVC-DAYS
+  enabled: true
+  check_type: threshold
+  title: "Classified traffic count shorter than 7 days"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_stations, field: days, op: ">=", limit: 7, unit: days, missing_ok: true}
+  clause: "RFP Appendix VII S2-6.1: Classified traffic volume counts (7 day data); TOR 4.9.2"
+  suggested_fix: "Count for 7 continuous days at each station."
+  message_template: "Count station at {chainage_km}: {days} days of counts reported (7 required)."
+
+- rule_id: TRF-TVC-STATIONS
+  enabled: true
+  check_type: threshold
+  title: "Fewer classified count stations than the TOR indicates"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_survey_summaries, field: tvc_stations, op: ">=", limit: 3, unit: stations,
+           confidence_cap: orange, confidence_note: "TOR 4.9.1 calls the number of stations indicative, to be finalised with NHAI; check whether fewer were agreed"}
+  clause: "TOR 4.9.1 (1)-(2): classified traffic volume count, 3 stations (indicative, finalised with NHAI)"
+  suggested_fix: "Add count stations, or record NHAI's agreement to fewer."
+  message_template: "{tvc_stations} classified count stations reported; the TOR indicates 3."
+
+- rule_id: TRF-AXLE-STATIONS
+  enabled: true
+  check_type: threshold
+  title: "Fewer axle load survey stations than the TOR indicates"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_survey_summaries, field: axle_stations, op: ">=", limit: 2, unit: stations,
+           confidence_cap: orange, confidence_note: "TOR 4.9.1 calls the number of stations indicative, to be finalised with NHAI; check whether fewer were agreed"}
+  clause: "TOR 4.9.1 (1)-(2): axle loading characteristics, 2 stations (indicative, finalised with NHAI)"
+  suggested_fix: "Survey axle loads at a second station, or record NHAI's agreement to one."
+  message_template: "Axle load survey at {axle_stations} location(s); the TOR indicates 2."
+
+- rule_id: TRF-AXLE-DAYS
+  enabled: true
+  check_type: threshold
+  title: "Axle load survey shorter than 2 days"
+  category: Traffic
+  severity: Minor
+  params: {table: traffic_survey_summaries, field: axle_days, op: ">=", limit: 2, unit: days,
+           confidence_cap: orange, confidence_note: "TOR 4.9.5 says 'normally' 2 days; check whether a shorter survey was agreed"}
+  clause: "TOR 4.9.5 (1): axle load surveys in both directions for 2 normal days (24 hours)"
+  suggested_fix: "Survey axle loads for 2 normal days."
+  message_template: "The axle load survey covered {axle_days} day(s); the TOR asks for 2 normal days."
+
+- rule_id: VDF-SURVEY-MATCH
+  enabled: true
+  check_type: match
+  title: "Survey VDF differs between the Traffic Survey Report and the Pavement Design Report"
+  category: Cross-document
+  severity: Major
+  params: {link_type: vdf_survey, doc_a: traffic_report, doc_b: pavement_report, fields: [vdf], tolerance: 0.0005}
+  clause: "Consistency of the DPR: the pavement design must use the axle load survey's VDF (IRC:37-2018 cl. 4.5; TOR 4.9.5)"
+  suggested_fix: "Correct the table that labels the vehicle classes wrongly."
+  message_template: "VDF for {name}: the Traffic Survey Report gives {a}, the Pavement Design Report {b}."
+
+- rule_id: PAV-VDF-USED
+  enabled: true
+  check_type: match
+  title: "VDF used in the MSA calculation differs from the axle load survey"
+  category: Pavement
+  severity: Major
+  params: {link_type: vdf_used, doc_a: pavement_report, doc_b: pavement_report, fields: [vdf], tolerance: 0.006,
+           confidence_cap: orange, confidence_note: "IRC:37 allows a different VDF with stated reasons; combined vehicle classes are not compared"}
+  clause: "IRC:37-2018 cl. 4.5: VDF from the axle load survey; TOR 4.9.5"
+  suggested_fix: "Use the survey VDF for each class, or state why another value is adopted."
+  message_template: "VDF for {name} in the Pavement Design Report: {a} and {b} (one used in the MSA table, one from the axle load survey)."
+
+- rule_id: TRF-VDF-USED
+  enabled: true
+  check_type: match
+  title: "VDF used in the Traffic Survey Report's MSA table differs from its axle load survey"
+  category: Traffic
+  severity: Minor
+  params: {link_type: vdf_used, doc_a: traffic_report, doc_b: traffic_report, fields: [vdf], tolerance: 0.006,
+           confidence_cap: orange, confidence_note: "IRC:37 allows a different VDF with stated reasons; combined vehicle classes are not compared"}
+  clause: "IRC:37-2018 cl. 4.5: VDF from the axle load survey; TOR 4.9.5"
+  suggested_fix: "Make the MSA table and the VDF table use the same class values."
+  message_template: "VDF for {name} in the Traffic Survey Report: {a} and {b} (one used in the MSA table, one from the axle load survey)."
+
+- rule_id: TRF-BASE-SURVEY
+  enabled: true
+  check_type: in_set
+  title: "Base-year traffic in the presentation not found in the traffic survey"
+  category: Cross-document
+  severity: Major
+  params: {table: base_traffic, field: veh_day, doc: presentation, ref_table: traffic_stations, ref_field: adt_mean,
+           ref_doc: traffic_report, tolerance: 1,
+           confidence_cap: orange, confidence_note: "the presentation may use another average (for example AADT after seasonal correction); the officer should compare the two tables"}
+  clause: "Consistency of the DPR (checklist C16): base-year traffic the same in the survey and the presentation"
+  suggested_fix: "Take the presentation's base-year traffic from the survey's daily counts, or say how it was derived."
+  message_template: "{section}: the presentation gives {value} veh/day; the survey stations' daily counts average {refs} veh/day."
+
+- rule_id: TRF-BASE-PCU
+  enabled: true
+  check_type: in_set
+  title: "Base-year PCU in the Main Report differs from the presentation"
+  category: Cross-document
+  severity: Minor
+  params: {table: base_traffic, field: pcu_day, doc: main_report, ref_table: base_traffic, ref_field: pcu_day,
+           ref_doc: presentation, tolerance: 1}
+  clause: "Consistency of the DPR (checklist C16)"
+  suggested_fix: "State the same base-year traffic in both documents."
+  message_template: "The Main Report gives {value} PCU/day; the presentation gives {refs} PCU/day."
+
+- rule_id: TRF-HORIZON
+  enabled: true
+  check_type: threshold
+  title: "Traffic projected for fewer than 20 years"
+  category: Traffic
+  severity: Major
+  params: {table: projection_spans, field: span_years, op: ">=", limit: 20, unit: years}
+  clause: "RFP Appendix VII S2-6.3: Projected traffic data for 20 years"
+  suggested_fix: "Extend the projection to 20 years (MSA tables: 20 years from opening)."
+  message_template: "The {table} projection runs {first_year}-{last_year}: {span_years} years (20 required)."
+
+- rule_id: PAV-CBR-BASIS
+  enabled: true
+  check_type: threshold
+  title: "Design CBR higher than the tests or the specified subgrade support"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0, unit: "%",
+           conditions: [{field: param, op: "=", value: cbr_basis_excess}],
+           confidence_cap: orange, confidence_note: "a CBR required at the top of a borrow subgrade must still be achieved on site; the officer should check the borrow source"}
+  clause: "IRC:37-2018 cl. 6.2.2: design subgrade CBR from the 90th percentile of tests, or the CBR of the subgrade as built"
+  suggested_fix: "Lower the design CBR to what the tests support, or specify the borrow subgrade that reaches it."
+  message_template: "The design CBR exceeds both the 90th-percentile test CBR and any CBR the report requires at the top of the subgrade, by {value} %."
+
+- rule_id: PAV-RIGID-INPUTS
+  enabled: true
+  check_type: required_item
+  title: "Rigid pavement design input not stated"
+  category: Pavement
+  severity: Major
+  params:
+    doc: pavement_report
+    kinds: [rigid_irc58, rigid_k_value, rigid_flexural, rigid_cvpd]
+  clause: "IRC:58-2015 design inputs (checklist G24): code, modulus of subgrade reaction, flexural strength, CVPD"
+  suggested_fix: "State each rigid pavement design input in the Pavement Design Report."
+  message_template: "{name} not found in the {doc_label}."
 
 - rule_id: COST-RATES
   enabled: true

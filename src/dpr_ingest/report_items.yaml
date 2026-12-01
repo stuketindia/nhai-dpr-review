@@ -126,3 +126,24 @@ drainage_layout:
   drawing: true
   clause: TOR 10.7(3)(ix), pp. 85-86
   patterns: ['\bdrainage\s+(?:layout|plan|detail\s+drawing)\b']
+# ---- rigid pavement design inputs, looked for in the pavement design report (docs:)
+rigid_irc58:
+  name: Rigid pavement design code (IRC:58) cited
+  clause: TOR 4.12.4 (rigid pavement designed as per IRC:58); checklist G24
+  docs: [pavement_report]
+  patterns: ['\bIRC\s*:?\s*58\b(?:\s*[-–]\s*\d{4})?']
+rigid_k_value:
+  name: Modulus of subgrade reaction (k) for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\bmodulus\s+of\s+subgrade\s+reaction\b[^.]{0,80}?\b\d+(?:\.\d+)?\s*MPa\s*/\s*m\b', '\b\d+(?:\.\d+)?\s*MPa\s*/\s*m\s+(?:effective\s+)?modulus\s+of\s+subgrade\s+reaction\b', '\bmodulus\s+of\s+subgrade\s+reaction\b[^.]{0,40}?,?\s*MPa\s*/\s*m\s+\d+(?:\.\d+)?\b']
+rigid_flexural:
+  name: Flexural strength of concrete for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\bflexural\s+strength\b[^.]{0,60}?\b\d+\.\d+\b']
+rigid_cvpd:
+  name: Commercial vehicles per day (CVPD) for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\b(?:CVPD|commercial\s+vehicles\s+per\s+day)\b[^.]{0,60}?\b\d{2,6}\b']
