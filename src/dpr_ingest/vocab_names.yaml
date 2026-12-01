@@ -1,0 +1,53 @@
+# Names the parsers look for: sheet names and table headings that differ between DPRs.
+# Spec: docs/superpowers/specs/2026-12-02-recovery-agent-design.md
+#   sheets: exact sheet names (case and stray spaces ignored)
+#   patterns: regular expressions searched in a heading cell
+#   describe/examples: what the recovery agent is told the thing is (it must then pick one of the document's own labels)
+
+sheet.curve_h:
+  kind: sheet
+  sheets: ["HCR Data"]
+  describe: "the curve report sheet that lists horizontal curves, one row per curve, with columns such as Type, Number, Radius and chainage"
+  examples: ["HCR Data", "Horizontal Curve Report", "H-Curve Data"]
+
+sheet.curve_v:
+  kind: sheet
+  sheets: ["VCR DATA"]
+  describe: "the curve report sheet that lists vertical curves (crest and sag), one row per curve, with a Profile Curve Type column, K value and length"
+  examples: ["VCR DATA", "Vertical Curve Report", "V-Curve Data"]
+
+sheet.widening:
+  kind: sheet
+  sheets: ["Widening"]
+  describe: "the sheet giving the extra carriageway width adopted on curves, by radius"
+  examples: ["Widening", "Extra Widening", "Widening on Curves"]
+
+sheet.tcs_schedule:
+  kind: sheet
+  sheets: ["TCS Schedule"]
+  describe: "the cost estimate sheet that lists the typical cross section (TCS) type applied to each chainage range (from, to, length, TCS code)"
+  examples: ["TCS Schedule", "TCS Chainage", "Cross Section Schedule"]
+
+table.clearance_header:
+  kind: heading
+  patterns: ['clearance']
+  describe: "the heading row of a table listing clearances (forest, wildlife, environment, eco-sensitive zone) and whether each is required"
+  examples: ["Clearance Required", "Type of Clearance"]
+
+table.clearance_answer:
+  kind: heading
+  patterns: ['required']
+  describe: "the column heading, in a clearance table, of the column that says whether each clearance is needed (yes / no)"
+  examples: ["Clearance Required", "Required (Y/N)"]
+
+table.feature_header:
+  kind: heading
+  patterns: ['\bfeatures?\b']
+  describe: "a heading cell of a table that lists the project's proposed features with counts (bridges, culverts, underpasses, bus bays, toll plaza)"
+  examples: ["Features", "Features of Proposed Alignment", "Proposed Features"]
+
+table.cost_amount_header:
+  kind: heading
+  patterns: ['\bamount\b']
+  describe: "the heading of the money column in the cost abstract table (rupees, lakh or crore)"
+  examples: ["Amount (Cr.)", "Amount (Rs.)", "Cost in Crore"]

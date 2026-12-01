@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import pymupdf
 
+from .. import names
 from ..inventory import FileInfo
 from ..models import Fact, Method, Source
 
@@ -152,7 +153,7 @@ def value_counts(text: str, desc_kind: str | None) -> dict[str, int]:
 
 
 def _is_header(text: str) -> bool:
-    return bool(re.search(r"\bfeatures?\b", text, re.I))
+    return names.match("table.feature_header", text)
 
 
 def parse_feature_counts(fi: FileInfo) -> list[Fact]:
@@ -292,7 +293,7 @@ def parse_cost_lines(fi: FileInfo) -> list[Fact]:
     rows_out: list[dict] = []
     unit_div = None
     for tid, page, rows in table_rows(fi):
-        head = next((c.text for r in rows for c in r if re.search(r"\bamount\b", c.text, re.I)), None)
+        head = next((c.text for r in rows for c in r if names.match("table.cost_amount_header", c.text)), None)
         if head is None:
             continue
         unit_div = 1.0 if re.search(r"\bcr", head, re.I) else 100.0 if re.search(r"lakh", head, re.I) else 1e7

@@ -9,7 +9,8 @@ import logging
 from ..inventory import FileInfo
 from ..models import ChainageSystem, Fact
 from ..normalize import parse_chainage, parse_quantity
-from .excel_util import XCell, cell_fact, get_sheet, grid, open_wb, sheets_starting
+from .. import names
+from .excel_util import XCell, cell_fact, grid, open_wb, sheets_starting
 
 log = logging.getLogger(__name__)
 
@@ -38,7 +39,10 @@ def _num(cell: XCell):
 
 
 def _tcs_sheet(fi: FileInfo, wb) -> list[Fact]:
-    ws = get_sheet(wb, "TCS Schedule")
+    try:
+        ws = names.find_sheet(wb, "sheet.tcs_schedule")
+    except KeyError:
+        return []  # named differently in this DPR: nothing read (the recovery agent may find it)
     cols = {"B": ("from_km", "ch"), "C": ("to_km", "ch"), "D": ("length_m", "n"), "E": ("tcs_code", "t"),
             "F": ("lane_config", "t"), "G": ("terrain", "t")}
     out = []

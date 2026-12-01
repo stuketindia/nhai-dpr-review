@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import sqlite3
 import re
 import shutil
 import threading
@@ -10,9 +11,11 @@ import uuid
 import zipfile
 from pathlib import Path, PurePosixPath
 
+import yaml
 from fastapi import Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
+from .. import names
 from ..inventory import SUPPORTED
 from ..rules.engine import run_rules
 from ..store import Store
@@ -113,6 +116,7 @@ def register(web, ctx) -> None:
                          "ORDER BY run_id DESC LIMIT 10", (p["project_id"],)) if p else []
         return ctx.page(request, "project.html", "project", "Project", job=job if job in JOBS else "",
                         settings=ctx.app.get_settings(p["project_id"]) if p else {}, runs=runs,
+                        name_suggestions=name_suggestions(p),
                         settings_history=ctx.app.settings_history(p["project_id"])[:8] if p else [])
 
     @web.post("/project/upload")
@@ -188,6 +192,36 @@ def register(web, ctx) -> None:
         run_rules(ctx.app, p["project_id"], f"settings changed by {ctx.officer(request)}")
         return RedirectResponse("/project?msg=Settings saved; findings updated.", status_code=303)
 
+    @web.post("/project/names/approve")
+    async def approve_name(request: Request):
+        """The officer confirms a name the recovery agent suggested; the next read of the package uses it as a
+        normal name (green), and the approval is kept in the settings history."""
+        form = await request.form()
+        p = ctx.project()
+        if p and form.get("project_id") and form.get("project_id") != str(p["project_id"]):
+            return HTMLResponse("The current project changed since this page was opened. Reload and try again.",
+                                status_code=409)
+        reason = (form.get("reason") or "").strip()
+        if not p or not reason:
+            return HTMLResponse("Say why this name is right (it is kept in the history).", status_code=400)
+        try:
+            sid = int(form.get("suggestion_id") or "")
+        except ValueError:
+            return HTMLResponse("Unknown suggestion.", status_code=404)
+        row = next((r for r in name_suggestions(p) if r["id"] == sid), None)
+        if row is None or row["key"] not in names.vocab():
+            return HTMLResponse("Unknown suggestion.", status_code=404)
+        path = Path(p["folder"]) / "approved_names.yaml"
+        data = (yaml.safe_load(path.read_text()) or {}) if path.exists() else {}
+        labels = [str(x) for x in data.get(row["key"], [])]
+        if row["label"] not in labels:
+            labels.append(row["label"])
+        data[row["key"]] = labels
+        path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=True))
+        ctx.app.save_setting(p["project_id"], f"name:{row['key']}", row["label"], ctx.officer(request), reason)
+        return RedirectResponse("/project?msg=Name approved. It is used as a normal name the next time the package "
+                                "is read.", status_code=303)
+
     @web.post("/project/switch")
     async def switch(request: Request):
         form = await request.form()
@@ -210,3 +244,24 @@ def register(web, ctx) -> None:
                 h["file"] = names.get(h["file_id"], h["file_id"])
                 hits.append(h)
         return ctx.page(request, "search.html", "search", "Search", q=q, hits=hits)
+
+
+def name_suggestions(p: dict | None) -> list[dict]:
+    """Names the recovery agent suggested for this project's package (read-only), with what each is for and whether
+    it is already approved."""
+    if not p or not p.get("package_db") or not Path(p["package_db"]).exists():
+        return []
+    con = sqlite3.connect(f"file:{p['package_db']}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = [dict(r) for r in con.execute("SELECT * FROM alias_suggestions WHERE status='suggested' ORDER BY id")]
+    except sqlite3.Error:
+        rows = []
+    finally:
+        con.close()
+    path = Path(p["folder"]) / "approved_names.yaml" if p.get("folder") else None
+    approved = (yaml.safe_load(path.read_text()) or {}) if path and path.exists() else {}
+    for r in rows:
+        r["describe"] = names.vocab().get(r["key"], {}).get("describe", r["key"])
+        r["approved"] = r["label"] in (approved.get(r["key"]) or [])
+    return rows
