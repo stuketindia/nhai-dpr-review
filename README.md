@@ -51,7 +51,7 @@ Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab
 
 ## Rules shipped (editable)
 
-183 checks: 115 automated, 55 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+200 checks: 120 automated, 64 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 3 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
@@ -67,8 +67,9 @@ BOQ arithmetic and spreadsheet errors, and package completeness.
 Batch 3 adds separate-report inventory, cited Main Report statements, title-range consistency,
 ROW-length arithmetic, drawing-title completeness, and plan/profile scales and PDF paper size.
 Missing statements or drawing titles require officer confirmation. Of the 89 deterministic definitions,
-`GEO-VC-MINLEN` and `PP-KM-PER-SHEET` remain disabled until their limits are confirmed; the TOR
-requires one km per sheet but does not support the proposed 1.1 km allowance.
+`GEO-VC-MINLEN`, `PP-KM-PER-SHEET` and `KMZ-MARKERS` remain disabled until their limits are confirmed; the TOR
+requires one km per sheet but does not support the proposed 1.1 km allowance, and the KMZ's chainage markers sit up to
+15 m off their chainage in both directions (label positions), which no code gives a tolerance for.
 
 ## On the NH-753B sample
 
@@ -81,6 +82,8 @@ requires one km per sheet but does not support the proposed 1.1 km allowance.
 - Four separate reports/appendices not supplied; plan provision, geology and wind not found in readable Main Report text.
 - Eight drawing kinds not found by title. P&P sheets state plan 1:2700, profile H 1:3000 / V 1:300, and are submitted as A3 PDFs; unreadable scales remain skipped.
 - Schedule D's printed deviation total (24,760 m) is 4 m more than its rows (24,756 m). Flagged by `PDF-TOTAL`.
+- The Pavement Design Report proposes **BC for 75 msa with only VG-40 named**; IRC:37 Table 9.1 calls for SMA, GGRB or BC with modified bitumen above 50 msa (`PAV-SURFACE-BINDER`, orange).
+- No trees, buildings or OFC/pipelines are labelled on the 83 P&P sheets, though the Main Report lists OFC in the ROW (`DRAW-FEATURES`, orange).
 
 ## Layout
 
