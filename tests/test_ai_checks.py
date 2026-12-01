@@ -374,3 +374,33 @@ def test_real_report_sentences_count_as_visible(sample):
                 checked += 1
                 assert not _invisible(page, box, q), (pat, pno + 1, q)
     assert checked > 50
+
+
+AUDIT = "A road safety audit was completed at the design stage by experts."
+AUDIT_Q = "A road safety audit was completed at the design stage"
+SEIS_Q = "Seismic zone of the project is Zone III"
+
+
+def test_cover_split_into_thin_strips_is_rejected(tmp_path):
+    import pymupdf
+
+    def draw(page):
+        page.insert_text((72, 100), AUDIT, fontsize=10)
+        x = 60.0
+        while x < 500:  # strips narrower than any letter, side by side
+            page.draw_rect(pymupdf.Rect(x, 85, x + 2.0, 105), color=None, fill=(1, 1, 1))
+            x += 2.0
+    assert _kept_after(_one_page_store(tmp_path, draw), tmp_path, [AUDIT_Q, SEIS_Q]) == [SEIS_Q]
+
+
+def test_thick_white_stroke_over_text_is_rejected(tmp_path):
+    def draw(page):
+        page.insert_text((72, 100), AUDIT, fontsize=10)
+        page.draw_line((60, 96), (520, 96), color=(1, 1, 1), width=20)
+    assert _kept_after(_one_page_store(tmp_path, draw), tmp_path, [AUDIT_Q, SEIS_Q]) == [SEIS_Q]
+
+
+def test_nearly_transparent_text_is_rejected(tmp_path):
+    def draw(page):
+        page.insert_text((72, 100), AUDIT, fontsize=10, fill_opacity=0.04)
+    assert _kept_after(_one_page_store(tmp_path, draw), tmp_path, [AUDIT_Q, SEIS_Q]) == [SEIS_Q]

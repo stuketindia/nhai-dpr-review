@@ -121,82 +121,71 @@ def _passage_no(ev) -> int | None:
     return None
 
 
-MIN_VISIBLE_PT = 4.0  # text smaller than this is not meant to be read
-NEAR_WHITE = 0xF0     # every colour channel above this on a white page is not meant to be read
+MIN_VISIBLE_PT = 4.0  # words shorter than this are not meant to be read
+RENDER_ZOOM = 2.0     # 144 dpi
+INK_DELTA = 40        # a grey level change bigger than this is ink a reader sees
+MIN_INK_FRACTION = 0.01
+MIN_INK_PIXELS = 3
 
 
-def _visible(c: dict, span: dict, page_rect) -> bool:
-    col = span.get("color", 0)
-    rgb = ((col >> 16) & 255, (col >> 8) & 255, col & 255)
-    x0, y0, x1, y1 = c["bbox"]  # centre, not box overlap: some glyphs (an 'i') have zero-width boxes
-    return (span["size"] >= MIN_VISIBLE_PT and min(rgb) <= NEAR_WHITE and span.get("alpha", 255) > 0
-            and page_rect.contains(pymupdf.Point((x0 + x1) / 2, (y0 + y1) / 2)))
+def _quote_words(page: pymupdf.Page, rect: pymupdf.Rect, quote: str) -> list[pymupdf.Rect] | None:
+    """Boxes of the page words that make up the quote, in reading order (the first and last may carry punctuation)."""
+    words = []
+    for w in page.get_text("words", clip=rect):
+        wr = pymupdf.Rect(w[:4])
+        if wr.get_area() > 0 and (wr & rect).get_area() / wr.get_area() >= 0.6:
+            words.append(w)
+    words.sort(key=lambda w: (w[5], w[6], w[7]))
+    toks, q = [_fold(w[4]) for w in words], [_fold(t) for t in quote.split()]
+    for i in range(len(toks) - len(q) + 1):
+        run = toks[i:i + len(q)]
+        if (run[0].endswith(q[0]) and run[-1].startswith(q[-1])
+                and all(a == b for a, b in zip(run[1:-1], q[1:-1]))) if len(q) > 1 else q[0] in run[0]:
+            return [pymupdf.Rect(w[:4]) for w in words[i:i + len(q)]]
+    return None
 
 
-def _covers(page: pymupdf.Page, area: pymupdf.Rect) -> list[tuple[int, pymupdf.Rect]]:
-    """(drawing order, rectangle) of every opaque filled shape and image near `area`. A filled path is taken piece
-    by piece: a table's grid is one path of many thin rectangles, and its outline is not a cover."""
+def _ink_changes(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rect]) -> list[bool]:
+    """For each box: does removing the text in it change what the page looks like? The page is rendered as it is, and
+    again from a copy with only the text in those boxes removed (images and drawings kept, nothing painted in its
+    place). Text a reader cannot see (white, covered by anything drawn later, clipped away, transparent or nearly so,
+    drawn in a non-painting mode) changes no pixels."""
+    m = pymupdf.Matrix(RENDER_ZOOM, RENDER_ZOOM)
+    before = page.get_pixmap(matrix=m, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
+    copy = pymupdf.open()
+    try:
+        copy.insert_pdf(page.parent, from_page=page.number, to_page=page.number)
+        p2 = copy[0]
+        for b in boxes:
+            p2.add_redact_annot(b, fill=False, cross_out=False)
+        p2.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE,
+                            text=pymupdf.PDF_REDACT_TEXT_REMOVE)
+        after = p2.get_pixmap(matrix=m, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
+    finally:
+        copy.close()
+    w, h = before.width, before.height
+    a, b2 = before.samples, after.samples
+    if (after.width, after.height) != (w, h):
+        return [False] * len(boxes)
     out = []
-    for d in page.get_drawings():
-        if d.get("fill") is None or (d.get("fill_opacity") or 0) <= 0 or not d["rect"].intersects(area):
-            continue
-        seq = d.get("seqno", -1)
-        pieces = [pymupdf.Rect(it[1]) for it in d["items"] if it[0] == "re"]
-        pieces += [pymupdf.Quad(it[1]).rect for it in d["items"] if it[0] == "qu"]
-        if not pieces or any(it[0] in ("l", "c") for it in d["items"]):
-            pieces.append(pymupdf.Rect(d["rect"]))  # a drawn outline (polygon): only its whole box is known
-        out += [(seq, r) for r in pieces if r.intersects(area)]
-    for k, (kind, r) in enumerate(page.get_bboxlog()):
-        if kind in ("fill-image", "fill-imgmask", "fill-shade") and pymupdf.Rect(r).intersects(area):
-            out.append((k, pymupdf.Rect(r)))
-    return out
-
-
-def _hidden_boxes(page: pymupdf.Page, area: pymupdf.Rect) -> list[pymupdf.Rect]:
-    """Boxes of characters in `area` that a reader cannot see, from the page's drawing order: text drawn in invisible
-    mode (render mode 3) or with zero opacity, and text an opaque filled shape or image drawn LATER covers. A cover
-    must be at least as tall and wide as the character, so table rules and underlines do not count."""
-    covers = _covers(page, area)
-    out = []
-    for span in page.get_texttrace():
-        mode_hidden = span.get("type") == 3 or span.get("opacity", 1) == 0
-        seq = span.get("seqno", -1)
-        for ch in span.get("chars", []):
-            box = pymupdf.Rect(ch[3])
-            if not box.intersects(area):
-                continue
-            centre = pymupdf.Point((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2)
-            covered = any(k > seq and r.contains(centre) and r.height >= 0.8 * box.height and r.width >= box.width
-                          for k, r in covers)
-            if mode_hidden or covered:
-                out.append(box)
+    for box in boxes:
+        x0 = max(0, int((box.x0 - clip.x0) * RENDER_ZOOM)); x1 = min(w, int((box.x1 - clip.x0) * RENDER_ZOOM) + 1)
+        y0 = max(0, int((box.y0 - clip.y0) * RENDER_ZOOM)); y1 = min(h, int((box.y1 - clip.y0) * RENDER_ZOOM) + 1)
+        total = max(1, (x1 - x0) * (y1 - y0))
+        changed = sum(1 for y in range(y0, y1) for x in range(x0, x1) if abs(a[y * w + x] - b2[y * w + x]) > INK_DELTA)
+        out.append(changed >= max(MIN_INK_PIXELS, MIN_INK_FRACTION * total))
     return out
 
 
 def _invisible(page: pymupdf.Page, box, quote: str) -> bool:
-    """True unless the quote can be read from the VISIBLE words inside its box alone, in the same word order the
-    source check uses (verify.words_in). A word is hidden when any of its characters is: tiny, near-white, fully
-    transparent, off the page, drawn in invisible mode, or covered by a filled shape or image drawn after it. So one
-    hidden word ('completed') planted inside a visible sentence fails the quote."""
+    """True unless every word of the quote is ink a reader sees: tiny words fail, and so does any word whose removal
+    leaves the rendered page unchanged. One test instead of a list of hiding tricks (white text, covers drawn later,
+    clipping, transparency, render modes), which a list can never complete."""
     rect = pymupdf.Rect(box) + (-12, -1.5, 12, 1.5)  # sideways slack: search and character boxes differ at line ends
-    hidden = _hidden_boxes(page, rect)
-    for b in page.get_text("rawdict", clip=rect)["blocks"]:
-        for line in b.get("lines", []):
-            for span in line["spans"]:
-                for c in span.get("chars", []):
-                    if c["c"].strip() and not _visible(c, span, page.rect):
-                        hidden.append(pymupdf.Rect(c["bbox"]))
-    words = []
-    for w in page.get_text("words", clip=rect):
-        wr = pymupdf.Rect(w[:4])
-        area = wr.get_area()
-        if area > 0 and (wr & rect).get_area() / area < 0.6:
-            continue
-        gone = any(wr.contains(pymupdf.Point((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2)) for h in hidden)
-        if not gone:
-            words.append(w)
-    words.sort(key=lambda w: (w[5], w[6], w[7]))  # block, line, word: the order verify.words_in reads
-    return not text_found(" ".join(w[4] for w in words), quote)
+    boxes = _quote_words(page, rect, quote) or [pymupdf.Rect(box)]
+    if any(b.height < MIN_VISIBLE_PT for b in boxes):
+        return True
+    return not all(_ink_changes(page, rect & page.rect, boxes))
 
 
 def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:
