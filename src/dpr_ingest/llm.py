@@ -41,6 +41,7 @@ class LLM(Protocol):
     def extract_claims(self, text: str, schema_hint: str) -> list[dict]: ...
     def ocr_page(self, png: bytes) -> str: ...
     def agent_step(self, prompt: str, history: list[dict]) -> dict: ...
+    def ask_json(self, prompt: str) -> dict: ...
 
 
 class GeminiLLM:
@@ -70,6 +71,15 @@ class GeminiLLM:
             model=self.model, config=self._cfg(False),
             contents=[types.Part.from_bytes(data=png, mime_type="image/png"), OCR_PROMPT])
         return resp.text or ""
+
+    def ask_json(self, prompt: str) -> dict:
+        """An AI check's question (ai_review.py): a JSON object, or {} when the reply is not one."""
+        resp = self.client.models.generate_content(model=self.model, contents=prompt, config=self._cfg(True))
+        try:
+            data = json.loads(resp.text or "{}")
+        except json.JSONDecodeError:
+            return {}
+        return data if isinstance(data, dict) else {}
 
     def agent_step(self, prompt: str, history: list[dict]) -> dict:
         """One decision for the exception agent, as JSON {tool, args, reason}. The runner enforces the rules."""

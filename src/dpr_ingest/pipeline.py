@@ -183,9 +183,16 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
             extra["tickets"] = agent(st, ctx, llm)
         except Exception as exc:
             llm_failed("agent", exc)
+    if llm:  # AI checks: questions code cannot answer, kept only with quotes found on the page (ai_review.py)
+        from .ai_review import run_ai_checks
+        try:
+            extra["ai_checks"] = run_ai_checks(st, llm, cache / "ai", model_name=getattr(llm, "model", ""))
+        except Exception as exc:
+            llm_failed("ai checks", exc)
     if llm and llm_errors:
         llm_status = "partial_error"
         extra["llm_errors"] = llm_errors
+        st.log("llm", llm_status, f"{llm_errors} AI call(s) failed")
     st.build_flat_tables()
     link_all(st)
     ctx.close()

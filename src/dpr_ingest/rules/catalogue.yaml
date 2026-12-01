@@ -1064,6 +1064,347 @@
   suggested_fix: "Re-assess the need for environmental clearance against the EIA notification."
   message_template: "Environmental clearance is said not to be required, but the stated length is {length_km} km (over 100 km)."
 
+- rule_id: AI-A7
+  enabled: true
+  check_type: ai
+  title: "Survey basis and data sources not stated"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR say which analyses and designs rest on primary surveys done for this assignment, and name the source of any other (secondary) data used?", "satisfied_when": "the report states which surveys were carried out for this assignment and names the sources of secondary data", "docs": ["main_report", "traffic_report", "pavement_report"], "keywords": ["survey", "conducted", "primary", "secondary", "source"]}
+  clause: "TOR 9.1 (checklist A7)"
+  suggested_fix: "State which surveys were done for this assignment and the source of every other data set."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-A14
+  enabled: true
+  check_type: ai
+  title: "Local development plans not taken into account"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR consider the development plans of local bodies (master plans, town planning schemes) along the project road?", "satisfied_when": "the report names local development or master plans and says how the proposal takes them into account", "docs": ["main_report"], "keywords": ["development plan", "master plan", "town planning", "local bod", "urban development"]}
+  clause: "TOR 4.2; RFP App. VII S1-7 (checklist A14)"
+  suggested_fix: "Obtain the local bodies' development plans and show how the alignment and facilities fit them."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-A15
+  enabled: true
+  check_type: ai
+  title: "Tie-in with ongoing or sanctioned works not shown"
+  category: Cross-document
+  severity: Major
+  params: {"question": "Does the DPR describe how the project ties in with ongoing or sanctioned works of MoRTH, NHAI or other agencies at or near its ends (for example the preceding or next package, or a crossing highway project)?", "satisfied_when": "the report names the adjoining or ongoing works and explains the tie-in (chainage, lanes, design)", "docs": ["main_report"], "keywords": ["ongoing", "sanctioned", "preceding", "adjoining", "under construction", "package"]}
+  clause: "TOR 4.1 (xxiv) (checklist A15)"
+  suggested_fix: "Describe the adjoining ongoing/sanctioned works and the tie-in at each end."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B3
+  enabled: true
+  check_type: ai
+  title: "Economic profile of the region not given"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the DPR give the economic profile of the region and project influence area, with data over about the last 10 years (population, income, economic activity)?", "satisfied_when": "the report gives economic indicators of the influence area with a time series of about 10 years", "docs": ["main_report", "traffic_report"], "keywords": ["socio-economic", "economic", "population", "per capita", "GDP", "NSDP", "district"]}
+  clause: "RFP App. VII S2-4.1, 4.2; IRC:SP:19 App. 9 1.1 (v) (checklist B3)"
+  suggested_fix: "Add the socio-economic profile of the influence area with about 10 years of data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B15
+  enabled: true
+  check_type: ai
+  title: "Accident data and black spots not analysed"
+  category: Design standards
+  severity: Major
+  params: {"question": "Does the DPR compile accident data on the existing road by type and frequency, identify black spots, and give their causes and remedies?", "satisfied_when": "accident records are summarised by type and frequency and each black spot has a cause and a remedy", "docs": ["main_report", "traffic_report"], "keywords": ["accident", "black spot", "blackspot", "fatal", "crash", "road safety"]}
+  clause: "TOR 4.12.3 (3) (checklist B15)"
+  suggested_fix: "Collect accident data from police records, identify black spots, and give causes and remedial measures."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C4
+  enabled: true
+  check_type: ai
+  title: "Origin\u2013destination survey missing or incomplete"
+  category: Traffic
+  severity: Major
+  params: {"question": "Was an origin–destination and commodity movement survey done at at least two stations, with trip matrices by vehicle type and an assessment of diverted traffic?", "satisfied_when": "an O-D survey at two or more stations is reported with trip matrices per vehicle type and diversion potential", "docs": ["traffic_report", "main_report"], "keywords": ["origin", "destination", "O-D", "OD survey", "commodity", "trip"]}
+  clause: "TOR 4.9.1, 4.9.4; RFP App. VII S2-6.6 (checklist C4)"
+  suggested_fix: "Carry out the O-D and commodity survey at the required stations and report the matrices."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C6
+  enabled: true
+  check_type: ai
+  title: "Turning movement counts at major intersections missing"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Were turning movement counts done at all major intersections, and are they reported?", "satisfied_when": "turning movement counts are reported for the major intersections", "docs": ["traffic_report", "main_report"], "keywords": ["turning movement", "TMC", "intersection", "junction"]}
+  clause: "TOR 4.9.1; RFP App. VII S2-6.8; IRC:SP:41 (checklist C6)"
+  suggested_fix: "Carry out turning movement counts at every major intersection (IRC:SP:41)."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C7
+  enabled: true
+  check_type: ai
+  title: "Speed and delay study missing"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Was a speed and delay (journey time) study done on the existing road, and are its results reported?", "satisfied_when": "a speed and delay study with results is reported", "docs": ["traffic_report", "main_report"], "keywords": ["speed", "delay", "journey time", "travel time", "moving car"]}
+  clause: "RFP App. VII S2-6.7, S4-5.7; IRC:102 (checklist C7)"
+  suggested_fix: "Carry out a speed and delay study (IRC:102) and report the results."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C8
+  enabled: true
+  check_type: ai
+  title: "Pedestrian and animal cross-traffic counts missing"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Were pedestrian and animal cross-traffic counts done at major habitations, and are they used to justify underpasses or crossings?", "satisfied_when": "pedestrian/animal cross-traffic counts at habitations are reported", "docs": ["traffic_report", "main_report"], "keywords": ["pedestrian", "animal", "cattle", "cross traffic", "crossing"]}
+  clause: "TOR 4.9.1, 4.9.7 (checklist C8)"
+  suggested_fix: "Count pedestrian and animal cross traffic at major habitations and use it for PUP/crossing decisions."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C11
+  enabled: true
+  check_type: ai
+  title: "Traffic growth rates not derived or not justified"
+  category: Traffic
+  severity: Major
+  params: {"question": "Are traffic growth rates derived per vehicle class from past trends and economic indicators (population, per-capita income, elasticity), with the source of the elasticity values stated?", "satisfied_when": "growth rates per vehicle class are derived from past trends or an elasticity method with stated sources", "docs": ["traffic_report", "main_report"], "keywords": ["growth rate", "elasticity", "NSDP", "GSDP", "per capita", "population", "past trend"]}
+  clause: "TOR 4.10 (1), (2); IRC:108 (checklist C11)"
+  suggested_fix: "Derive growth rates per vehicle class (IRC:108) and state the sources and elasticities used."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D9
+  enabled: true
+  check_type: ai
+  title: "Alignment alternatives not compared"
+  category: Geometry
+  severity: Major
+  params: {"question": "Does the DPR compare at least two alignment alternatives (with length, land, cost) for the bypass/realignments and justify the recommended one?", "satisfied_when": "two or more alternatives are compared on length, land and cost and the choice is justified", "docs": ["main_report"], "keywords": ["alternative", "option", "alignment option", "bypass", "realignment", "comparison"]}
+  clause: "RFP App. VII S2-16.1 to 16.6; NHAI Works Manual 3.10.1.2 (e) (checklist D9)"
+  suggested_fix: "Present at least two alternatives with map, length, land and cost, and justify the choice."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E16
+  enabled: true
+  check_type: ai
+  title: "Geometric deficiencies not identified"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR identify the sections of the existing road with geometric deficiencies and say how each is improved?", "satisfied_when": "deficient sections are listed with the improvement proposed for each", "docs": ["main_report"], "keywords": ["deficien", "sharp curve", "curve improvement", "substandard", "sight distance", "geometric"]}
+  clause: "TOR 4.12.3 (2) (checklist E16)"
+  suggested_fix: "List deficient sections with chainages and the improvement proposed."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-G18
+  enabled: true
+  check_type: ai
+  title: "Rigid vs flexible pavement not compared on life-cycle cost"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the pavement design compare rigid and flexible options and choose between them on life-cycle cost?", "satisfied_when": "both options are designed and compared on life-cycle cost, and the choice follows from it", "docs": ["pavement_report", "main_report"], "keywords": ["rigid", "flexible", "life cycle", "life-cycle", "LCC", "comparison"]}
+  clause: "TOR 4.12.4 (3) (checklist G18)"
+  suggested_fix: "Design both options and choose on life-cycle cost."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-G19
+  enabled: true
+  check_type: ai
+  title: "Pavement design inputs and assumptions not justified"
+  category: Pavement
+  severity: Advisory
+  params: {"question": "Does the pavement design report justify its design inputs (traffic, CBR, material properties) and state its methodology and assumptions?", "satisfied_when": "inputs are justified, the method is described and assumptions are stated", "docs": ["pavement_report"], "keywords": ["design input", "assumption", "methodology", "IITPAVE", "resilient modulus", "flowchart"]}
+  clause: "TOR 4.12.4 (4) (checklist G19)"
+  suggested_fix: "State and justify every design input, the method and the assumptions."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-G22
+  enabled: true
+  check_type: ai
+  title: "Recycling, geosynthetics and alternative materials not considered"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR consider recycling of existing pavement material, geosynthetics, and alternative low-carbon materials?", "satisfied_when": "the report considers recycling, geosynthetics or alternative materials and states the decision", "docs": ["pavement_report", "main_report"], "keywords": ["recycl", "geosynthetic", "geogrid", "RAP", "waste plastic", "fly ash", "alternative material"]}
+  clause: "TOR 4.11.5 (1), 4.12.4 (6); MoRTH circular 20.11.2013 (checklist G22)"
+  suggested_fix: "Assess recycling, geosynthetics and alternative materials and record the decision."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-G23
+  enabled: true
+  check_type: ai
+  title: "Maintenance and strengthening schedule not given"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR give a maintenance and strengthening (overlay/renewal) schedule over the design life?", "satisfied_when": "a maintenance/overlay schedule over the life is given", "docs": ["pavement_report", "main_report"], "keywords": ["maintenance", "overlay", "renewal", "strengthening", "periodic"]}
+  clause: "TOR 4.12.4 (8) (checklist G23)"
+  suggested_fix: "Give the routine, periodic and strengthening maintenance schedule over the design life."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H6
+  enabled: true
+  check_type: ai
+  title: "Fly ash use near thermal power stations not addressed"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR check for thermal power stations within 100 km and provide for fly ash use in embankments where one exists?", "satisfied_when": "the report states whether a thermal power station is within 100 km and the fly ash provision that follows", "docs": ["main_report", "pavement_report"], "keywords": ["fly ash", "thermal power", "pond ash"]}
+  clause: "TOR 4.12.5 (1) (checklist H6)"
+  suggested_fix: "State the nearest thermal power stations and provide for fly ash where within 100 km."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J3
+  enabled: true
+  check_type: ai
+  title: "HFL, water table or ponded water level not stated"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR state the high flood level, ground water table and ponded water levels along the road?", "satisfied_when": "HFL, water table and ponding levels are stated (by location or chainage)", "docs": ["main_report", "pavement_report"], "keywords": ["HFL", "high flood level", "water table", "ground water", "ponded", "flood"]}
+  clause: "RFP App. VII S2-9.2 to 9.4, S4-4.16 to 4.18 (checklist J3)"
+  suggested_fix: "State HFL, water table and ponded water levels and use them in the profile."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J6
+  enabled: true
+  check_type: ai
+  title: "Roadside drainage design and outfalls not described"
+  category: Structures
+  severity: Major
+  params: {"question": "Is roadside drainage designed for the whole length, connected to cross drainage, with outfalls identified?", "satisfied_when": "the drainage design covers the full length and names the outfalls", "docs": ["main_report"], "keywords": ["drain", "outfall", "roadside drain", "longitudinal drain", "drainage"]}
+  clause: "TOR 4.1 (xiv), 4.12.7 (1), (3) (checklist J6)"
+  suggested_fix: "Design the drainage for the full length and show the outfalls."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J12
+  enabled: true
+  check_type: ai
+  title: "Need for hydraulic model study not stated"
+  category: Structures
+  severity: Advisory
+  params: {"question": "Does the DPR state whether a hydraulic model study is needed for the major bridges?", "satisfied_when": "the report states whether a model study is needed, with a reason", "docs": ["main_report"], "keywords": ["model study", "hydraulic model", "river training", "scour"]}
+  clause: "TOR 4.12.6 (1)(xvii) (checklist J12)"
+  suggested_fix: "State whether a model study is needed for each major bridge."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K2
+  enabled: true
+  check_type: ai
+  title: "Decision on existing structures not justified"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR decide for each existing structure whether to retain, widen, repair or reconstruct it, with reasons from a condition survey?", "satisfied_when": "each existing structure has a decision with a reason", "docs": ["main_report"], "keywords": ["existing structure", "retain", "widen", "reconstruct", "condition survey", "distress", "dismantl"]}
+  clause: "TOR 4.12.6 (6)–(8); IRC:SP:40, IRC:SP:35 (checklist K2)"
+  suggested_fix: "Give a decision and reason for each existing structure based on its condition survey."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K11
+  enabled: true
+  check_type: ai
+  title: "RE / retaining walls not justified"
+  category: Structures
+  severity: Minor
+  params: {"question": "Are retaining or RE walls justified (insufficient land for slopes, techno-economic comparison)?", "satisfied_when": "the report gives the reason for each wall type (land constraint or cost comparison)", "docs": ["main_report"], "keywords": ["RE wall", "reinforced earth", "retaining wall", "techno-economic", "land"]}
+  clause: "TOR 4.12.6 (11) (checklist K11)"
+  suggested_fix: "Justify retaining/RE walls by land constraints and a techno-economic comparison."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L1
+  enabled: true
+  check_type: ai
+  title: "Road safety audit at design stage not reported"
+  category: Design standards
+  severity: Major
+  params: {"question": "Was a road safety audit carried out at the design stage, and are its observations and compliance reported?", "satisfied_when": "a design-stage road safety audit is reported with its findings and actions", "docs": ["main_report"], "keywords": ["road safety audit", "safety audit", "RSA", "road safety"]}
+  clause: "NHAI Works Manual 3.10.1.2 (s); TOR road safety audit checklists (checklist L1)"
+  suggested_fix: "Carry out the design-stage road safety audit and report its findings and compliance."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L7
+  enabled: true
+  check_type: ai
+  title: "Highway lighting locations not described"
+  category: Road furniture
+  severity: Minor
+  params: {"question": "Does the DPR provide highway lighting at junctions, built-up sections and structures, and say where?", "satisfied_when": "lighting is provided and its locations (junctions, built-up, structures) are stated", "docs": ["main_report"], "keywords": ["lighting", "high mast", "street light", "illumination"]}
+  clause: "TOR 10.7 (ix) (checklist L7)"
+  suggested_fix: "State the lighting provision and locations."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-M7
+  enabled: true
+  check_type: ai
+  title: "Rest areas and weighing stations not assessed"
+  category: Facilities
+  severity: Minor
+  params: {"question": "Does the DPR provide or assess rest areas, parking and weighing stations (about every 50 km), and justify the weighing system?", "satisfied_when": "rest areas/weighing stations are provided or their need is assessed with a reason", "docs": ["main_report"], "keywords": ["rest area", "wayside", "weigh", "parking", "truck terminal", "amenit"]}
+  clause: "TOR 4.12.11 (checklist M7)"
+  suggested_fix: "Assess and provide wayside amenities and weighing stations as required."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-M10
+  enabled: true
+  check_type: ai
+  title: "Tree plantation and landscaping plan not given"
+  category: Environment
+  severity: Minor
+  params: {"question": "Does the DPR give an arboriculture/landscaping plan and say how trees are retained or transplanted where possible?", "satisfied_when": "a plantation/landscaping plan is given and tree retention or transplanting is addressed", "docs": ["main_report"], "keywords": ["tree", "plantation", "arboriculture", "landscap", "avenue", "transplant"]}
+  clause: "TOR 4.12.9 (checklist M10)"
+  suggested_fix: "Give the plantation and landscaping plan and the tree retention/transplanting approach."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-R2
+  enabled: true
+  check_type: ai
+  title: "Forest clearance stage not stated"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR state the forest land area and the status of forest clearance (proposal submitted, Stage I, final approval)?", "satisfied_when": "the forest area and the current stage of the clearance are stated", "docs": ["main_report"], "keywords": ["forest clearance", "stage-I", "stage I", "diversion", "forest land", "FCA"]}
+  clause: "RFP App. VII S3-3, S6-3 (checklist R2)"
+  suggested_fix: "State the forest area and the clearance stage with dates."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-R5
+  enabled: true
+  check_type: ai
+  title: "Other clearances not identified"
+  category: Environment
+  severity: Minor
+  params: {"question": "Does the DPR identify other clearances needed (irrigation/canal crossings, CRZ, archaeology) or say none are needed?", "satisfied_when": "other clearances are listed with their status, or the report says none apply", "docs": ["main_report"], "keywords": ["irrigation", "canal", "CRZ", "archaeolog", "ASI", "monument", "clearance"]}
+  clause: "RFP App. VII S3-9; IRC:SP:19 App. 11 B (checklist R5)"
+  suggested_fix: "List all other clearances and their status, or state that none apply."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-S14
+  enabled: true
+  check_type: ai
+  title: "Value engineering not done"
+  category: BOQ
+  severity: Advisory
+  params: {"question": "Does the DPR report a value engineering exercise (alternatives considered and the cost effect)?", "satisfied_when": "value engineering options are described with their cost effect", "docs": ["main_report"], "keywords": ["value engineering", "innovative", "cost saving", "alternative design"]}
+  clause: "TOR 4.1 (xv) (checklist S14)"
+  suggested_fix: "Report the value engineering options considered and their cost effect."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-T1
+  enabled: true
+  check_type: ai
+  title: "Parameters do not match the implementation mode"
+  category: BOQ
+  severity: Minor
+  params: {"question": "Does the DPR state the implementation mode (EPC, HAM or BOT) and use parameters consistent with it (e.g. HAM cost components, O&M, financing)?", "satisfied_when": "the mode is stated and the cost/financial parameters are those of that mode", "docs": ["main_report"], "keywords": ["HAM", "hybrid annuity", "EPC", "BOT", "implementation", "mode"]}
+  clause: "NHAI Works Manual 3.10.1.2 (i) (checklist T1)"
+  suggested_fix: "State the mode and align the cost and financial parameters with it."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-T5
+  enabled: true
+  check_type: ai
+  title: "Construction programme not given"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR give a construction programme (period, phasing, working season or low-water periods)?", "satisfied_when": "a construction period and programme are given", "docs": ["main_report"], "keywords": ["construction period", "programme", "schedule", "months", "working season", "monsoon"]}
+  clause: "IRC:SP:19 App. 9 1.7 (checklist T5)"
+  suggested_fix: "Give the construction programme with period and working seasons."
+  message_template: "{answer_words}: {reason} {evidence}"
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual
