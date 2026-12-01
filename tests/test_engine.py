@@ -46,7 +46,8 @@ def test_every_finding_has_evidence(ran):
     app, pid, run_id = ran
     st = Store(app.project(pid)["package_db"])
     for f in findings(app, run_id=run_id):
-        if f["rule_id"] == "COMP-DOCS":
+        if app.rule(f["rule_id"]).check_type.value in ("required_document", "required_item"):
+            # Missing documents/statements are inventory/search findings, not extracted numeric values.
             continue
         assert f["fact_ids"], f["rule_id"]
         assert all(st.fact(i) for i in f["fact_ids"])

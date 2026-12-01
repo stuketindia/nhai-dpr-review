@@ -46,9 +46,9 @@
 |---|---|---|---|---|
 | A1 | All reports and documents required by the TOR have been furnished | WM (a); TOR 10.7 | Auto `COMP-DOCS` | Yes |
 | A2 | The DPR has these volumes: I Main Report (with Executive Summary, EIA, and data appendix), II Design Report (Part I road and pavement, Part II bridges, tunnels, CD), III Materials Report, IV Environmental Assessment with EMP and RAP, V Technical Specifications, VI Rate Analysis, VII Cost Estimates, VIII BOQ, IX Drawings | TOR 10.7 (3) | Auto `COMP-DOCS` (only the volumes in its list) | Yes |
-| A3 | A Drainage Design Report and an Engineering Report are submitted | TOR 10.7 (1) | No | Yes |
-| A4 | The sub-soil exploration report is an appendix to the Design Report | TOR 10.7 (3)(ii) | No | Yes |
-| A5 | Field data and design input data are in a separate appendix volume to the Main Report | TOR 10.7 (3)(i) | No | Yes |
+| A3 | A Drainage Design Report and an Engineering Report are submitted | TOR 10.7 (1) | Auto `COMP-REPORTS` (separate report presence) | Yes |
+| A4 | The sub-soil exploration report is an appendix to the Design Report | TOR 10.7 (3)(ii) | Partly auto `COMP-REPORTS` (report presence; appendix placement and contents manual) | Yes |
+| A5 | Field data and design input data are in a separate appendix volume to the Main Report | TOR 10.7 (3)(i) | Partly auto `COMP-REPORTS` (separate volume presence; input-data completeness manual) | Yes |
 | A6 | Reports and drawings are submitted separately for each traffic-homogeneous link | TOR 9.1 | No | Partly |
 | A7 | Analysis and designs are based on primary surveys done in this assignment; sources of other data are stated | TOR 9.1 | AI `AI-A7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | A8 | Quality Assurance Plan covering surveys, traffic, materials, pavement, structures, environment, economics, drawings; approved before field work | TOR 4.6; S1-8.1 to 8.11 | No | Needs doc (inception stage) |
@@ -68,17 +68,17 @@
 
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
-| B1 | Name of work, scope, authority and plan provision | SP19 App. 9 1.1 (i)–(ii) | No | Yes (presence) |
+| B1 | Name of work, scope, authority and plan provision | SP19 App. 9 1.1 (i)–(ii) | Partly auto `COMP-DESCRIPTION` (statement presence; authority and plan adequacy manual) | Yes (presence) |
 | B2 | History, geography, climate; necessity of the project | SP19 App. 9 1.1 (iii)–(iv) | No | Partly |
 | B3 | Economic profile of the region and of the project influence area, last 10 years | S2-4.1, 4.2; SP19 App. 9 1.1 (v) | AI `AI-B3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| B4 | Start and end chainage, villages and districts; location on state and district maps | S1-2.4 to 2.6 | No | Yes (presence and match with Schedule A) |
+| B4 | Start and end chainage, villages and districts; location on state and district maps | S1-2.4 to 2.6 | Partly auto `COMP-LOCATION`, `LIMITS-MATCH` (statements and title ranges; state/district map adequacy manual) | Yes (presence and match with Schedule A) |
 | B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Partly auto `SEC-LENGTH` (schedule sections), `LEN-MR-PATSC`, `LEN-MR` (design and existing length, Main Report and PATSC) | Yes, extend to project length across documents |
-| B6 | Existing lanes, pavement type, existing ROW, number and location of major and minor bridges, level crossings, ROB/RUB | S1-2.9 to 2.13 | No | Yes |
+| B6 | Existing lanes, pavement type, existing ROW, number and location of major and minor bridges, level crossings, ROB/RUB | S1-2.9 to 2.13 | Partly auto `COMP-EXISTING`, `EXIST-ROW-LEN` (statements and ROW length sum; bridge/crossing locations and adequacy manual) | Yes |
 | B7 | Road inventory every 500 m and at each change: carriageway width and surfacing, shoulder type and width | TOR 4.11.3.1 (iii), (iv) | No | Needs doc (inventory appendix) |
 | B8 | Land use every km; terrain; water bodies at every occurrence; embankment height or cut depth every 200 m | TOR 4.11.3.1 (i), (ii), (ix), (x) | No | Needs doc |
 | B9 | Inventory lists ROW width, culverts and bridges (type, size, spans, location), roadside trees, utilities, drainage, design speed of existing road | TOR 4.11.3.1 (xi)–(xvi) | No | Needs doc |
 | B10 | Geometric features of the existing road: design speed, sight distance, horizontal and vertical alignment, embankment height | S4-4.1 | No | Needs doc |
-| B11 | Geology (map, seismicity) and climate (temperature, rainfall, wind) | S2-7.4, 7.5; S4-4.6, 4.7 | No | Yes (presence) |
+| B11 | Geology (map, seismicity) and climate (temperature, rainfall, wind) | S2-7.4, 7.5; S4-4.6, 4.7 | Partly auto `COMP-GEO-CLIMATE`, `COMP-WIND` (statement presence; map, measurements and adequacy manual) | Yes (presence) |
 | B12 | Land-use map along the alignment (agriculture, habitation, forest) and map of existing structures (huts, buildings, temples, public buildings) | S4-4.8, 4.9 | No | Partly |
 | B13 | Schedule A land-use stretches have no gaps or overlaps | SP84 / Schedule A format | Auto `LANDUSE-GAP` | Yes |
 | B14 | Built-up locations named anywhere fall inside a built-up land-use stretch | Schedule A, B | Auto `BUILTUP-LISTED` | Yes |
@@ -371,8 +371,8 @@
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | V1 | Drawings can be built without further instructions ("good for construction") | WM (m); TOR 10.7 (3)(ix) | No | Judgement |
-| V2 | P&P at 1:2500 H, 1:250 V, one km per sheet, A2 | TOR 10.7 (3)(ix) | No | Yes |
-| V3 | Drawing set has: alignment and profile, cross-sections every 50 m, TCS with pavement, every culvert and bridge, junctions, signs and markings, toll plaza, bus bays, rest areas | TOR 10.7 (3)(ix); SP19 App. 9 3 | Partly: `COMP-DOCS` | Yes |
+| V2 | P&P at 1:2500 H, 1:250 V, one km per sheet, A2 | TOR 10.7 (3)(ix) | Partly auto `PP-PLAN-SCALE`, `PP-SCALE`, `PP-SCALE-V`, `PP-PAPER` (readable scales and PDF size; sheet-length rule disabled, limits to confirm) | Yes |
+| V3 | Drawing set has: alignment and profile, cross-sections every 50 m, TCS with pavement, every culvert and bridge, junctions, signs and markings, toll plaza, bus bays, rest areas | TOR 10.7 (3)(ix); SP19 App. 9 3 | Partly auto `DRAW-SET` (drawing titles; cross-section interval, every structure and drawing adequacy manual) | Yes |
 | V4 | Linear chart: widening scheme, median openings, junctions, structures, service roads, signs, toll plaza, bus bays | TOR 10.7 (3)(ix) | No | Partly |
 | V5 | TCS drawings show future widening; urban sections show footpaths, drainage, lighting | TOR 10.7 (3)(ix) | No | Partly |
 | V6 | LA plans and material source drawings | SP19 App. 9 3 (ii), (iii) | No | Needs doc |
@@ -391,11 +391,11 @@
 
 | Section | Checks | Auto now | AI (needs key) | Manual in tool | Not in tool, or only partly |
 |---|---|---|---|---|---|
-| A Completeness and process | 19 | 4 | 3 | 0 | 12 |
+| A Completeness and process | 19 | 5 | 3 | 0 | 11 |
 | B Project description and existing road | 16 | 2 | 2 | 0 | 12 |
 | C Traffic surveys and forecast | 17 | 3 | 5 | 2 | 7 |
 | D Topographic survey and alignment | 13 | 0 | 1 | 0 | 12 |
-| E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 1 | 1 | 7 |
+| E Geometric design (IRC:SP:84 for four-laning) | 18 | 9 | 1 | 2 | 6 |
 | F Junctions, access and service roads | 9 | 2 | 0 | 0 | 7 |
 | G Pavement investigation and design | 25 | 8 | 4 | 1 | 12 |
 | H Materials, geotechnical and embankments | 13 | 0 | 1 | 0 | 12 |
@@ -412,6 +412,6 @@
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **240** | **50** | **31** | **13** | **146** |
+| **Total** | **240** | **51** | **31** | **14** | **144** |
 
-Counted by a script from the rows above, using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).
+Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).

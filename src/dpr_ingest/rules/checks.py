@@ -216,8 +216,10 @@ def check_invalid_value(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 
 # ---------------- required documents ----------------
 def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    from .outcome import label
     have = {r["doc_type"] for r in st.query("SELECT DISTINCT doc_type FROM files")}
-    return [Hit(record_keys=[f"package:{d}"], values={"doc_type": d}) for d in rule.params["doc_types"]
+    return [Hit(record_keys=[f"package:{d}"], values={"doc_type": d,
+                **({"name": label(d)} if "{name}" in rule.message_template else {})}) for d in rule.params["doc_types"]
             if d not in have]
 
 
@@ -225,7 +227,8 @@ def check_required_document(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve": "h_curves",
               "design_param": "design_params", "facility": "facilities",
               "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
-              "land": "land_areas", "length": "project_lengths", "clearance": "clearances"}
+              "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
+              "project_limits": "project_limits"}
 
 
 def _by_key(st: Store, table: str) -> dict[str, dict]:
@@ -254,18 +257,71 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             continue
         if ra["doc_type"] == p["doc_b"] and rb["doc_type"] == p["doc_a"]:
             ra, rb = rb, ra
-        if (ra["doc_type"], rb["doc_type"]) != (p["doc_a"], p["doc_b"]):
-            continue
+        if not match_docs(p, ra, rb):
+            if not match_docs(p, rb, ra):
+                continue
+            ra, rb = rb, ra
         for f in p["fields"]:
             va, vb = ra.get(f), rb.get(f)
             if va is None or vb is None or _same(va, vb, tol):
                 continue
             hits.append(Hit(record_keys=[ra["record_key"], rb["record_key"]],
                             fact_ids=_field_fact_ids(st, ra, [f]) + _field_fact_ids(st, rb, [f]),
-                            values={**_clean(ra), "field": f, "a": va, "b": vb, "doc_a": p["doc_a"],
-                                    "doc_b": p["doc_b"]},
+                            values={**_clean(ra), "field": f, "a": va, "b": vb,
+                                    **({"field_name": {"start_km": "start chainage", "end_km": "end chainage"}.get(f, f)}
+                                       if p["link_type"] == "project_limits" else {}),
+                                    "doc_a": ra["doc_type"].replace("_", " ") if p["doc_a"] == "*" else p["doc_a"],
+                                    "doc_b": rb["doc_type"].replace("_", " ") if p["doc_b"] == "*" else p["doc_b"]},
                             doc_types=[ra["doc_type"], rb["doc_type"]], chainage_km=_chainage(ra) or _chainage(rb)))
     return hits
+
+
+def match_docs(params: dict, a: dict, b: dict) -> bool:
+    """An explicit wildcard compares all documents, including separate files of one type."""
+    return all(want == "*" or want == row["doc_type"]
+               for want, row in ((params["doc_a"], a), (params["doc_b"], b)))
+
+
+def required_item_data(rule: Rule, st: Store) -> dict:
+    """One shared source/read/count calculation for findings and their outcome."""
+    import re
+    doc = rule.params["doc"]
+    files = st.query("SELECT * FROM files" + (" WHERE doc_type=?" if doc != "package" else ""),
+                     (doc,) if doc != "package" else ())
+    if doc == "package":
+        files = [f for f in files if re.search(r"\.(?:pdf|png|jpe?g|tiff?)$", f["name"], re.I)]
+    chunks = {r["file_id"] for r in st.query("SELECT DISTINCT file_id FROM chunks WHERE length(trim(text)) > 0")}
+    readable = [f for f in files if f["file_id"] in chunks]
+    rows = [r for r in _rows(st, "report_items") if r.get("found") == "yes"
+            and (doc == "package" or r["doc_type"] == doc)]
+    counts, sources = {}, {}
+    for r in rows:
+        ids = json.loads(r.get("fact_ids_json") or "[]")
+        src = [s for i in ids for s in st.sources(i)]
+        files_for_row = {s["file_id"] for s in src}
+        counts.setdefault(r["kind"], set()).update(files_for_row)
+        sources.setdefault(r["kind"], set()).update(
+            f"{s['file_name']} p.{s['page']}" for s in src if s.get("page"))
+    partial = (len(readable) < len(files)
+               or any(json.loads(f["notes"] or "{}").get("scanned_pages") for f in files)
+               or any(r.get("min_verification") != "verified" for r in rows))
+    return {"files": files, "readable": readable, "partial": partial, "counts": counts, "sources": sources}
+
+
+def check_required_item(rule: Rule, st: Store, settings: dict) -> list[Hit]:
+    from ..parsers.completeness import vocabulary
+    from .outcome import label
+    data = required_item_data(rule, st)
+    if not data["readable"]:
+        return []  # absence is unsupported when the document itself could not be read
+    p = rule.params
+    return [Hit(record_keys=[f"required_item:{p['doc']}:{kind}"],
+                values={"kind": kind, "name": vocabulary()[kind]["name"],
+                        "doc_label": "package" if p["doc"] == "package" else label(p["doc"]),
+                        "count": len(data["counts"].get(kind, set())), "minimum": p.get("min_count", 1)},
+                doc_types=[] if p["doc"] == "package" else [p["doc"]])
+            for kind in dict.fromkeys(p["kinds"])
+            if len(data["counts"].get(kind, set())) < p.get("min_count", 1)]
 
 
 def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
@@ -414,6 +470,7 @@ CHECKS: dict[CheckType, Callable[[Rule, Store, dict], list[Hit]]] = {
     CheckType.threshold: check_threshold,
     CheckType.invalid_value: check_invalid_value,
     CheckType.required_document: check_required_document,
+    CheckType.required_item: check_required_item,
     CheckType.manual: check_manual,
     CheckType.ai: check_ai,
 }

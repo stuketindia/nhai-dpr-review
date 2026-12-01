@@ -82,7 +82,7 @@
           <select class="f" id="p-table" name="p.table">{% for t in cols %}<option {% if t == val %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
         {% elif key == 'op' %}
           <label for="p-op">{{ labels.op }}</label>
-          <select class="f" id="p-op" name="p.op">{% for o in ['>=', '<=', '>', '<'] %}<option {% if o == val %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
+          <select class="f" id="p-op" name="p.op">{% for o in ['>=', '<=', '>', '<', '='] %}<option {% if o == val %}selected{% endif %}>{{ o }}</option>{% endfor %}</select>
         {% else %}
           <label for="p-{{ key }}">{{ labels.get(key, key) }}</label>
           <input type="text" id="p-{{ key }}" name="p.{{ key }}" value="{{ val|join(', ') if val is iterable and val is not string else val }}" {% if key in ['field', 'a', 'b', 'c'] %}list="cols"{% endif %}>

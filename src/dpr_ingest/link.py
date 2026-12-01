@@ -187,5 +187,10 @@ def link_all(store: Store, tol_km: float = 0.050) -> int:
          + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
          + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
          + _kind_pairs(store, "clearances", "clearance"))
+    limits = store.query("SELECT record_key FROM project_limits")
+    for a, b in combinations(limits, 2):
+        store.add_link("project_limits", a["record_key"], b["record_key"], 1.0, None,
+                       "stated_design_range", "both state the project design chainage range")
+        n += 1
     store.commit()
     return n

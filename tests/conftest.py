@@ -19,10 +19,10 @@ def find(sample: Path, pattern: str) -> Path:
 
 @pytest.fixture(scope="session")
 def package_db(sample, tmp_path_factory) -> Path:
-    """A fresh part 1 package DB for the sample (parse cache in out/ is reused, so this is ~1 minute)."""
+    """A fresh sample DB; caches and coverage reports stay in pytest's temporary directory."""
     from dpr_ingest.pipeline import run
     db = tmp_path_factory.mktemp("pkg") / "nh753b.db"
-    run(sample, db, out_dir=Path(__file__).resolve().parent.parent / "out", use_llm=False)
+    run(sample, db, out_dir=db.parent, use_llm=False)
     return db
 
 

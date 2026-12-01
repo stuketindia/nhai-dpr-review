@@ -11,6 +11,10 @@
 - {doc_type: cost_estimate, required: true, label: "Cost estimate / BOQ"}
 - {doc_type: pavement_report, required: true, label: "Pavement design report"}
 - {doc_type: traffic_report, required: true, label: "Traffic survey report"}
+- {doc_type: drainage_report, required: true, label: "Drainage Design Report (TOR 10.7(1))"}
+- {doc_type: engineering_report, required: true, label: "Engineering Report (TOR 10.7(1))"}
+- {doc_type: geotech_report, required: true, label: "Sub-soil exploration appendix (TOR 10.7(3)(ii))"}
+- {doc_type: field_data_volume, required: true, label: "Field and design input data appendix (TOR 10.7(3)(i))"}
 - {doc_type: curve_report, required: false, label: "Horizontal/vertical curve report"}
 - {doc_type: road_furniture, required: false, label: "Road furniture / signage drawings"}
 - {doc_type: alignment, required: false, label: "Alignment (KML/KMZ)"}

@@ -1,0 +1,128 @@
+# Presence vocabulary. These expressions establish a statement/title, not engineering adequacy.
+name_of_work:
+  name: Name of work
+  clause: IRC:SP:19-2001 Appendix 9, 1.1(i)
+  patterns: ['\bname\s+of\s+(?:the\s+)?work\b\s*[:=-]?\s*[^.]{4,180}', '\bconsultancy\s+services\s+for\s+preparation\s+of\s+(?:DPR|detailed\s+project\s+report)\b[^.]{0,200}']
+scope:
+  name: Scope of work
+  clause: IRC:SP:19-2001 Appendix 9, 1.1(i)
+  patterns: ['\bscope\s+of\s+(?:the\s+)?(?:work|services|project)\s*(?:[:=-]|includes|comprises)[^.]{4,220}', '\bconsultancy\s+services\s+for\s+preparation\s+of\s+(?:DPR|detailed\s+project\s+report)\s+for\s+[^.]{4,200}']
+authority:
+  name: Client or executing authority
+  clause: IRC:SP:19-2001 Appendix 9, 1.1(ii)
+  patterns: ['\b(?:jurisdiction|client|executing\s+authority|project\s+authority)\b[^.]{0,90}\b(?:NHAI|MoRTH|PWD|National\s+Highways\s+Authority\s+of\s+India)\b', '\b(?:National\s+Highways\s+Authority\s+of\s+India|NHAI|MoRTH|PWD)\b[^.]{0,70}\b(?:has\s+initiated|has\s+awarded|is\s+the\s+client)\b']
+plan_provision:
+  name: Development plan or sanctioned scheme provision
+  clause: IRC:SP:19-2001 Appendix 9, 1.1(ii)
+  patterns: ['\b(?:annual\s+plan|Bharatmala|plan\s+provision|sanction(?:ed)?\s+(?:scheme|project)|(?:funding|development)\s+(?:plan|scheme))\b[^.]{0,140}']
+start_end_chainage:
+  name: Start and end chainages
+  clause: RFP Appendix VII S1-2.4 to 2.5, p. 207
+  patterns: ['\b(?:design\s+ch(?:ainage|\.)?|existing\s+chainage)\s*[,=:]?\s*(?:km\.?\s*)?\d{1,4}\s*\+\s*\d{3}\s*(?:to|[-–])\s*(?:(?:design\s+ch(?:ainage|\.)?)\s*)?(?:km\.?\s*)?\d{1,4}\s*\+\s*\d{3}', '\b(?:begins|commences|starts)\b[^.]{0,200}\bkm\s+\d{1,4}\+\d{3}[^.]{0,200}\b(?:ends|terminates|concludes)\b[^.]{0,160}\bkm\s+\d{1,4}\+\d{3}']
+districts:
+  name: Project districts
+  clause: RFP Appendix VII S1-2.5, p. 207
+  patterns: ['\b(?:passes|traverses|lies|falls)\b[^.]{0,130}\bdistricts?\b[^.]{0,65}']
+villages:
+  name: Village list or count
+  clause: RFP Appendix VII S1-2.5, p. 207
+  patterns: ['\b(?:nos?\.?\s+of|number\s+of|list\s+of|names?\s+of)\s+villages\b', '\b\d+\s+villages\b']
+location_map:
+  name: Location map or key plan
+  clause: RFP Appendix VII S1-2.6, p. 207
+  patterns: ['\b(?:key\s+plan|location\s+map|index\s+map)\b(?:\s+of\s+[^.]{0,85})?']
+existing_lanes:
+  name: Existing lane configuration
+  clause: RFP Appendix VII S1-2.9, p. 208
+  patterns: ['\bexisting\s+(?:carriageway|lane\s+configuration|road)\b[^.]{0,65}\b(?:one|two|three|four|six|eight|\d+)[\s-]*lanes?\b[^.]{0,35}']
+existing_pavement_type:
+  name: Existing pavement type
+  clause: RFP Appendix VII S1-2.9, p. 208
+  patterns: ['\bexisting\s+pavement\s*(?:type)?\b[^.]{0,35}\b(?:flexible|rigid|bituminous|concrete|surfaced|unsurfaced)\b[^.]{0,25}']
+existing_row:
+  name: Existing right of way
+  clause: RFP Appendix VII S1-2.10, p. 208
+  patterns: ['\bexisting\s+(?:right[\s-]+of[\s-]+way|ROW)\b[^.]{0,80}\d+(?:\.\d+)?\s*m\b[^.]{0,80}']
+existing_bridges:
+  name: Existing bridge counts
+  clause: RFP Appendix VII S1-2.11, p. 208
+  patterns: ['\bstructures\b.{0,70}\bexisting\b.{0,50}\b(?:major|minor)\s+bridges?\b\s*[=:]?\s*\d+', '\bexisting\s+(?:major|minor)\s+bridges?\b\s*[=:]?\s*(?:\d+|nil|none)\b']
+level_crossings:
+  name: Existing railway or level crossings
+  clause: RFP Appendix VII S1-2.12 to 2.13, p. 208
+  patterns: ['\b(?:rail(?:way)?|level)\s+crossings?\b[^.]{0,45}\b(?:nil|none|\d+)\b', '\bno\s+(?:(?:existing|proposed)\s+)*(?:railway|rail|level)\s+crossing\b', '\b(?:ROB|RUB)\s*[=:]\s*(?:nil|none|\d+)\b']
+seismic_zone:
+  name: Seismic zone
+  clause: RFP Appendix VII S2-7.4 / S4-4.6, pp. 212 / 225
+  patterns: ['\bseismic\s+zone\s*(?:[:=-]\s*)?(?:[IVX]+|[1-5])\b']
+geology:
+  name: Geological survey or geological map
+  clause: RFP Appendix VII S2-7.4 / S4-4.6, pp. 212 / 225
+  patterns: ['\bgeology\s*[:=-]\s*[^.]{5,180}', '\bgeological\s+(?:survey|map|formations?)\b[^.]{0,120}']
+rainfall:
+  name: Rainfall information
+  clause: RFP Appendix VII S2-7.5 / S4-4.7, pp. 213 / 225
+  patterns: ['\b(?:rainfall|rain\s+fall)\b[^.]{0,120}']
+temperature:
+  name: Temperature information
+  clause: RFP Appendix VII S2-7.5 / S4-4.7, pp. 213 / 225
+  patterns: ['\btemperature\b[^.]{0,90}\d+\s*(?:º|°|degrees?|deg)?\s*C\b']
+wind:
+  name: Wind information
+  clause: RFP Appendix VII S2-7.5 / S4-4.7, pp. 213 / 225
+  patterns: ['\bwind\s+(?:speed|pressure|direction|rose)\b[^.]{0,100}']
+plan_profile:
+  name: Plan and profile drawings
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\bplan\s*(?:and|&)\s*profile\b']
+cross_sections_50m:
+  name: Cross-sections at 50 m intervals
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\bcross[\s-]*sections?\s+(?:at|@)\s*50\s*m\s*intervals?\b']
+tcs:
+  name: Typical cross-section drawings
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\btypical\s+cross[\s-]*sections?\b', '^TCS\s*[-:]\s*\d+(?:\s*\(?[A-Z]\)?)?$']
+culvert_gad:
+  name: Culvert general arrangement drawings
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\b(?:general\s+arrangement(?:\s+drawing)?|GAD)\b.{0,60}\bculverts?\b', '\bculvert\s+(?:GAD|general\s+arrangement|working\s+drawing)\b']
+bridge_gad:
+  name: Bridge general arrangement drawings
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\b(?:general\s+arrangement(?:\s+drawing)?|GAD)\b.{0,60}\bbridges?\b', '\bbridge\s+(?:GAD|general\s+arrangement|working\s+drawing)\b']
+junction_layout:
+  name: Junction layouts
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\b(?:junction|intersection|interchange)\s+(?:layout|detail(?:ed)?\s+drawing)\b']
+signs_markings:
+  name: Road signs and markings drawings
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 85
+  patterns: ['\broad\s+furniture\s+drawing\b', '\b(?:road\s+)?signs?\s*(?:and|&)\s*markings?\s+(?:layout|drawing)\b']
+toll_plaza_layout:
+  name: Toll plaza layouts
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 86
+  patterns: ['\btoll\s+plaza\s+(?:layout|general\s+arrangement|GAD)\b']
+bus_bay_layout:
+  name: Bus bay layouts
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 86
+  patterns: ['\bbus[\s-]*bay\s+(?:layout|general\s+arrangement|detail\s+drawing)\b']
+rest_area_layout:
+  name: Rest area layouts
+  drawing: true
+  clause: TOR 10.7(3)(ix), p. 86
+  patterns: ['\brest\s+area\s+(?:layout|general\s+arrangement|detail\s+drawing)\b']
+drainage_layout:
+  name: Drainage layouts
+  drawing: true
+  clause: TOR 10.7(3)(ix), pp. 85-86
+  patterns: ['\bdrainage\s+(?:layout|plan|detail\s+drawing)\b']
