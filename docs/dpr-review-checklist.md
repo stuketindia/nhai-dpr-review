@@ -72,7 +72,7 @@
 | B2 | History, geography, climate; necessity of the project | SP19 App. 9 1.1 (iii)–(iv) | No | Partly |
 | B3 | Economic profile of the region and of the project influence area, last 10 years | S2-4.1, 4.2; SP19 App. 9 1.1 (v) | AI `AI-B3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | B4 | Start and end chainage, villages and districts; location on state and district maps | S1-2.4 to 2.6 | Partly auto `COMP-LOCATION`, `LIMITS-MATCH` (statements and title ranges; state/district map adequacy manual) | Yes (presence and match with Schedule A) |
-| B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Partly auto `SEC-LENGTH` (schedule sections), `LEN-MR-PATSC`, `LEN-MR` (design and existing length, Main Report and PATSC) | Yes, extend to project length across documents |
+| B5 | Project length stated equals end chainage minus start chainage, in every document | PATSC slide 2, 15 | Partly auto `SEC-LENGTH`, `LEN-MR-PATSC`, `LEN-MR`, `LEN-RANGE`, `LEN-TCS` (stated lengths vs each document's chainage range and the TCS schedule; cost estimate length not compared) | Yes, extend to project length across documents |
 | B6 | Existing lanes, pavement type, existing ROW, number and location of major and minor bridges, level crossings, ROB/RUB | S1-2.9 to 2.13 | Partly auto `COMP-EXISTING`, `EXIST-ROW-LEN` (statements and ROW length sum; bridge/crossing locations and adequacy manual) | Yes |
 | B7 | Road inventory every 500 m and at each change: carriageway width and surfacing, shoulder type and width | TOR 4.11.3.1 (iii), (iv) | No | Needs doc (inventory appendix) |
 | B8 | Land use every km; terrain; water bodies at every occurrence; embankment height or cut depth every 200 m | TOR 4.11.3.1 (i), (ii), (ix), (x) | No | Needs doc |
@@ -145,7 +145,7 @@
 | E14 | Median, earthen shoulder, ROW, service road and footpath widths as per SP:84 | SP84 §1, §2 | No | Yes (TCS drawings) |
 | E15 | Refuge lane of 50 m every 2 km (where the TOR asks) | TOR 4.12.3 (4)(iii) | No | Partly |
 | E16 | Sections with geometric deficiencies identified and improved | TOR 4.12.3 (2) | AI `AI-E16` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| E17 | Deviations from design standards listed with reasons (Schedule D / Design Report) | TOR 10.7 (3)(ii) | Used by `GEO-R-DES`, `GEO-SPEED-DEV` | Yes |
+| E17 | Deviations from design standards listed with reasons (Schedule D / Design Report) | TOR 10.7 (3)(ii) | Partly auto: findings of `GEO-R-ABS`, `GEO-R-DES`, `GEO-GRADE-RUL`, `TCS-PS`, `STR-*-VC/HC`, `GEO-K-*` become Advisory with the Schedule D deviation cited when one covers them (reasons and approval manual) | Yes |
 | E18 | Hill roads: hairpin bends and steep grades avoided; cross-sections every 25 m | TOR hill supplement 4.12.1, 4.12.3 | No | Partly |
 
 ## F. Junctions, access and service roads
@@ -364,7 +364,7 @@
 | U2 | Section lengths in the schedules equal their chainages | arithmetic | Auto `SEC-LENGTH` | Yes |
 | U3 | Schedule B structures and junctions match the drawings and Main Report | consistency | Auto `XD-SCHB-DRAW`, `XD-SPAN`, `STR-JUNCTIONS` | Yes |
 | U4 | Schedule C facilities match drawings and BOQ | consistency | Auto `FAC-TRUCK-LAYBY`, `RF-BUS-SHELTER`; Manual `FAC-*` | Yes |
-| U5 | Schedule D lists every deviation from the manual | consistency | Used by `GEO-R-DES`, `GEO-SPEED-DEV` | Yes |
+| U5 | Schedule D lists every deviation from the manual | consistency | Partly auto: the same rules keep full severity where Schedule D lists no matching deviation (width and sight-distance limits need IRC:SP:84 text) | Yes |
 
 ## V. Drawings
 

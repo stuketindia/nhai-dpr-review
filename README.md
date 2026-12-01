@@ -51,7 +51,7 @@ Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab
 
 ## Rules shipped (editable)
 
-153 checks: 109 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+155 checks: 111 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values

@@ -139,7 +139,7 @@
   title: Crest curve K below stopping-sight-distance requirement
   category: Geometry
   severity: Major
-  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Crest}],
+  params: {deviation_keywords: ["sight distance"], table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Crest}],
            limit_by: {field: design_speed_kmph, map: {"100": 73.6, "80": 38.4}}, tolerance: 0.05}
   clause: "IRC:SP:23 (summit curves, eye 1.2 m, object 0.15 m) with SSD from IRC:SP:84-2019 Table 2.7"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
@@ -152,7 +152,7 @@
   title: Sag curve K below headlight-sight-distance requirement
   category: Geometry
   severity: Major
-  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Sag}],
+  params: {deviation_keywords: ["sight distance"], table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Sag}],
            limit_by: {field: design_speed_kmph, map: {"100": 41.5, "80": 27.93}}, tolerance: 0.05}
   clause: "IRC:SP:23 (valley curves, headlight sight distance = SSD) with SSD from IRC:SP:84-2019 Table 2.7"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
@@ -206,7 +206,7 @@
   title: VUP vertical clearance below minimum
   category: Structures
   severity: Critical
-  params: {table: structures, field: clearance_m, op: ">=", limit: 5.5, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 5.5, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (VUP 5.5 m vertical, 20 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -219,7 +219,7 @@
   title: VUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 20, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 20, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -232,7 +232,7 @@
   title: LVUP vertical clearance below minimum
   category: Structures
   severity: Critical
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (LVUP 4 m vertical, 12 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -245,7 +245,7 @@
   title: LVUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 12, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 12, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -258,7 +258,7 @@
   title: SVUP vertical clearance below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (SVUP 4 m vertical, 7 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -271,7 +271,7 @@
   title: SVUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 7, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 7, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -284,7 +284,7 @@
   title: Pedestrian/cattle underpass clearance below SVUP minimum
   category: Structures
   severity: Advisory
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}],
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}],
            confidence_cap: orange, confidence_note: "the 2019 manual has no PUP class; SVUP limit applied by analogy"}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (the 2019 manual has no separate PUP class; SVUP limits used)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
@@ -1931,6 +1931,28 @@
   clause: "RFP Appendix VII S2-9.2 to 9.4 (HFL stated); IRC:5 (bridge levels and freeboard above HFL); checklist J3, J4"
   suggested_fix: "Show the HFL at every bridge on the longitudinal profile."
   message_template: "{name} not found on the {doc_label}."
+
+- rule_id: LEN-TCS
+  enabled: true
+  check_type: match
+  title: "Length covered by the TCS schedule differs from the Main Report's design length"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: tcs_schedule, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5); the TCS schedule assigns a cross section to the whole length"
+  suggested_fix: "Make the TCS schedule cover the whole design length, or correct the stated length."
+  message_template: "{name}: the Main Report gives {a} km, the TCS schedule covers {b} km."
+
+- rule_id: LEN-RANGE
+  enabled: true
+  check_type: match
+  title: "Stated design length differs from the document's own chainage range"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: schedule_a, fields: [length_km], tolerance: 0.006}
+  clause: "Project length = end chainage - start chainage (checklist B5)"
+  suggested_fix: "Correct the stated length or the stated chainage range."
+  message_template: "{name}: the Main Report gives {a} km; Schedule A's design chainage range spans {b} km."
 
 - rule_id: COST-RATES
   enabled: true
