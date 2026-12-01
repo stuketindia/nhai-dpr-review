@@ -29,15 +29,15 @@ def pptx_chunks(fi: FileInfo) -> Iterator[Chunk]:
 
 
 def kmz_points(fi: FileInfo) -> list[tuple[float, float]]:
-    """All (lon, lat) pairs in the KML's <coordinates> elements, in file order."""
-    if fi.path.suffix.lower() == ".kml":
-        kml = fi.path.read_text(errors="ignore")
-    else:
-        with zipfile.ZipFile(fi.path) as z:
-            name = next(n for n in z.namelist() if n.lower().endswith(".kml"))
-            kml = z.read(name).decode("utf-8", errors="ignore")
-    pts = []
-    for block in re.findall(r"<coordinates>(.*?)</coordinates>", kml, re.S):
+    """All (lon, lat) pairs in the KML's <coordinates> elements, in file order. Untrusted input: size-capped and read
+    with str.find (linear), stopping at the first element left unclosed."""
+    from .alignment import _between, _kml_text
+    kml = _kml_text(fi.path)
+    if kml is None:
+        return []
+    pts, pos = [], 0
+    while (got := _between(kml, "<coordinates>", "</coordinates>", pos)) is not None:
+        block, pos = got
         for tok in block.split():
             parts = tok.split(",")
             if len(parts) >= 2:

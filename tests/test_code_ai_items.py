@@ -161,3 +161,27 @@ def test_physical_features_on_nh753b_plan_profile(sample):
     kinds = {f.value_norm for f in parse_report_items(pp) if f.field == "kind"}
     assert "pp_utilities" in kinds
     assert not {"pp_trees", "pp_buildings", "pp_underground"} & kinds
+
+
+def test_kml_with_unclosed_placemarks_is_read_in_linear_time(tmp_path):
+    """Untrusted KML: many '<Placemark>' openings with no closing tag must not make the reader quadratic."""
+    import time
+
+    from dpr_ingest.parsers.alignment import parse_kmz_markers, placemark_names
+    p = tmp_path / "bad.kml"
+    p.write_text("<kml>" + "<Placemark><Point><coordinates>" * 30000 + "</kml>")
+    fi = inspect(p)
+    t = time.perf_counter()
+    assert parse_kmz_markers(fi) == [] and placemark_names(p) == []
+    assert time.perf_counter() - t < 1.0
+
+
+def test_kmz_points_reads_unclosed_coordinates_in_linear_time(tmp_path):
+    import time
+
+    from dpr_ingest.parsers.other import kmz_points
+    p = tmp_path / "bad.kml"
+    p.write_text("<kml><coordinates>1.0,2.0 3.0,4.0</coordinates>" + "<coordinates>5,6" * 30000 + "</kml>")
+    t = time.perf_counter()
+    assert kmz_points(inspect(p)) == [(1.0, 2.0), (3.0, 4.0)]
+    assert time.perf_counter() - t < 1.0

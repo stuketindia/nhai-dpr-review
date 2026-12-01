@@ -7,7 +7,9 @@ than its arc), so each pair also records its excess. On NH-753B the excess runs 
 over a few markers (the marker is the label's position, set off the centreline on curves), so a marker set off its
 chainage cannot be told from a label offset: the rule on it (KMZ-MARKERS) ships switched off, limits to confirm.
 
-The KML is untrusted input: only the first .kml entry is read, and only if its size is within MAX_KML_BYTES."""
+The KML is untrusted input: only the first .kml entry is read, and only if its size is within MAX_KML_BYTES. It is
+tokenized with str.find from a moving offset (no backtracking regex over the whole file), so a file of unclosed tags
+is read in linear time, and at most MAX_PLACEMARKS placemarks are read."""
 from __future__ import annotations
 
 import math
@@ -21,8 +23,49 @@ from ..models import Fact, Method, Source
 from .summary import _fact
 
 MAX_KML_BYTES = 60 * 1024 * 1024
+MAX_PLACEMARKS = 200_000
 NAME = re.compile(r"^\s*(\d{1,4})\s*\+\s*(\d{3})\s*$")
-PLACEMARK = re.compile(r"<Placemark\b[^>]*>(.*?)</Placemark>", re.S)
+COORD = re.compile(r"\s*([-\d.]+)\s*,\s*([-\d.]+)")
+
+
+def _placemarks(kml: str):
+    """Bodies of <Placemark ...>...</Placemark> in file order; stops at the first one left unclosed."""
+    pos = 0
+    for _ in range(MAX_PLACEMARKS):
+        i = kml.find("<Placemark", pos)
+        if i < 0:
+            return
+        j = kml.find(">", i)
+        if j < 0:
+            return
+        if kml[i + 10] not in "> \t\r\n/":   # '<PlacemarkX': not this tag
+            pos = j + 1
+            continue
+        k = kml.find("</Placemark>", j)
+        if k < 0:
+            return
+        yield kml[j + 1:k]
+        pos = k + 12
+
+
+def _between(body: str, start: str, end: str, frm: int = 0) -> tuple[str, int] | None:
+    i = body.find(start, frm)
+    if i < 0:
+        return None
+    j = body.find(end, i + len(start))
+    return (body[i + len(start):j], j) if j >= 0 else None
+
+
+def _name(body: str) -> str | None:
+    got = _between(body, "<name>", "</name>")
+    return got[0] if got else None
+
+
+def _point(body: str) -> tuple[float, float] | None:
+    p = body.find("<Point")
+    got = _between(body, "<coordinates>", "</coordinates>", p) if p >= 0 else None
+    m = COORD.match(got[0]) if got else None
+    return (float(m.group(1)), float(m.group(2))) if m else None
 
 
 def _kml_text(path: Path) -> str | None:
@@ -47,11 +90,7 @@ def placemark_names(path: Path) -> list[str | None]:
     kml = _kml_text(path)
     if kml is None:
         return []
-    out = []
-    for m in PLACEMARK.finditer(kml):
-        name = re.search(r"<name>(.*?)</name>", m.group(1), re.S)
-        out.append(name.group(1).strip() if name else None)
-    return out
+    return [(n.strip() if (n := _name(body)) is not None else None) for body in _placemarks(kml)]
 
 
 def parse_kmz_markers(fi: FileInfo) -> list[Fact]:
@@ -59,17 +98,14 @@ def parse_kmz_markers(fi: FileInfo) -> list[Fact]:
     if kml is None:
         return []
     markers: dict[float, tuple[str, tuple[float, float], int]] = {}
-    for i, m in enumerate(PLACEMARK.finditer(kml), start=1):
-        body = m.group(1)
-        name = re.search(r"<name>(.*?)</name>", body, re.S)
-        point = re.search(r"<Point\b.*?<coordinates>\s*([-\d.]+)\s*,\s*([-\d.]+)", body, re.S)
-        if not name or not point:
-            continue
-        nm = NAME.match(name.group(1))
-        if not nm:
+    for i, body in enumerate(_placemarks(kml), start=1):
+        name = _name(body)
+        nm = NAME.match(name) if name is not None else None
+        point = _point(body) if nm else None
+        if point is None:
             continue
         km = int(nm.group(1)) + int(nm.group(2)) / 1000
-        markers.setdefault(km, (name.group(1).strip(), (float(point.group(1)), float(point.group(2))), i))
+        markers.setdefault(km, (name.strip(), point, i))
     if len(markers) < 2:
         return []
     doc = fi.doc_type.value
