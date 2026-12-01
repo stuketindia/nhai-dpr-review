@@ -67,6 +67,8 @@ def _field_fact_ids(st: Store, row: dict, fields: list[str]) -> list[int]:
     # flat columns are named after fields except a few (type <- structure_type, status <- remarks)
     alias = {"type": "structure_type", "status": "remarks"}
     want = {alias.get(f, f) for f in fields}
+    if row.get("param") and want & {"value", "param"}:
+        want.add(row["param"])  # design_params: one fact per row, its field is the parameter's name
     q = ",".join("?" * len(ids))
     return [r["id"] for r in st.query(f"SELECT id, field FROM facts WHERE id IN ({q})", tuple(ids))
             if r["field"] in want]
