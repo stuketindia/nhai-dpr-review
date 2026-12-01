@@ -36,7 +36,14 @@ def load_approved(path: Path | None) -> None:
     _APPROVED = {}
     if path and Path(path).exists():
         data = yaml.safe_load(Path(path).read_text()) or {}
-        _APPROVED = {k: tuple(str(x) for x in (v or [])) for k, v in data.items() if k in vocab()}
+        _APPROVED = {k: tuple(str(x) for x in (v or [])) for k, v in data.items()
+                     if k in vocab() or k.startswith("doc_type:")}
+
+
+def approved_doctype(file_id: str) -> str | None:
+    """The document kind an officer confirmed for this file (by its content fingerprint), if any."""
+    v = _APPROVED.get(f"doc_type:{file_id}")
+    return v[0] if v else None
 
 
 def approved() -> dict[str, tuple[str, ...]]:
@@ -89,3 +96,25 @@ def find_sheet(wb, key: str):
         if n is not None:
             return wb[n]
     raise KeyError(key)
+
+
+def _norm(s) -> str:
+    return " ".join(str(s or "").split()).lower()
+
+
+def column_header(key: str, headers) -> str | None:
+    """The header (as written) of the column this key names: a built-in name or an added one, equal after case and
+    spacing are folded. None when the sheet has no such column."""
+    want = {_norm(n) for n in list(entry(key).get("columns", [])) + list(extra(key))}
+    return next((h for h in headers if _norm(h) in want), None)
+
+
+def match_label(key: str, label: str) -> bool:
+    """A schedule table column label: built-in patterns test the label with spaces removed, in lower case (as the
+    schedule parser always has). An added name must appear whole in the label after case and spacing are folded:
+    the parser joins stacked header cells ('Design Chainage (Km) From'), and earlier rules (from / to) win first."""
+    squeezed = re.sub(r"\s+", "", str(label or "").lower())
+    if squeezed and any(re.search(p, squeezed) for p in entry(key).get("patterns", [])):
+        return True
+    have = _norm(label)
+    return any(a and a in have for a in (_norm(x) for x in extra(key)))

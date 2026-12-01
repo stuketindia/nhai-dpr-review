@@ -22,7 +22,7 @@ from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_j
 from .parsers.pdf_text import chunks
 from .parsers.completeness import parse_drawing_sheets, parse_existing_row_lengths, parse_report_items
 from .project_limits import choose_limits, limit_facts
-from .recovery import missing, recover
+from .recovery import classify_unknown, missing, recover
 from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
 from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params, parse_msa_tables,
                                   parse_pavement_design, parse_pcu_projection)
@@ -65,7 +65,7 @@ def _project_facts(fi: FileInfo) -> list[Fact]:
 def _cached(cache: Path, fi: FileInfo, name: str, fn):
     from . import names
     fp = names.fingerprint()  # officer-approved names change what parsers read
-    p = cache / f"{fi.file_id}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
+    p = cache / f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
     if p.exists():
         return json.loads(p.read_text())
     data = fn()
@@ -152,10 +152,21 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
     st.commit()
     unreadable: list[dict] = []
     for fi in files:
+        # 0. a file no rule could classify: the AI may name its kind, kept only if that kind's parser verifies
+        recovered_type: list[Fact] | None = None
+        if llm and fi.doc_type == DocType.unknown:
+            try:
+                dt, marked, sugg = classify_unknown(fi, llm, ctx, cache / "recovery")
+                if sugg:
+                    st.add_alias_suggestion(sugg)
+                if dt is not None:
+                    fi.doc_type, recovered_type = dt, marked
+            except Exception as exc:
+                llm_failed(f"classify {fi.name}", exc)
         st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, len(fi.text_pages),
                     json.dumps({"scanned_pages": fi.scanned_pages, "sheets": fi.sheets}))
         # 1. facts from deterministic parsers, each re-verified against its source
-        parsed = verify_all(_parse(fi, cache), ctx)
+        parsed = recovered_type if recovered_type is not None else verify_all(_parse(fi, cache), ctx)
         for f in parsed:
             if f.verification == Verification.failed:
                 st.reject(fi.file_id, f.field, f.value_raw, f.reason, f.model_dump(mode="json"))
@@ -164,7 +175,7 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         st.commit()
         # 1b. data this document should have given but did not (a sheet or heading named differently?)
         kept = [f for f in parsed if f.verification != Verification.failed]
-        if llm and missing(fi, kept):
+        if llm and recovered_type is None:  # missing record types, and columns a found sheet lacks
             try:
                 found, suggestions = recover(fi, kept, llm, ctx, cache / "recovery")
                 for f in found:
