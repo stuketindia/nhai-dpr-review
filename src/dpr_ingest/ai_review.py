@@ -128,26 +128,75 @@ NEAR_WHITE = 0xF0     # every colour channel above this on a white page is not m
 def _visible(c: dict, span: dict, page_rect) -> bool:
     col = span.get("color", 0)
     rgb = ((col >> 16) & 255, (col >> 8) & 255, col & 255)
+    x0, y0, x1, y1 = c["bbox"]  # centre, not box overlap: some glyphs (an 'i') have zero-width boxes
     return (span["size"] >= MIN_VISIBLE_PT and min(rgb) <= NEAR_WHITE and span.get("alpha", 255) > 0
-            and pymupdf.Rect(c["bbox"]).intersects(page_rect))
+            and page_rect.contains(pymupdf.Point((x0 + x1) / 2, (y0 + y1) / 2)))
+
+
+def _covers(page: pymupdf.Page, area: pymupdf.Rect) -> list[tuple[int, pymupdf.Rect]]:
+    """(drawing order, rectangle) of every opaque filled shape and image near `area`. A filled path is taken piece
+    by piece: a table's grid is one path of many thin rectangles, and its outline is not a cover."""
+    out = []
+    for d in page.get_drawings():
+        if d.get("fill") is None or (d.get("fill_opacity") or 0) <= 0 or not d["rect"].intersects(area):
+            continue
+        seq = d.get("seqno", -1)
+        pieces = [pymupdf.Rect(it[1]) for it in d["items"] if it[0] == "re"]
+        pieces += [pymupdf.Quad(it[1]).rect for it in d["items"] if it[0] == "qu"]
+        if not pieces or any(it[0] in ("l", "c") for it in d["items"]):
+            pieces.append(pymupdf.Rect(d["rect"]))  # a drawn outline (polygon): only its whole box is known
+        out += [(seq, r) for r in pieces if r.intersects(area)]
+    for k, (kind, r) in enumerate(page.get_bboxlog()):
+        if kind in ("fill-image", "fill-imgmask", "fill-shade") and pymupdf.Rect(r).intersects(area):
+            out.append((k, pymupdf.Rect(r)))
+    return out
+
+
+def _hidden_boxes(page: pymupdf.Page, area: pymupdf.Rect) -> list[pymupdf.Rect]:
+    """Boxes of characters in `area` that a reader cannot see, from the page's drawing order: text drawn in invisible
+    mode (render mode 3) or with zero opacity, and text an opaque filled shape or image drawn LATER covers. A cover
+    must be at least as tall and wide as the character, so table rules and underlines do not count."""
+    covers = _covers(page, area)
+    out = []
+    for span in page.get_texttrace():
+        mode_hidden = span.get("type") == 3 or span.get("opacity", 1) == 0
+        seq = span.get("seqno", -1)
+        for ch in span.get("chars", []):
+            box = pymupdf.Rect(ch[3])
+            if not box.intersects(area):
+                continue
+            centre = pymupdf.Point((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2)
+            covered = any(k > seq and r.contains(centre) and r.height >= 0.8 * box.height and r.width >= box.width
+                          for k, r in covers)
+            if mode_hidden or covered:
+                out.append(box)
+    return out
 
 
 def _invisible(page: pymupdf.Page, box, quote: str) -> bool:
-    """True unless the quote can be read from the VISIBLE characters inside its box alone: characters that are tiny,
-    near-white, fully transparent or off the page are removed first, so one hidden word ('completed') planted inside
-    an otherwise visible sentence makes the quote fail."""
-    rect = pymupdf.Rect(box)
-    lines = []
+    """True unless the quote can be read from the VISIBLE words inside its box alone, in the same word order the
+    source check uses (verify.words_in). A word is hidden when any of its characters is: tiny, near-white, fully
+    transparent, off the page, drawn in invisible mode, or covered by a filled shape or image drawn after it. So one
+    hidden word ('completed') planted inside a visible sentence fails the quote."""
+    rect = pymupdf.Rect(box) + (-12, -1.5, 12, 1.5)  # sideways slack: search and character boxes differ at line ends
+    hidden = _hidden_boxes(page, rect)
     for b in page.get_text("rawdict", clip=rect)["blocks"]:
         for line in b.get("lines", []):
-            kept = []
             for span in line["spans"]:
                 for c in span.get("chars", []):
-                    if not pymupdf.Rect(c["bbox"]).intersects(rect):
-                        continue
-                    kept.append(c["c"] if _visible(c, span, page.rect) else " ")
-            lines.append("".join(kept))
-    return not text_found(" ".join(lines), quote)
+                    if c["c"].strip() and not _visible(c, span, page.rect):
+                        hidden.append(pymupdf.Rect(c["bbox"]))
+    words = []
+    for w in page.get_text("words", clip=rect):
+        wr = pymupdf.Rect(w[:4])
+        area = wr.get_area()
+        if area > 0 and (wr & rect).get_area() / area < 0.6:
+            continue
+        gone = any(wr.contains(pymupdf.Point((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2)) for h in hidden)
+        if not gone:
+            words.append(w)
+    words.sort(key=lambda w: (w[5], w[6], w[7]))  # block, line, word: the order verify.words_in reads
+    return not text_found(" ".join(w[4] for w in words), quote)
 
 
 def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:

@@ -306,3 +306,71 @@ def test_failed_rerun_leaves_no_stale_answer(pkg, tmp_path):
         raise RuntimeError("quota")
     run_ai_checks(pkg, FakeLLM(boom), tmp_path / "c2", rules=[ai_rule()])
     assert "ai:AI-T1" not in answers(pkg)
+
+
+def _one_page_store(tmp_path, draw):
+    import pymupdf
+    from dpr_ingest.models import Chunk
+    from dpr_ingest.store import Store
+    pdf = tmp_path / "mr.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 140), "Seismic zone of the project is Zone III as per the code map.", fontsize=10)
+    draw(page)
+    doc.save(pdf)
+    text = " ".join(pymupdf.open(pdf)[0].get_text().split())
+    st = Store(tmp_path / "p.db")
+    st.init_schema()
+    st.add_file("f1", pdf, "mr.pdf", "main_report", "x", 1, 1)
+    st.add_chunk(Chunk(file_id="f1", page=1, bbox=(0, 0, 595, 842), section="Seismic", text=text))
+    return st
+
+
+def _kept_after(st, tmp_path, quotes):
+    from dpr_ingest.ai_review import run_ai_checks
+    run_ai_checks(st, FakeLLM({"answer": "yes", "reason": "r", "evidence": [{"passage": 1, "quote": q} for q in quotes]}),
+                  tmp_path / "c", rules=[ai_rule(keywords=["seismic", "audit"])])
+    return [f["value_raw"] for f in st.facts("ai_answer") if f["field"].startswith("quote_")]
+
+
+def test_invisible_render_mode_text_is_rejected(tmp_path):
+    st = _one_page_store(tmp_path, lambda page: page.insert_text(
+        (72, 100), "A road safety audit was completed at the design stage by experts.", fontsize=10, render_mode=3))
+    assert _kept_after(st, tmp_path, ["A road safety audit was completed at the design stage",
+                                      "Seismic zone of the project is Zone III"]) == ["Seismic zone of the project is Zone III"]
+
+
+def test_text_covered_by_a_later_white_box_is_rejected(tmp_path):
+    import pymupdf
+
+    def draw(page):
+        page.insert_text((72, 100), "A road safety audit was completed at the design stage by experts.", fontsize=10)
+        page.draw_rect(pymupdf.Rect(60, 85, 500, 105), color=None, fill=(1, 1, 1))   # painted over the line
+        page.draw_line((60, 145), (500, 145))                                           # a thin rule is not a cover
+    st = _one_page_store(tmp_path, draw)
+    assert _kept_after(st, tmp_path, ["A road safety audit was completed at the design stage",
+                                      "Seismic zone of the project is Zone III"]) == ["Seismic zone of the project is Zone III"]
+
+
+def test_real_report_sentences_count_as_visible(sample):
+    """No false rejections on ordinary pages: table grids drawn after text, zero-width glyphs, blue cover text."""
+    import pymupdf
+    from conftest import find
+    from dpr_ingest.ai_review import _invisible, _quote_box
+    checked = 0
+    for pat, pages in (("NH 753B Traffic Survey Report.pdf", range(30, 40)), ("*Pavement Design Report*.pdf", [0]),
+                       ("*Main Report*.pdf", [40, 56])):
+        doc = pymupdf.open(find(sample, pat))
+        for pno in pages:
+            page = doc[pno]
+            for b in page.get_text("blocks"):
+                words = b[4].split()
+                if len(words) < 12 or "...." in b[4]:
+                    continue
+                q = " ".join(words[2:10])
+                box = _quote_box(page, q, None)
+                if box is None:
+                    continue
+                checked += 1
+                assert not _invisible(page, box, q), (pat, pno + 1, q)
+    assert checked > 50
