@@ -46,6 +46,7 @@ EXAMPLES = {
     "rigid_k_value": ("Modulus of subgrade reaction of subgrade, MPa/m 55", "Modulus of elasticity of steel 200000 MPa"),
     "rigid_flexural": ("28-day Flexural strength of cement concrete, MPa 4.50", "Compressive strength of concrete M-40"),
     "rigid_cvpd": ("Design traffic CVPD 3483 in the design year", "Commercial vehicles were counted at two stations"),
+    "hfl": ("HFL 112.450 m at the bridge site", "Bridges shall be high level bridges."),
 }
 
 

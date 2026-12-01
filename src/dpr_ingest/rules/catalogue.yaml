@@ -548,7 +548,7 @@
   title: "Bus bays provided at built-up locations"
   category: Facilities
   severity: Major
-  params: {what: "bus bays and shelters listed in Schedule C serve the villages and built-up stretches listed in Schedule A, on both sides", docs: [schedule_c, schedule_a]}
+  params: {what: "each bus bay is placed at a built-up location it serves (Schedule A gives built-up stretches in existing chainage and the drawings give bus bays in design chainage, so the tool cannot compare them safely)", docs: [schedule_c, schedule_a]}
   clause: "IRC:SP:84-2019 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -582,7 +582,7 @@
   title: "Schedule C road furniture quantities match the BOQ"
   category: Facilities
   severity: Major
-  params: {what: "numbers of km stones, hectometre stones, signs and the lengths of markings in Schedule C match the road furniture items in the cost estimate", docs: [schedule_c, cost_estimate]}
+  params: {what: "Schedule C road furniture quantities (signs, markings, studs) match the BOQ (bus bay, shelter and truck lay-bye counts are compared by SUM-FEATURES-SCHC / SUM-FEATURES-RF)", docs: [schedule_c, cost_estimate]}
   clause: "cross-document"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -883,7 +883,7 @@
   title: "Bridge clearance above HFL"
   category: Structures
   severity: Critical
-  params: {what: "the vertical clearance and freeboard above the HFL for each bridge are adequate", docs: [schedule_b, plan_profile]}
+  params: {what: "the vertical clearance and freeboard above the HFL for each bridge are adequate (whether an HFL is stated at all is checked by STR-HFL-SCHB / STR-HFL-PP)", docs: [schedule_b, plan_profile]}
   clause: "IRC:5 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -1846,6 +1846,91 @@
   clause: "IRC:58-2015 design inputs (checklist G24): code, modulus of subgrade reaction, flexural strength, CVPD"
   suggested_fix: "State each rigid pavement design input in the Pavement Design Report."
   message_template: "{name} not found in the {doc_label}."
+
+- rule_id: SUM-FEATURES-SCHB
+  enabled: true
+  check_type: match
+  title: "Number of a structure type differs between the Main Report and Schedule B"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: main_report, doc_b: schedule_b, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "Schedule B's count merges a structure listed in two of its tables (same type within 50 m); generic 'culverts' in Schedule B are counted as box culverts"}
+  clause: "Consistency of the DPR (checklist K10): structure counts equal across the Main Report and Schedule B (Concession Agreement schedule of the works)"
+  suggested_fix: "Make the Main Report's count match the structures Schedule B lists, or correct Schedule B."
+  message_template: "Number of {name}: the Main Report gives {a}, Schedule B lists {b}."
+
+- rule_id: SUM-FEATURES-PP
+  enabled: true
+  check_type: match
+  title: "Number of a structure type differs between Schedule B and the Plan & Profile drawings"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: schedule_b, doc_b: plan_profile, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "counts merge repeats of one type within 50 m; a structure drawn under another type label shows as one too many in one count and one too few in another"}
+  clause: "Consistency of the DPR (checklist K10): every structure in Schedule B is on the drawings and vice versa"
+  suggested_fix: "Find the structure that is listed in one and not the other (XD-SCHB-DRAW lists them by chainage)."
+  message_template: "Number of {name}: Schedule B lists {a}, the Plan & Profile drawings show {b}."
+
+- rule_id: SUM-FEATURES-SCHC
+  enabled: true
+  check_type: match
+  title: "Number of a facility differs between the Main Report and Schedule C"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: main_report, doc_b: schedule_c, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "a facility on both sides may be counted once or twice; the officer should compare the lists"}
+  clause: "Consistency of the DPR (checklist M8): facility counts equal across the Main Report and Schedule C"
+  suggested_fix: "Make the Main Report's count match Schedule C's list."
+  message_template: "Number of {name}: the Main Report gives {a}, Schedule C gives {b}."
+
+- rule_id: SUM-FEATURES-RF
+  enabled: true
+  check_type: match
+  title: "Number of a facility differs between Schedule C and the road furniture drawings"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: schedule_c, doc_b: road_furniture, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "a facility on both sides may be counted once or twice; the officer should compare the lists"}
+  clause: "Consistency of the DPR (checklist M8): facilities in Schedule C are those drawn"
+  suggested_fix: "Find the facility drawn but not listed, or listed but not drawn (RF-BUS-SHELTER lists shelters by chainage)."
+  message_template: "Number of {name}: Schedule C gives {a}, the road furniture drawings show {b}."
+
+- rule_id: ENV-LEN-MATCH
+  enabled: true
+  check_type: match
+  title: "Length through a protected area differs between the Main Report and the presentation"
+  category: Environment
+  severity: Major
+  params: {link_type: env_length, doc_a: main_report, doc_b: presentation, fields: [length_km], tolerance: 0.006}
+  clause: "Consistency of the DPR (checklist N9); lengths on the existing highway are compared only with lengths on the existing highway, project lengths with project lengths"
+  suggested_fix: "State one length for each protected area on each basis."
+  message_template: "Length through the {name}: the Main Report gives {a} km, the presentation {b} km."
+
+- rule_id: STR-HFL-SCHB
+  enabled: true
+  check_type: required_item
+  title: "No high flood level stated in Schedule B"
+  category: Structures
+  severity: Major
+  params:
+    doc: schedule_b
+    kinds: [hfl]
+  clause: "RFP Appendix VII S2-9.2 to 9.4 (HFL stated); IRC:5 (bridge levels and freeboard above HFL); checklist J3, J4"
+  suggested_fix: "State the HFL (and the deck or soffit level) for every bridge in Schedule B."
+  message_template: "{name} not found in {doc_label}."
+
+- rule_id: STR-HFL-PP
+  enabled: true
+  check_type: required_item
+  title: "No high flood level shown on the Plan & Profile drawings"
+  category: Structures
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [hfl]
+  clause: "RFP Appendix VII S2-9.2 to 9.4 (HFL stated); IRC:5 (bridge levels and freeboard above HFL); checklist J3, J4"
+  suggested_fix: "Show the HFL at every bridge on the longitudinal profile."
+  message_template: "{name} not found on the {doc_label}."
 
 - rule_id: COST-RATES
   enabled: true

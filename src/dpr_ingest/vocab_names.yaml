@@ -246,6 +246,18 @@ col.sched.status:
   describe: "in a Schedule A/B/C/D table, the new / reconstruction status column"
   examples: []
 
+col.sched.footpath_left:
+  kind: label
+  patterns: ['footpath.*(?:left|lhs)$']
+  describe: "in a Schedule A/B/C/D table, the left-hand footpath width (a footpath column split into left and right)"
+  examples: []
+
+col.sched.footpath_right:
+  kind: label
+  patterns: ['footpath.*(?:right|rhs)$']
+  describe: "in a Schedule A/B/C/D table, the right-hand footpath width (a footpath column split into left and right)"
+  examples: []
+
 col.sched.footpath:
   kind: label
   patterns: ['footpath']
@@ -310,6 +322,12 @@ col.sched.structure_name:
   kind: label
   patterns: ['structure|culverttype|nameof']
   describe: "in a Schedule A/B/C/D table, the structure type / name column"
+  examples: []
+
+col.sched.width_sr:
+  kind: label
+  patterns: ['width.*\)sr$|widthsr$']
+  describe: "in a Schedule A/B/C/D table, the service-road part of a width column split into MCW and SR"
   examples: []
 
 col.sched.width:

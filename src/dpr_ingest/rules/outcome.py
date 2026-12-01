@@ -45,7 +45,8 @@ TABLE_DOCS = {
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
-    "feature_counts": ["main_report", "presentation"], "cost_lines": ["main_report", "presentation"],
+    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture"],
+    "cost_lines": ["main_report", "presentation"], "env_lengths": ["main_report", "presentation"],
     "land_areas": ["main_report", "presentation"], "project_lengths": ["main_report", "presentation"],
     "toll_gaps": ["main_report", "presentation"], "clearances": ["main_report", "presentation"],
     "traffic_stations": ["traffic_report"], "traffic_survey_summaries": ["traffic_report"],
@@ -67,6 +68,7 @@ NOUN = {
     "junction_counts": "junction counts", "feature_counts": "feature counts", "cost_lines": "cost abstract lines",
     "traffic_stations": "count stations", "traffic_survey_summaries": "survey summaries", "vdfs": "VDF values",
     "base_traffic": "base-year traffic figures", "projection_spans": "traffic projections",
+    "env_lengths": "protected-area lengths",
     "land_areas": "land figures", "project_lengths": "project lengths", "toll_gaps": "toll plaza spacings",
     "clearances": "clearances",
 }

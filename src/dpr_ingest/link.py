@@ -199,12 +199,24 @@ def _vdfs(st: Store) -> int:
     return n
 
 
+def _env_lengths(st: Store) -> int:
+    """The same protected area on the same basis (existing highway / project length), in two places."""
+    rows = st.query("SELECT doc_type, record_key, kind, basis FROM env_lengths")
+    n = 0
+    for a, b in combinations(rows, 2):
+        if a["kind"] == b["kind"] and a["basis"] == b["basis"]:
+            st.add_link("env_length", a["record_key"], b["record_key"], 1.0, 0.0, "same_area_and_basis",
+                        f"{a['kind']} / {a['basis']}")
+            n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
          + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
          + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
-         + _kind_pairs(store, "clearances", "clearance") + _vdfs(store))
+         + _kind_pairs(store, "clearances", "clearance") + _vdfs(store) + _env_lengths(store))
     limits = store.query("SELECT record_key FROM project_limits")
     for a, b in combinations(limits, 2):
         store.add_link("project_limits", a["record_key"], b["record_key"], 1.0, None,

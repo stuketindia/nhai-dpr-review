@@ -120,3 +120,26 @@ def test_min_span_and_count_diameter_format(scha, schb):
     assert pipes_a and min(f.value_norm for f in pipes_a) == 0.6  # Schedule A writes '1 0.6' (count, diameter)
     vup = {f.field: f for f in schb[1] if f.record_key == "schedule_b:VUP@130+250"}
     assert vup["min_span_m"].value_norm == 20.0
+
+
+def test_table_caption_gives_the_structure_type(sample):
+    """Schedule B p. 40 lists minor bridges under a caption 'Minor Bridge', inside section 7.2.8 (culverts): the
+    caption, not the section heading, says what they are."""
+    from dpr_ingest.inventory import inspect
+    from dpr_ingest.parsers.pdf_tables import parse_schedule_structures
+    fi = inspect(find(sample, "Schedule B*.pdf"))
+    facts = parse_schedule_structures(fi)
+    types = {}
+    for f in facts:
+        if f.field == "structure_type":
+            types[f.record_key] = (f.value_norm, f.value_raw)
+    by_type = {}
+    for v, _ in types.values():
+        by_type[v] = by_type.get(v, 0) + 1
+    assert any(k.endswith("@119+192") and v == ("MNB", "Minor Bridge") for k, v in types.items())
+    assert by_type.get("MNB", 0) >= 19 and by_type.get("CULVERT", 0) == 92   # 2 'Canal Syphon' rows excluded
+    assert not any(k.endswith(("@119+575", "@120+285")) for k in types)
+    from dpr_ingest.pipeline import verify_all
+    from dpr_ingest.verify import VerifyContext
+    out = verify_all(facts, VerifyContext(paths={fi.file_id: fi.path}))
+    assert not [f for f in out if f.field == "structure_type" and f.verification.value == "failed"]

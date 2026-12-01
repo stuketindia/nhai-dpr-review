@@ -21,7 +21,8 @@ CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness",
               "Pavement", "Traffic", "Road furniture", "Design standards", "Environment")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line", "land",
-              "length", "clearance", "project_limits", "vdf_survey", "vdf_used")
+              "length", "clearance", "project_limits", "vdf_survey", "vdf_used",
+              "env_length")
 
 
 class CheckType(str, Enum):
@@ -153,7 +154,7 @@ class Rule(BaseModel):
                      "design_param": "design_params", "facility": "facilities",
                      "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
                      "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-                     "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs"}.get(
+                     "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")

@@ -217,7 +217,7 @@
 | J1 | Hydrological and hydraulic study per IRC:SP:13 and IRC:5 | TOR 4.11.4.2; S2-9.1 | No | Needs doc (Design Report Part II) |
 | J2 | HFL, LWL, LBL, scour level, design discharge, linear waterway, foundation depth, SBC, clearances, free board, seismic and wind data determined | TOR 4.12.6 (1) | No | Needs doc |
 | J3 | High flood level, water table and ponded water level stated | S2-9.2 to 9.4; S4-4.16 to 4.18 | AI `AI-J3` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| J4 | Bridge clearance and road level above HFL with free board | IRC:5; SP84 | Manual `STR-HFL` | Yes, once HFL is read |
+| J4 | Bridge clearance and road level above HFL with free board | IRC:5; SP84 | Partly auto `STR-HFL-SCHB`, `STR-HFL-PP` (HFL stated at all); Manual `STR-HFL` (clearance and freeboard) | Yes, once HFL is read |
 | J5 | Hydraulic parameters based on correct data and field survey | WM (j) | No | Judgement |
 | J6 | Roadside drainage designed for the whole length and tied into cross drainage; outfalls shown | TOR 4.1 (xiv), 4.12.7 (1), (3) | AI `AI-J6` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | J7 | Special drainage at superelevated sections, high embankments, cuts and urban sections | TOR 4.12.7 (2) | No | Partly |
@@ -240,7 +240,7 @@
 | K7 | Pipe culvert diameter not below the minimum; existing pipes below 900 mm replaced | SP84 | Auto `STR-PIPE-NEW`, `STR-PIPE-OLD` | Yes |
 | K8 | Every Schedule B structure appears on the P&P drawings | consistency | Auto `XD-SCHB-DRAW` | Yes |
 | K9 | Span arrangement equal in Schedule B and drawings | consistency | Auto `XD-SPAN` | Yes |
-| K10 | Structure counts by type equal across Schedule B, Main Report, PATSC and cost estimate | consistency; PATSC slides 15, 16 | Partly auto `SUM-FEATURES`, `SUM-FEATURES-MR` (Main Report vs PATSC; Schedule B and cost estimate not yet) | Yes |
+| K10 | Structure counts by type equal across Schedule B, Main Report, PATSC and cost estimate | consistency; PATSC slides 15, 16 | Partly auto `SUM-FEATURES`, `SUM-FEATURES-MR`, `SUM-FEATURES-SCHB`, `SUM-FEATURES-PP` (Main Report, PATSC, Schedule B, drawings; cost estimate not yet) | Yes |
 | K11 | Retaining walls where land is not enough for slopes; RE wall on techno-economic grounds | TOR 4.12.6 (11) | AI `AI-K11` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | K12 | Protection and river training works designed where needed | TOR 4.12.1 (xv), 4.12.6 (10) | No | Partly |
 | K13 | Structures with inadequate width widened or reconstructed as per MoRTH | TOR 4.12.6 (7) | No | Partly |
@@ -272,7 +272,7 @@
 | M5 | Bus shelters in Schedule C appear on the furniture drawings, same side | consistency | Auto `RF-BUS-SHELTER` | Yes |
 | M6 | Truck lay-byes in Schedule C appear on the drawings | consistency | Auto `FAC-TRUCK-LAYBY` | Yes |
 | M7 | Rest areas, parking, weighing stations about every 50 km; type of weighing system justified | TOR 4.12.11 | AI `AI-M7` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| M8 | Facility counts equal across Schedule C, Main Report, PATSC and BOQ | consistency | Partly auto `SUM-FEATURES` (Main Report vs PATSC); Manual `FAC-FURNITURE-QTY` | Yes |
+| M8 | Facility counts equal across Schedule C, Main Report, PATSC and BOQ | consistency | Partly auto `SUM-FEATURES`, `SUM-FEATURES-SCHC`, `SUM-FEATURES-RF` (Main Report, PATSC, Schedule C, road furniture drawing; BOQ not yet); Manual `FAC-FURNITURE-QTY` | Yes |
 | M9 | Plantation stretch lengths equal their chainages | arithmetic | Auto `FAC-PLANTATION` | Yes |
 | M10 | Arboriculture and landscaping plan; trees retained or transplanted where possible | TOR 4.12.9 | AI `AI-M10` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | M11 | Petrol pumps per OISD guidelines | TOR 4.12.11 | No | Partly |
@@ -289,7 +289,7 @@
 | N6 | Public consultation with dates and outcomes | S2-12.2 to 12.4; S4-7.2, 12.7 | No | Needs doc |
 | N7 | RAP based on a 25 % socio-economic survey and a 100 % census of affected people | TOR 4.13.2.3 | No | Needs doc |
 | N8 | Measures to minimise resettlement; implementation budget | S4-12.11, 12.13 | No | Needs doc |
-| N9 | Eco-sensitive zone, wildlife sanctuary and forest lengths stated consistently | PATSC slides 13, 39 | No | Yes |
+| N9 | Eco-sensitive zone, wildlife sanctuary and forest lengths stated consistently | PATSC slides 13, 39 | Auto `ENV-LEN-MATCH` (eco-sensitive zone, sanctuary and forest lengths, Main Report vs PATSC, same basis only) | Yes |
 | N10 | Environmental mitigation cost in the project cost | PATSC slide 27 | No | Yes |
 
 ## P. Land acquisition
@@ -399,11 +399,11 @@
 | F Junctions, access and service roads | 9 | 2 | 0 | 0 | 7 |
 | G Pavement investigation and design | 25 | 8 | 4 | 0 | 13 |
 | H Materials, geotechnical and embankments | 13 | 0 | 1 | 0 | 12 |
-| J Hydrology and drainage | 12 | 0 | 3 | 1 | 8 |
+| J Hydrology and drainage | 12 | 0 | 3 | 0 | 9 |
 | K Bridges and structures | 15 | 4 | 2 | 0 | 9 |
 | L Road safety, signs, markings, lighting | 9 | 1 | 2 | 3 | 3 |
 | M Wayside facilities | 11 | 4 | 2 | 3 | 2 |
-| N Environment and social | 10 | 0 | 0 | 0 | 10 |
+| N Environment and social | 10 | 1 | 0 | 0 | 9 |
 | P Land acquisition | 8 | 0 | 0 | 0 | 8 |
 | Q Utilities | 4 | 0 | 0 | 0 | 4 |
 | R Clearances | 6 | 1 | 2 | 0 | 3 |
@@ -412,6 +412,6 @@
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **240** | **51** | **31** | **12** | **146** |
+| **Total** | **240** | **52** | **31** | **11** | **146** |
 
 Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).
