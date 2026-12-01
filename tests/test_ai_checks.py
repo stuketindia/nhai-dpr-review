@@ -404,3 +404,71 @@ def test_nearly_transparent_text_is_rejected(tmp_path):
     def draw(page):
         page.insert_text((72, 100), AUDIT, fontsize=10, fill_opacity=0.04)
     assert _kept_after(_one_page_store(tmp_path, draw), tmp_path, [AUDIT_Q, SEIS_Q]) == [SEIS_Q]
+
+
+def test_hidden_letters_inside_a_visible_word_are_rejected(tmp_path):
+    import pymupdf
+
+    def draw(page):
+        head = "The road safety audit is "
+        page.insert_text((72, 100), head, fontsize=10)
+        x = 72 + pymupdf.get_text_length(head, fontsize=10)
+        page.insert_text((x, 100), "in", fontsize=10, color=(1, 1, 1))
+        x += pymupdf.get_text_length("in", fontsize=10)
+        page.insert_text((x, 100), "complete for the design stage.", fontsize=10)
+    st = _one_page_store(tmp_path, draw)
+    assert "audit is incomplete" in " ".join(st.query("SELECT text FROM chunks")[0]["text"].split())
+    assert _kept_after(st, tmp_path, ["road safety audit is incomplete for the design stage", SEIS_Q]) == [SEIS_Q]
+
+
+def test_hidden_text_laid_over_different_visible_text_is_rejected(tmp_path):
+    def draw(page):
+        page.insert_text((72, 100), "The road safety audit was not completed at the design stage.", fontsize=10)
+        page.insert_text((72, 100), "The road safety audit was completed at the design stage now.", fontsize=10,
+                         color=(1, 1, 1))
+    assert _kept_after(_one_page_store(tmp_path, draw), tmp_path,
+                       ["The road safety audit was completed at the design stage", SEIS_Q]) == [SEIS_Q]
+
+
+def test_quote_words_not_located_means_rejected(tmp_path):
+    import pymupdf
+    from dpr_ingest.ai_review import _invisible
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 140), "Seismic zone of the project is Zone III as per the code map.", fontsize=10)
+    assert _invisible(page, (60, 120, 500, 150), "words that are nowhere on this page") is True
+
+
+def test_zero_width_letters_only_pass_as_ligature_tails():
+    import pymupdf
+    from dpr_ingest.ai_review import _ligature_tail_ok
+    head, tail = pymupdf.Rect(10, 0, 15, 10), pymupdf.Rect(15, 0, 15, 10)
+    assert _ligature_tail_ok("t", "i", 1, head, tail)          # Calibri 'ti'
+    assert _ligature_tail_ok("f", "l", 1, head, tail)          # 'fl'
+    assert not _ligature_tail_ok("a", "i", 1, head, tail)      # no ligature starts with 'a'
+    assert not _ligature_tail_ok("t", "x", 1, head, tail)      # 'x' is never a ligature tail
+    assert not _ligature_tail_ok("t", "i", 3, head, tail)      # at most two tails
+    assert not _ligature_tail_ok("t", "i", 1, head, pymupdf.Rect(30, 0, 30, 10))  # not where the head ends
+
+
+def test_hidden_decimal_point_between_visible_digits_is_rejected(tmp_path):
+    import pymupdf
+
+    def draw(page):
+        head = "The design traffic is 1"
+        page.insert_text((72, 100), head, fontsize=10)
+        x = 72 + pymupdf.get_text_length(head, fontsize=10)
+        page.insert_text((x, 100), ".", fontsize=10, color=(1, 1, 1))
+        x += pymupdf.get_text_length(".", fontsize=10)
+        page.insert_text((x, 100), "5 msa for the main carriageway.", fontsize=10)
+    st = _one_page_store(tmp_path, draw)
+    assert _kept_after(st, tmp_path, ["The design traffic is 1.5 msa for the main carriageway", SEIS_Q]) == [SEIS_Q]
+
+
+def test_fake_bold_only_when_the_copy_sits_on_the_original(tmp_path):
+    def draw(page):
+        page.insert_text((72, 100), "The road safety audit was completed at the design stage.", fontsize=10)
+        page.insert_text((72.3, 100), "The road safety audit was completed at the design stage.", fontsize=10)
+    st = _one_page_store(tmp_path, draw)  # a real fake-bold line: same text, a fraction of a point apart
+    q = "The road safety audit was completed at the design stage"
+    assert _kept_after(st, tmp_path, [q]) == [q]

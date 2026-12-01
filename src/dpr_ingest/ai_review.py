@@ -145,11 +145,32 @@ def _quote_words(page: pymupdf.Page, rect: pymupdf.Rect, quote: str) -> list[pym
     return None
 
 
-def _ink_changes(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rect]) -> list[bool]:
-    """For each box: does removing the text in it change what the page looks like? The page is rendered as it is, and
-    again from a copy with only the text in those boxes removed (images and drawings kept, nothing painted in its
-    place). Text a reader cannot see (white, covered by anything drawn later, clipped away, transparent or nearly so,
-    drawn in a non-painting mode) changes no pixels."""
+LIGATURE_HEADS = set("ft")    # ligatures (fi, fl, ff, ffi, ffl, ft, ti, tt) start with one of these
+LIGATURE_TAILS = set("filt")  # letters a font may fold into the glyph before them (zero-width box)
+
+
+def _ligature_tail_ok(head_ch: str, ch: str, run: int, head: pymupdf.Rect, box: pymupdf.Rect) -> bool:
+    """A zero-width letter passes only as the tail of a real ligature: right after an f/t head, where that head's
+    box ends, a ligature letter, at most two in a row ('ffi')."""
+    return (head_ch in LIGATURE_HEADS and ch in LIGATURE_TAILS and 1 <= run <= 2
+            and abs(head.x1 - box.x0) < 1.0)
+PUNCT = set(".,:;'\"`-–—()[]/")  # too little ink, and placed off-centre, for a per-character ink test
+
+
+def _centre(r: pymupdf.Rect) -> pymupdf.Point:
+    return pymupdf.Point((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+
+
+def _same_spot(a: pymupdf.Rect, b: pymupdf.Rect) -> bool:
+    """Two glyph boxes on top of each other: centres within 1 pt, sizes within 20 %."""
+    ca, cb = _centre(a), _centre(b)
+    big, small = max(a.get_area(), b.get_area()), min(a.get_area(), b.get_area())
+    return abs(ca.x - cb.x) <= 1.0 and abs(ca.y - cb.y) <= 1.0 and small >= 0.8 * big
+
+
+def _render_pair(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rect]):
+    """The page area rendered as it is, and from a copy with only the text inside `boxes` removed (images and drawings
+    kept, nothing painted in its place). Grey samples, same size, or None."""
     m = pymupdf.Matrix(RENDER_ZOOM, RENDER_ZOOM)
     before = page.get_pixmap(matrix=m, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
     copy = pymupdf.open()
@@ -163,29 +184,67 @@ def _ink_changes(page: pymupdf.Page, clip: pymupdf.Rect, boxes: list[pymupdf.Rec
         after = p2.get_pixmap(matrix=m, clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
     finally:
         copy.close()
-    w, h = before.width, before.height
-    a, b2 = before.samples, after.samples
-    if (after.width, after.height) != (w, h):
-        return [False] * len(boxes)
-    out = []
-    for box in boxes:
-        x0 = max(0, int((box.x0 - clip.x0) * RENDER_ZOOM)); x1 = min(w, int((box.x1 - clip.x0) * RENDER_ZOOM) + 1)
-        y0 = max(0, int((box.y0 - clip.y0) * RENDER_ZOOM)); y1 = min(h, int((box.y1 - clip.y0) * RENDER_ZOOM) + 1)
-        total = max(1, (x1 - x0) * (y1 - y0))
-        changed = sum(1 for y in range(y0, y1) for x in range(x0, x1) if abs(a[y * w + x] - b2[y * w + x]) > INK_DELTA)
-        out.append(changed >= max(MIN_INK_PIXELS, MIN_INK_FRACTION * total))
-    return out
+    if (after.width, after.height) != (before.width, before.height):
+        return None
+    return before.width, before.height, before.samples, after.samples
+
+
+def _inked(pair, clip: pymupdf.Rect, r: pymupdf.Rect, whole: bool = False) -> bool:
+    """Did removing the text change any pixel in the middle half of this character's box (the whole box for
+    punctuation, whose little ink sits off-centre)?"""
+    w, h, a, b = pair
+    mid = r if whole else pymupdf.Rect(r.x0 + r.width / 4, r.y0, r.x1 - r.width / 4, r.y1)
+    x0 = max(0, int((mid.x0 - clip.x0) * RENDER_ZOOM)); x1 = min(w, int((mid.x1 - clip.x0) * RENDER_ZOOM) + 1)
+    y0 = max(0, int((mid.y0 - clip.y0) * RENDER_ZOOM)); y1 = min(h, int((mid.y1 - clip.y0) * RENDER_ZOOM) + 1)
+    return any(abs(a[y * w + x] - b[y * w + x]) > INK_DELTA for y in range(y0, y1) for x in range(x0, x1))
 
 
 def _invisible(page: pymupdf.Page, box, quote: str) -> bool:
-    """True unless every word of the quote is ink a reader sees: tiny words fail, and so does any word whose removal
-    leaves the rendered page unchanged. One test instead of a list of hiding tricks (white text, covers drawn later,
-    clipping, transparency, render modes), which a list can never complete."""
+    """True unless every character of the quote is ink a reader sees, on its own:
+    - the quote's words must be found (otherwise: rejected, never a looser fallback);
+    - no word shorter than MIN_VISIBLE_PT;
+    - no quoted character may overlap a DIFFERENT character (text laid over other text);
+    - removing the quote's text must change pixels in the middle of every quoted letter or digit's own box.
+    One rendered test catches white text, covers drawn later (whole, in strips or as strokes), clipping,
+    transparency and non-painting render modes, down to a single hidden letter inside a visible word."""
     rect = pymupdf.Rect(box) + (-12, -1.5, 12, 1.5)  # sideways slack: search and character boxes differ at line ends
-    boxes = _quote_words(page, rect, quote) or [pymupdf.Rect(box)]
-    if any(b.height < MIN_VISIBLE_PT for b in boxes):
+    words = _quote_words(page, rect, quote)
+    if not words:
         return True
-    return not all(_ink_changes(page, rect & page.rect, boxes))
+    if any(b.height < MIN_VISIBLE_PT for b in words):
+        return True
+    chars = []
+    for b in page.get_text("rawdict", clip=rect + (-20, -20, 20, 20))["blocks"]:
+        for line in b.get("lines", []):
+            for span in line["spans"]:
+                chars += [(c["c"], pymupdf.Rect(c["bbox"])) for c in span.get("chars", []) if c["c"].strip()]
+    mine = [(ch, r) for ch, r in chars if any(w.contains(_centre(r)) for w in words)]
+    if not mine:
+        return True
+    for ch, r in mine:
+        for oc, orr in chars:
+            if orr is r:
+                continue
+            small = min(r.get_area(), orr.get_area())
+            if not (small > 0 and (r & orr).get_area() > 0.3 * small):
+                continue
+            if oc == ch and _same_spot(r, orr):
+                continue  # the same glyph printed again on itself (fake bold) is not a disguise
+            return True
+    pair = _render_pair(page, rect & page.rect, words)
+    if pair is None:
+        return True
+    prev, prev_ch, run = None, "", 0
+    for ch, r in mine:
+        if r.width < 0.5:  # no box of its own: only the tail of a ligature ('ti', 'fi', 'ffi') is allowed
+            run += 1
+            if prev is None or not _ligature_tail_ok(prev_ch, ch, run, prev, r):
+                return True
+            continue
+        run, prev, prev_ch = 0, r, ch
+        if not _inked(pair, rect & page.rect, r, whole=ch in PUNCT):
+            return True
+    return False
 
 
 def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:
