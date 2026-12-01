@@ -228,7 +228,7 @@ LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve
               "design_param": "design_params", "facility": "facilities",
               "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
               "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-              "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs"}
+              "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths"}
 
 
 def in_set_rows(rule: Rule, st: Store) -> tuple[list[dict], list[float]]:

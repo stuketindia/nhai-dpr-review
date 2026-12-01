@@ -120,6 +120,7 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
     "base_traffic": ("base_traffic", {"section": "section", "veh_day": "veh_day", "pcu_day": "pcu_day"}),
     "projection_spans": ("projection_span", {"table": "table", "first_year": "first_year", "last_year": "last_year",
                                              "span_years": "span_years"}),
+    "env_lengths": ("env_length", {"kind": "kind", "basis": "basis", "name": "name", "length_km": "length_km"}),
     "tcs_layers": ("tcs_layer", {"layer": "layer", "thickness_mm": "thickness_mm"}),
     "layer_measures": ("layer_measure", {"sheet": "sheet", "line": "line", "layer": "layer", "road": "road",
                                          "design_param": "design_param", "depth_mm": "depth_mm"}),

@@ -95,8 +95,9 @@ def test_real_findings_pinned(ran):
     app, _, run_id = ran
     assert len(of(app, run_id, "GEO-SPEED-DEV")) == 9
     assert of(app, run_id, "BOQ-ARITH") == []
-    near = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
-    assert near and "MNB" in near[0]["message"] and "Same item" not in near[0]["message"]
+    # 2 Dec: 119+192 used to show as 'CULVERT in Schedule B, MNB on the drawing'. Schedule B p. 40 lists it under the
+    # caption 'Minor Bridge'; the parser now reads that caption, so both agree and there is no finding.
+    assert not [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
 
 
 # ---- confidence (user request, 30 Nov): green = sure, orange = partly sure, red = not sure ----
@@ -116,8 +117,8 @@ def test_confidence_levels_on_real_findings(ran):
 
 def test_type_mismatch_worded_and_not_green(ran):
     app, _, run_id = ran
-    mism = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "119+192" in f["message"]]
-    assert mism and "different type" in mism[0]["message"] and "no matching structure" not in mism[0]["message"]
+    mism = [f for f in of(app, run_id, "XD-SCHB-DRAW") if "different type" in f["message"]]
+    assert mism and "no matching structure" not in mism[0]["message"]
     assert mism[0]["confidence"] == "orange" and "another type" in mism[0]["confidence_reason"]
 
 

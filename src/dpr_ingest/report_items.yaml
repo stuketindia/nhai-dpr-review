@@ -147,3 +147,9 @@ rigid_cvpd:
   clause: IRC:58-2015 design input; checklist G24
   docs: [pavement_report]
   patterns: ['\b(?:CVPD|commercial\s+vehicles\s+per\s+day)\b[^.]{0,60}?\b\d{2,6}\b']
+# ---- high flood level stated for the bridges (Schedule B lists them; drawings show them)
+hfl:
+  name: High flood level (HFL) for the bridges
+  clause: RFP Appendix VII S2-9.2 to 9.4, S4-4.16 to 4.18 (HFL stated); IRC:5 (clearance and freeboard above HFL); checklist J3, J4
+  docs: [schedule_b, plan_profile]
+  patterns: ['\b(?:HFL|H\.F\.L\.?|high\s+flood\s+level)\b[^.]{0,40}?\d+(?:\.\d+)?']
