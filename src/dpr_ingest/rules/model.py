@@ -188,8 +188,8 @@ class Rule(BaseModel):
                 field(tc, f, "chainage_fields")
             if not p.get("chainage_fields"):
                 errs.append("chainage_fields: at least one")
-            if not p.get("range_kinds"):
-                errs.append("range_kinds: at least one")
+            if not p.get("range_kinds") and p.get("range_table") != "project_limits":
+                errs.append("range_kinds: at least one (or range_table: project_limits)")
             for c in p.get("range_conditions", []) or []:
                 field(cols.get("listed_sections"), c.get("field"), "range_conditions")
             if p.get("match_field"):

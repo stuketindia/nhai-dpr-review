@@ -1,16 +1,19 @@
-"""Cost Estimate workbook -> tcs_segment (TCS Schedule sheet), boq_item (abstract sheets), cost_summary (RECAP).
+"""Cost Estimate workbook -> tcs_segment (TCS Schedule sheet), boq_item (abstract sheets), cost_summary (RECAP),
+cost_list_item (every row of a structure or junction list, with its sheet) and
+feature_count (structures of each kind per list sheet). Spec: docs/superpowers/specs/2026-12-02-full-coverage-design.md
 
 Abstract sheets don't share a column layout (some have no 'Reference' column), so columns are found
 by header text. Empty cells produce no fact: an absent quantity is not a zero quantity."""
 from __future__ import annotations
 
 import logging
+import re
 
 from ..inventory import FileInfo
-from ..models import ChainageSystem, Fact
-from ..normalize import parse_chainage, parse_quantity
+from ..models import ChainageSystem, Fact, Method, Source, StructureType
+from ..normalize import map_structure_type, parse_chainage, parse_quantity
 from .. import names
-from .excel_util import XCell, cell_fact, grid, open_wb, sheets_starting
+from .excel_util import EXTRACTOR_VER, XCell, cell_fact, grid, open_wb, sheets_starting
 
 log = logging.getLogger(__name__)
 
@@ -108,6 +111,24 @@ def _abstract(fi: FileInfo, ws) -> list[Fact]:
             if not d.empty and str(d.value).strip().lower().startswith("item no"):
                 out.append(cell_fact(fi, ws, d, record_type="boq_item", record_key=last_key, field="item_ref",
                                      value_norm=str(d.value).strip(), header="item_ref"))
+    return out + _spec_refs(out)
+
+
+def _spec_refs(facts: list[Fact]) -> list[Fact]:
+    """spec_ref_stated per BOQ line (checklist S3, V7): 1 when the line names the specification clause it is measured
+    under (a Reference column, or an 'Item No.' line below it), else 0. Cited to the line's description."""
+    lines: dict[str, dict[str, Fact]] = {}
+    for f in facts:
+        lines.setdefault(f.record_key, {})[f.field] = f
+    out = []
+    for key, r in lines.items():
+        d = r.get("description")
+        if d is None:
+            continue
+        ref = r.get("morth_ref") or r.get("item_ref")
+        stated = 1 if ref is not None and str(ref.value_norm).strip() not in ("", "#REF!", "#N/A") else 0
+        f = d.model_copy(update={"field": "spec_ref_stated", "value_norm": stated})
+        out.append(f)
     return out
 
 
@@ -129,7 +150,144 @@ def _recap(fi: FileInfo, ws) -> list[Fact]:
     return out
 
 
+class _Cell:
+    """A workbook cell in the form the shared cost-line builder takes (.text, .src)."""
+    __slots__ = ("text", "src")
+
+    def __init__(self, fi: FileInfo, ws, c: XCell):
+        self.text = _raw(c.value)
+        self.src = Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type, sheet=ws.title,
+                          cell=c.coordinate, row=c.row, col=c.col, text_snippet=str(c.value)[:200])
+
+
+def _raw(v) -> str:
+    """The cell's value as verify compares it (same rule as cell_fact)."""
+    if isinstance(v, float):
+        return str(int(v)) if v.is_integer() and abs(v) < 1e15 else repr(v)
+    return str(v).strip()
+
+
+def _amount(c: XCell) -> float | None:
+    return float(c.value) if isinstance(c.value, (int, float)) and not isinstance(c.value, bool) else None
+
+
+SR_NO = re.compile(r"^\s*s[lr]\.?\s*no\b", re.I)
+CHAINAGE = re.compile(r"chainage", re.I)
+TYPE_HDR = re.compile(r"\btype\b|^\s*structure\s*$|^\s*junction", re.I)
+NOT_TYPE = re.compile(r"span|width|existing\s+structure", re.I)
+
+
+def _list_columns(texts: dict[int, str]) -> tuple[int, list[int]] | None:
+    """The chainage column (design chainage first) and the type columns (the proposed type first; a row whose
+    proposed type is blank falls back to the next)."""
+    chs = [c for c, t in texts.items() if CHAINAGE.search(t)]
+    ch = next((c for c in chs if re.search(r"design", texts[c], re.I)), None) or next(
+        (c for c in chs if not re.search(r"existing|reverse", texts[c], re.I)), None)
+    types = [c for c, t in texts.items() if TYPE_HDR.search(t) and not NOT_TYPE.search(t) and c != ch]
+    types.sort(key=lambda c: not re.search(r"proposed", texts[c], re.I))
+    return (ch, types) if ch and types else None
+
+
+def _list_sheets(fi: FileInfo, wb) -> list[Fact]:
+    """Every row of a structure or junction list (a header with a serial number, a chainage and a type column), as
+    cost_list_item records keyed by sheet and row, so chainages from outside the project show up; and, per sheet,
+    the number of structures of each kind (repeats of one kind within 50 m merged)."""
+    from .counts import STRUCTURE_KIND, MERGE_KM, _count_fact
+    from .summary import _fact
+    out: list[Fact] = []
+    for ws in wb.worksheets:
+        if ws.title.strip().lower().startswith(("abs", "mes", "recap")):
+            continue
+        cols = None
+        members: dict[str, list[tuple[float, dict]]] = {}
+        for r in grid(ws, min_row=1, max_col=30):
+            texts = {c.col: str(c.value) for c in r if isinstance(c.value, str) and c.value.strip()}
+            if any(SR_NO.search(t) for t in texts.values()) and any(CHAINAGE.search(t) for t in texts.values()):
+                cols = _list_columns(texts)
+                continue
+            if cols is None:
+                continue
+            chc = r[cols[0] - 1]
+            tyc = next((r[c - 1] for c in cols[1] if not r[c - 1].empty and isinstance(r[c - 1].value, str)), None)
+            km = parse_chainage(chc.value)
+            if km is None or tyc is None:
+                continue
+            key = f"{fi.doc_type.value}:LIST#{ws.title}#{chc.row}"
+            t, c = _Cell(fi, ws, tyc), _Cell(fi, ws, chc)
+            st = map_structure_type(str(tyc.value))
+            rec = {"sheet": _fact("cost_list_item", key, "sheet", t.text, ws.title, t.src),
+                   "item": _fact("cost_list_item", key, "item", t.text, t.text, t.src),
+                   "ch_km": _fact("cost_list_item", key, "ch_km", c.text, km, c.src, unit="km")}
+            rec["ch_km"].chainage_system = ChainageSystem.design
+            if st != StructureType.OTHER:
+                rec["structure_type"] = _fact("cost_list_item", key, "structure_type", t.text, st.value, t.src)
+            out += list(rec.values())
+            kind = STRUCTURE_KIND.get(st.value)
+            if kind:
+                members.setdefault(kind, []).append((km, rec))
+        for kind, items in members.items():
+            distinct: list[tuple[float, dict]] = []
+            for km, rec in sorted(items, key=lambda x: x[0]):
+                if not any(abs(k - km) <= MERGE_KM for k, _ in distinct):
+                    distinct.append((km, rec))
+            counted = _count_fact(fi.doc_type.value, kind, [rec for _, rec in distinct], "structure_type",
+                                  f"structures in sheet '{ws.title}'")
+            for f in counted:  # a row outside the project limits leaves the count unverified
+                f.inputs = f.inputs + [f"{rec['ch_km'].record_key}|ch_km" for _, rec in distinct]
+            out += counted
+    return out
+
+
+SUB_ESTIMATE = re.compile(r"sub\s*estimate\s*no\.?\s*([0-9]+\s*[a-z]?)\s*:\s*(.+)", re.I)
+BOQ_FACILITIES = [("bus_bay", re.compile(r"\bbus\s+(?:lay[\s-]*)?bays?\b", re.I)),
+                  ("truck_layby", re.compile(r"\btruck\s+lay[\s-]*by", re.I)),
+                  ("toll_plaza", re.compile(r"\btoll\s+plazas?\b", re.I)),
+                  ("bus_shelter", re.compile(r"\bbus\s+shelters?\b", re.I))]
+NOS = re.compile(r"^\s*nos?\.?\s*$", re.I)
+
+
+def _sub_estimate(text) -> tuple[str, str] | None:
+    m = SUB_ESTIMATE.search(str(text)) if isinstance(text, str) else None
+    return (m.group(1).replace(" ", "").lower(), " ".join(m.group(2).lower().split()).rstrip(" :")) if m else None
+
+
+def _boq_facilities(fi: FileInfo, wb, facts: list[Fact]) -> list[Fact]:
+    """Facilities priced by number (unit 'Nos') in an abstract sheet whose 'Sub Estimate No. N : title' heading is a
+    line of the recap, as feature_count records (checklist M8). A sheet the recap does not use is not counted."""
+    from .counts import _count_fact
+    used = {_sub_estimate(f.value_raw) for f in facts
+            if f.record_type in ("cost_summary", "cost_line") and f.field == "label"} - {None}
+    priced = set()
+    for ws in sheets_starting(wb, "abs"):
+        for row in ws.iter_rows(min_row=1, max_row=6, max_col=8, values_only=True):
+            head = next((_sub_estimate(v) for v in row if _sub_estimate(v)), None)
+            if head:
+                if head in used:
+                    priced.add(ws.title)
+                break
+    lines: dict[str, dict[str, Fact]] = {}
+    for f in facts:
+        if f.record_type == "boq_item":
+            lines.setdefault(f.record_key, {})[f.field] = f
+    out: list[Fact] = []
+    for key, r in lines.items():
+        q, u, d = r.get("qty"), r.get("unit"), r.get("description")
+        if not (q and u and d) or q.sources[0].sheet not in priced or not NOS.match(str(u.value_norm)):
+            continue
+        kind = next((k for k, rx in BOQ_FACILITIES if rx.search(str(d.value_norm))), None)
+        if kind is None or not isinstance(q.value_norm, (int, float)) or q.value_norm <= 0:
+            continue
+        counted = _count_fact(fi.doc_type.value, kind, [r], "description", f"BOQ {q.sources[0].sheet}")
+        for f in counted:
+            if f.field == "count":
+                f.value_norm, f.value_raw, f.sources, f.method = q.value_norm, q.value_raw, q.sources, q.method
+                f.inputs = []
+        out += counted
+    return out
+
+
 def parse_cost_estimate(fi: FileInfo) -> list[Fact]:
+    from .counts import tcs_covered_length
     wb = open_wb(fi)
     try:
         facts = _tcs_sheet(fi, wb)
@@ -137,6 +295,8 @@ def parse_cost_estimate(fi: FileInfo) -> list[Fact]:
             facts += _abstract(fi, ws)
         for ws in sheets_starting(wb, "recap"):
             facts += _recap(fi, ws)
-        return facts
+        facts += _list_sheets(fi, wb)
+        facts += _boq_facilities(fi, wb, facts)
+        return facts + tcs_covered_length(fi, facts)
     finally:
         wb.close()

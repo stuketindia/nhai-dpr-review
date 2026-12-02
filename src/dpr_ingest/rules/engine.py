@@ -128,7 +128,7 @@ def _finding(rule: Rule, group: list[Hit], st: Store | None = None) -> dict:
     keys = sorted({k for h in group for k in h.record_keys})
     facts = sorted({i for h in group for i in h.fact_ids})
     docs = sorted({d for h in group for d in h.doc_types})
-    if rule.params.get("group_all"):  # one finding for the whole group; {count} and {span} always filled
+    if rule.params.get("group_all") or rule.params.get("group_by"):  # one finding per group; {count}, {span} filled
         chs = sorted(h.chainage_km for h in group if h.chainage_km is not None)
         span = f"{fmt_ch(chs[0])} to {fmt_ch(chs[-1])}" if chs else "see list"
         first = group[0].model_copy(update={"values": {**group[0].values, "count": len(group), "span": span}})
@@ -189,6 +189,11 @@ def _evaluate(rule: Rule, st: Store, settings: dict) -> list[dict]:
     hits = CHECKS[rule.check_type](rule, st, settings)
     if rule.params.get("group_all"):
         return [_finding(rule, hits, st)] if hits else []
+    if rule.params.get("group_by"):  # one finding per value of a field (e.g. per workbook sheet)
+        by: dict[str, list[Hit]] = {}
+        for h in hits:
+            by.setdefault(str(h.values.get(rule.params["group_by"])), []).append(h)
+        return [_finding(rule, g, st) for g in by.values()]
     return [_finding(rule, g, st) for g in _groups(st, hits)]
 
 

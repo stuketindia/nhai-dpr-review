@@ -168,6 +168,37 @@ def parse_land(fi: FileInfo) -> list[Fact]:
                 src = t.locate(raw, anchor)
                 if src is not None:
                     add(kind, raw, float(raw), src, raw, src, t.group)
+    return out + land_table_sums(fi, out)
+
+
+LAND_PARTS = ("existing", "forest", "government", "private")
+
+
+def land_table_sums(fi: FileInfo, facts: list[Fact]) -> list[Fact]:
+    """A land table's parts (existing, forest, government, private land) against its printed total (checklist P2):
+    land_total records with computed_ha, printed_ha and diff_ha, for tables that print a total and two or more parts.
+    'Additional land' overlaps the ownership parts, so it is not added."""
+    groups: dict[str, dict[str, Fact]] = {}
+    for f in facts:
+        if f.record_type == "land_area" and f.field == "area_ha":
+            kind, group = f.record_key.split("#", 1)[1].split("@", 1)
+            groups.setdefault(group.split("~")[0], {}).setdefault(kind, f)
+    out: list[Fact] = []
+    for group, kinds in groups.items():
+        parts = [kinds[k] for k in LAND_PARTS if k in kinds]
+        if "total" not in kinds or len(parts) < 2:
+            continue
+        total = kinds["total"]
+        computed = round(sum(float(f.value_norm) for f in parts), 4)
+        key = f"{fi.doc_type.value}:LANDSUM#{group}"
+        srcs = [total.sources[0]] + [f.sources[0] for f in parts]
+        names = " + ".join(f"{f.record_key.split('#', 1)[1].split('@')[0]} {f.value_raw}" for f in parts)
+        inputs = [f"{f.record_key}|area_ha" for f in parts]
+        out += [_fact("land_total", key, "computed_ha", names, computed, srcs, Method.derived, inputs, "ha"),
+                _fact("land_total", key, "printed_ha", total.value_raw, total.value_norm, total.sources[0], unit="ha"),
+                _fact("land_total", key, "diff_ha", f"|{computed} - {total.value_raw}|",
+                      round(abs(computed - float(total.value_norm)), 4), srcs, Method.derived,
+                      inputs + [f"{total.record_key}|area_ha"], "ha")]
     return out
 
 
