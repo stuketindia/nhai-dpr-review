@@ -278,11 +278,43 @@ def _visible_shape(sh, w: int, h: int) -> bool:
     return sw > 0 and shh > 0 and x < w and y < h and x + sw > 0 and y + shh > 0
 
 
+A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+
+
+def _size_from(el) -> float | None:
+    """sz (hundredths of a point) on an rPr/defRPr element, in points."""
+    v = el.get("sz") if el is not None else None
+    return int(v) / 100 if v and v.isdigit() else None
+
+
 def _frame_text(tf) -> str:
+    """Runs a reader can see: the run's size, else its paragraph's default, else the text frame's list style for its
+    level, scaled by shrink-to-fit, must be at least MIN_SLIDE_PT; a run with no fill (or a fully transparent one) is
+    left out. Sizes set only on the layout or master and text coloured like the background are not resolved here:
+    an AI answer stays a suggestion for the officer."""
+    body = tf._txBody
+    scale = 1.0
+    fit = body.find(f"{A_NS}bodyPr/{A_NS}normAutofit")
+    if fit is not None and (fit.get("fontScale") or "").isdigit():
+        scale = int(fit.get("fontScale")) / 100000
+    lst = body.find(f"{A_NS}lstStyle")
     out = []
     for para in tf.paragraphs:
-        runs = [r.text for r in para.runs if r.font.size is None or r.font.size.pt >= MIN_SLIDE_PT]
-        out.append("".join(runs))
+        ppr = para._p.pPr
+        lvl = int(ppr.get("lvl", "0")) if ppr is not None else 0
+        para_sz = _size_from(ppr.find(f"{A_NS}defRPr")) if ppr is not None else None
+        lst_sz = _size_from(lst.find(f"{A_NS}lvl{lvl + 1}pPr/{A_NS}defRPr")) if lst is not None else None
+        keep = []
+        for r in para.runs:
+            rpr = r._r.find(f"{A_NS}rPr")
+            if rpr is not None and (rpr.find(f"{A_NS}noFill") is not None
+                                    or any(a.get("val") == "0" for a in rpr.iter(f"{A_NS}alpha"))):
+                continue
+            size = _size_from(rpr) or para_sz or lst_sz
+            if size is not None and size * scale < MIN_SLIDE_PT:
+                continue
+            keep.append(r.text)
+        out.append("".join(keep))
     return "\n".join(out)
 
 

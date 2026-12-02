@@ -98,3 +98,35 @@ def test_slide_text_reads_only_what_a_reader_sees(tmp_path, kind):
     p = _deck(tmp_path, **({} if kind == "plain" else {kind: True}))
     text = slide_text(p, 1, {})
     assert (EC in text) == (kind == "plain")
+
+
+def _deck_xml(tmp_path, how):
+    """A slide whose text is hidden by inherited size, shrink-to-fit or no fill (set in the XML)."""
+    from pptx import Presentation
+    from pptx.oxml.ns import qn
+    from pptx.util import Emu
+    from lxml import etree
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    tb = s.shapes.add_textbox(Emu(500000), Emu(500000), Emu(6000000), Emu(800000))
+    p = tb.text_frame.paragraphs[0]
+    r = p.add_run()
+    r.text = EC
+    if how == "para_size":
+        ppr = p._p.get_or_add_pPr()
+        etree.SubElement(ppr, qn("a:defRPr")).set("sz", "100")
+    elif how == "autofit":
+        body = tb.text_frame._txBody.bodyPr
+        etree.SubElement(body, qn("a:normAutofit")).set("fontScale", "5000")
+        r.font._rPr.set("sz", "600")
+    elif how == "nofill":
+        etree.SubElement(r.font._rPr, qn("a:noFill"))
+    path = tmp_path / "deck.pptx"
+    prs.save(path)
+    return path
+
+
+@pytest.mark.parametrize("how", ["para_size", "autofit", "nofill"])
+def test_slide_text_leaves_out_inherited_tiny_and_unfilled_text(tmp_path, how):
+    from dpr_ingest.ai_review import slide_text
+    assert EC not in slide_text(_deck_xml(tmp_path, how), 1, {})
