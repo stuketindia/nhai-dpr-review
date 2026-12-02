@@ -3216,3 +3216,1286 @@
   clause: "TOR 10.7 (3)(ix): TCS drawings for urban sections show footpaths, drainage and lighting (checklist V5)"
   suggested_fix: "Show footpaths, drains and street lighting on the urban typical cross sections."
   message_template: "No label found in the {doc_label} text for: {name}."
+
+# ---------------- Batch 11: every item not checked before (spec 2026-12-02-full-coverage-design.md)
+
+- rule_id: AI-A8
+  enabled: true
+  check_type: ai
+  title: "Quality Assurance Plan may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR include a Quality Assurance Plan covering surveys, traffic, materials, pavement, structures, environment, economics and drawings, approved before field work?", "satisfied_when": "a QAP covering these areas is included and its approval is recorded", "docs": ["main_report"], "keywords": ["quality assurance", "QAP", "quality control", "approved"]}
+  clause: "TOR 4.6; RFP Appendix VII S1-8.1 to 8.11 (checklist A8)"
+  suggested_fix: "Include the approved Quality Assurance Plan."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-A8
+  enabled: true
+  check_type: required_item
+  title: "Quality Assurance Plan not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [quality_assurance_plan]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.6; RFP Appendix VII S1-8.1 to 8.11 (checklist A8)"
+  suggested_fix: "Include the approved Quality Assurance Plan."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-A9
+  enabled: true
+  check_type: ai
+  title: "Inception report contents may be missing"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR refer to an inception report with the project appreciation, ToR gap review, agreed start and end, methodology, manning schedule, data formats and draft design standards?", "satisfied_when": "an inception report with these contents is referred to or included", "docs": ["main_report"], "keywords": ["inception", "methodology", "appreciation", "manning"]}
+  clause: "RFP Appendix VII S1-1 to 10 (checklist A9)"
+  suggested_fix: "Refer to the accepted inception report and its decisions."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-A9
+  enabled: true
+  check_type: required_item
+  title: "Inception report not found in the DPR"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: package
+    kinds: [inception_report]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S1-1 to 10 (checklist A9)"
+  suggested_fix: "Refer to the accepted inception report and its decisions."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-A12
+  enabled: true
+  check_type: ai
+  title: "Compliance to client observations may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the submission include a compliance report answering every observation the client made on the previous submission?", "satisfied_when": "a compliance report or reply statement answers each observation", "docs": ["main_report", "presentation"], "keywords": ["compliance", "observation", "comments", "reply", "query"]}
+  clause: "RFP Appendix VII S1-10.4, S2-21.4, S3-11.4, S4-9.3, S6-11.4 (checklist A12)"
+  suggested_fix: "Add a compliance statement answering each client observation."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-A12
+  enabled: true
+  check_type: required_item
+  title: "Compliance report on client observations not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [compliance_report]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S1-10.4, S2-21.4, S3-11.4, S4-9.3, S6-11.4 (checklist A12)"
+  suggested_fix: "Add a compliance statement answering each client observation."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-A13
+  enabled: true
+  check_type: ai
+  title: "Peer review or proof check may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR record a peer review of the project and a proof consultant's check of major bridges and complex structures?", "satisfied_when": "peer review and proof checking are recorded", "docs": ["main_report", "presentation"], "keywords": ["peer review", "proof consultant", "proof check", "independent"]}
+  clause: "NHAI Works Manual 3.8.1 (checklist A13)"
+  suggested_fix: "Record the peer review and the proof consultant's check."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-A13
+  enabled: true
+  check_type: required_item
+  title: "Peer review or proof consultant not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [peer_review]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "NHAI Works Manual 3.8.1 (checklist A13)"
+  suggested_fix: "Record the peer review and the proof consultant's check."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-A18
+  enabled: true
+  check_type: ai
+  title: "Notations and symbols may not be consistent across reports and drawings"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Do the reports and drawings use one consistent set of notations, abbreviations and symbols (with a legend or abbreviation list)?", "satisfied_when": "a common abbreviation list or legend is given and the documents follow it", "docs": ["main_report", "plan_profile", "tcs_drawing"], "keywords": ["abbreviation", "legend", "notation", "symbol"]}
+  clause: "TOR 4.5 (2) (checklist A18); comparing drawn symbols needs an engineer"
+  suggested_fix: "Add a common list of abbreviations and a legend used by every document."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B7
+  enabled: true
+  check_type: ai
+  title: "Road inventory every 500 m may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give a road inventory every 500 m and at each change, with carriageway width and surfacing and shoulder type and width?", "satisfied_when": "an inventory at 500 m intervals with these items is given", "docs": ["main_report"], "keywords": ["inventory", "carriageway width", "shoulder", "surfacing", "500 m"]}
+  clause: "TOR 4.11.3.1 (iii), (iv) (checklist B7)"
+  suggested_fix: "Add the road inventory at 500 m intervals."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-B7
+  enabled: true
+  check_type: required_item
+  title: "Road inventory survey not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [road_inventory]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.1 (iii), (iv) (checklist B7)"
+  suggested_fix: "Add the road inventory at 500 m intervals."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-B8
+  enabled: true
+  check_type: ai
+  title: "Land use, terrain, water bodies or embankment height may not be recorded"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR record land use every km, terrain, water bodies where they occur, and the embankment height or cut depth every 200 m?", "satisfied_when": "all four are recorded at these intervals", "docs": ["main_report", "schedule_a"], "keywords": ["land use", "terrain", "water bod", "embankment height", "cut"]}
+  clause: "TOR 4.11.3.1 (i), (ii), (ix), (x) (checklist B8)"
+  suggested_fix: "Add the land use, terrain, water bodies and embankment heights to the inventory."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B9
+  enabled: true
+  check_type: ai
+  title: "Inventory of ROW, structures, trees, utilities and drainage may be incomplete"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the inventory list the ROW width, culverts and bridges (type, size, spans, location), roadside trees, utilities, drainage and the design speed of the existing road?", "satisfied_when": "each of these is listed", "docs": ["main_report"], "keywords": ["inventory", "ROW", "culvert", "bridge", "trees", "utilities", "drainage"]}
+  clause: "TOR 4.11.3.1 (xi)-(xvi) (checklist B9)"
+  suggested_fix: "Complete the inventory with these items."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-B9
+  enabled: true
+  check_type: required_item
+  title: "Road inventory survey not found in the DPR"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: package
+    kinds: [road_inventory]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.1 (xi)-(xvi) (checklist B9)"
+  suggested_fix: "Complete the inventory with these items."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-B10
+  enabled: true
+  check_type: ai
+  title: "Geometry of the existing road may not be described"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR describe the existing road's geometry: design speed, sight distance, horizontal and vertical alignment and embankment height?", "satisfied_when": "these are described for the existing road", "docs": ["main_report"], "keywords": ["existing", "geometry", "sight distance", "alignment", "design speed"]}
+  clause: "RFP Appendix VII S4-4.1 (checklist B10)"
+  suggested_fix: "Describe the existing road's geometric features."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C17
+  enabled: true
+  check_type: ai
+  title: "Client monitoring of the traffic surveys may not be recorded"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Does the Traffic Report record that the client (NHAI or its representative) monitored and reviewed the traffic surveys?", "satisfied_when": "the client's monitoring or review of the surveys is recorded", "docs": ["traffic_report", "main_report"], "keywords": ["monitored", "supervised", "witnessed", "NHAI", "client", "reviewed"]}
+  clause: "RFP Appendix VII S2-6.12, S4-5.12 (checklist C17)"
+  suggested_fix: "Record who from the client monitored the surveys, and when."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D1
+  enabled: true
+  check_type: ai
+  title: "Survey accuracy may not be stated"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR state the survey accuracy achieved (ground survey 2 cm horizontal and vertical with over 50 points per m\u00b2; aerial 5 cm with over 10 points per m\u00b2)?", "satisfied_when": "the achieved accuracy and point density are stated", "docs": ["main_report"], "keywords": ["accuracy", "LiDAR", "point density", "DGPS", "total station", "survey"]}
+  clause: "TOR 4.11.2 (2) (checklist D1)"
+  suggested_fix: "State the survey method, accuracy and point density."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D2
+  enabled: true
+  check_type: ai
+  title: "Survey check points may not be stated"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR say how many check points were used to verify the survey (at least 25, or one every 4 km)?", "satisfied_when": "the number of check points meets the requirement", "docs": ["main_report"], "keywords": ["check point", "control point", "GCP", "verification"]}
+  clause: "TOR 4.11.2 (checklist D2)"
+  suggested_fix: "State the number and spacing of check points."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D3
+  enabled: true
+  check_type: ai
+  title: "Survey corridor width may not be stated"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR say the survey covered 30 m beyond the toe or edge, and 100 m on either side of the centre line on new alignments?", "satisfied_when": "the surveyed corridor width is stated and meets this", "docs": ["main_report"], "keywords": ["corridor", "survey width", "either side", "centre line", "toe"]}
+  clause: "TOR 4.11.2 (4) (checklist D3)"
+  suggested_fix: "State the width of the surveyed corridor."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D6
+  enabled: true
+  check_type: ai
+  title: "Longitudinal section interval may not be stated"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR say the L-section was taken every 1 m along the final centre line, with curve points, streams and intersections?", "satisfied_when": "the L-section interval is stated", "docs": ["main_report", "plan_profile"], "keywords": ["longitudinal section", "L-section", "interval", "centre line"]}
+  clause: "TOR 4.11.2.1 (i) (checklist D6)"
+  suggested_fix: "State the L-section interval and the extra points taken."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D7
+  enabled: true
+  check_type: ai
+  title: "Cross-section interval may not be stated"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR say cross-sections were taken every 1 m (50 m at feasibility stage, 25 m on hill roads) and closer on curves?", "satisfied_when": "the cross-section interval is stated", "docs": ["main_report"], "keywords": ["cross section", "cross-section", "interval"]}
+  clause: "TOR 4.11.2.1 (ii) (checklist D7)"
+  suggested_fix: "State the cross-section interval."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-D7
+  enabled: true
+  check_type: required_item
+  title: "Cross-section interval not found in the DPR"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: package
+    kinds: [cross_section_interval]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.2.1 (ii) (checklist D7)"
+  suggested_fix: "State the cross-section interval."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-E14
+  enabled: true
+  check_type: ai
+  title: "Median, shoulder, ROW, service road and footpath widths may not be shown to meet the manual"
+  category: Design standards
+  severity: Major
+  params: {"question": "Does the DPR state the median, earthen shoulder, ROW, service road and footpath widths and say they meet the four-laning manual (IRC:SP:84)?", "satisfied_when": "the widths are stated with the manual's values", "docs": ["main_report", "schedule_d", "schedule_b"], "keywords": ["median", "earthen shoulder", "ROW", "service road", "footpath", "width", "SP:84"]}
+  clause: "IRC:SP:84 sections 1 and 2 (checklist E14); the manual's width tables are not in references/, so widths are not checked by code"
+  suggested_fix: "Tabulate the adopted widths against the manual's values."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F9
+  enabled: true
+  check_type: ai
+  title: "Local consultation on underpasses and realignments may be missing"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR record consultation with local people about the need for underpasses and realignments?", "satisfied_when": "consultations and their outcome on underpasses or realignments are recorded", "docs": ["main_report", "presentation"], "keywords": ["consultation", "local", "villagers", "underpass", "realignment", "public"]}
+  clause: "NHAI Works Manual 3.10.1.2 (t) (checklist F9)"
+  suggested_fix: "Record the local consultations and what they decided."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-F9
+  enabled: true
+  check_type: required_item
+  title: "Public consultation not found in the DPR"
+  category: Geometry
+  severity: Minor
+  params:
+    doc: package
+    kinds: [public_consultation]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "NHAI Works Manual 3.10.1.2 (t) (checklist F9)"
+  suggested_fix: "Record the local consultations and what they decided."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G1
+  enabled: true
+  check_type: ai
+  title: "Test pits may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR record test pits every 500 m and in each homogeneous section, with the pavement composition and subgrade at each?", "satisfied_when": "test pits at the required spacing with these records", "docs": ["pavement_report", "main_report"], "keywords": ["test pit", "pavement composition", "crust", "subgrade"]}
+  clause: "TOR 4.11.3.2 (1), (4) (checklist G1)"
+  suggested_fix: "Add the test pit records."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G1
+  enabled: true
+  check_type: required_item
+  title: "Test pits not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [test_pits]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.2 (1), (4) (checklist G1)"
+  suggested_fix: "Add the test pit records."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G2
+  enabled: true
+  check_type: ai
+  title: "Pavement condition survey may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR give a pavement condition survey with defects referenced and quantified, and the condition of shoulders and embankment?", "satisfied_when": "a condition survey with referenced, quantified defects is given", "docs": ["pavement_report", "main_report"], "keywords": ["condition survey", "distress", "cracking", "pothole", "rutting"]}
+  clause: "TOR 4.11.3.2 (2); RFP Appendix VII S2-7.6 (checklist G2)"
+  suggested_fix: "Add the pavement condition survey."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G2
+  enabled: true
+  check_type: required_item
+  title: "Pavement condition survey not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [condition_survey]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.2 (2); RFP Appendix VII S2-7.6 (checklist G2)"
+  suggested_fix: "Add the pavement condition survey."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G3
+  enabled: true
+  check_type: ai
+  title: "Roughness survey may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR give a roughness survey (two runs per direction on the wheel paths, in BI and IRI) and homogeneous sections by the cumulative difference method?", "satisfied_when": "a roughness survey meeting this is given", "docs": ["pavement_report", "main_report"], "keywords": ["roughness", "IRI", "bump integrator", "BI"]}
+  clause: "TOR 4.11.3.2 (3); IRC:SP:16 (checklist G3)"
+  suggested_fix: "Add the roughness survey."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G3
+  enabled: true
+  check_type: required_item
+  title: "Roughness survey not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [roughness_survey]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.2 (3); IRC:SP:16 (checklist G3)"
+  suggested_fix: "Add the roughness survey."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G4
+  enabled: true
+  check_type: ai
+  title: "Deflection survey may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR give a structural strength (deflection) survey every 500 m as per IRC:81 or with FWD?", "satisfied_when": "a deflection survey at 500 m intervals is given", "docs": ["pavement_report", "main_report"], "keywords": ["deflection", "FWD", "Benkelman", "IRC:81"]}
+  clause: "TOR 4.11.3.2 (4); RFP Appendix VII S2-7.10 (checklist G4)"
+  suggested_fix: "Add the deflection survey."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G4
+  enabled: true
+  check_type: required_item
+  title: "Deflection survey not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [deflection_survey]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.2 (4); RFP Appendix VII S2-7.10 (checklist G4)"
+  suggested_fix: "Add the deflection survey."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G5
+  enabled: true
+  check_type: ai
+  title: "Homogeneous sections may not be defined"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR divide the road into homogeneous sections by condition, strength and subgrade?", "satisfied_when": "homogeneous sections are defined on these bases", "docs": ["pavement_report", "main_report"], "keywords": ["homogeneous", "section", "cumulative difference"]}
+  clause: "TOR 4.11.3.3 (1) (checklist G5)"
+  suggested_fix: "Define the homogeneous sections and the basis used."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G5
+  enabled: true
+  check_type: required_item
+  title: "Homogeneous sections not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [homogeneous_sections]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.3.3 (1) (checklist G5)"
+  suggested_fix: "Define the homogeneous sections and the basis used."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G6
+  enabled: true
+  check_type: ai
+  title: "Subgrade sampling may not meet the minimum"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR take at least 3 subgrade samples per homogeneous segment or soil type (a test pit every 5 km on new alignments), with in-situ density, moisture and DCP CBR at each pit?", "satisfied_when": "sampling meets the minimum and these tests are reported", "docs": ["pavement_report"], "keywords": ["subgrade", "sample", "DCP", "in-situ density", "moisture", "soil type"]}
+  clause: "TOR 4.11.3.3 (2), (3) (checklist G6)"
+  suggested_fix: "Report the subgrade samples per segment and the field tests at each pit."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-G20
+  enabled: true
+  check_type: ai
+  title: "Overlay design for the existing pavement may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Where the existing pavement is retained, does the DPR design an overlay for each homogeneous section, with a regulating and a crack-inhibiting layer?", "satisfied_when": "an overlay design per homogeneous section is given (or the report says no pavement is retained)", "docs": ["pavement_report"], "keywords": ["overlay", "strengthening", "regulating", "crack", "existing pavement"]}
+  clause: "TOR 4.12.4 (5) (checklist G20)"
+  suggested_fix: "Add the overlay design per homogeneous section."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-G20
+  enabled: true
+  check_type: required_item
+  title: "Overlay design not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [overlay_design]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.12.4 (5) (checklist G20)"
+  suggested_fix: "Add the overlay design per homogeneous section."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H1
+  enabled: true
+  check_type: ai
+  title: "Borrow areas and quarries may not be surveyed"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR survey borrow areas and quarries (several borrow areas), with distance, quantity, cost and transport?", "satisfied_when": "borrow areas and quarries are listed with these details", "docs": ["main_report", "pavement_report"], "keywords": ["borrow area", "quarry", "lead", "quantity", "material source"]}
+  clause: "NHAI Works Manual 3.10.1.2 (f); TOR 4.11.5; RFP Appendix VII S2-10.2, S4-11.3 (checklist H1)"
+  suggested_fix: "Add the borrow area and quarry survey."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H1
+  enabled: true
+  check_type: required_item
+  title: "Borrow areas or quarries not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [borrow_areas]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "NHAI Works Manual 3.10.1.2 (f); TOR 4.11.5; RFP Appendix VII S2-10.2, S4-11.3 (checklist H1)"
+  suggested_fix: "Add the borrow area and quarry survey."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H2
+  enabled: true
+  check_type: ai
+  title: "Mass haul diagram may be missing"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR include a mass haul diagram and quarry charts?", "satisfied_when": "both are included", "docs": ["main_report"], "keywords": ["mass haul", "quarry chart", "earthwork"]}
+  clause: "TOR 4.11.5 (1) (checklist H2)"
+  suggested_fix: "Add the mass haul diagram and quarry charts."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H2
+  enabled: true
+  check_type: required_item
+  title: "Mass haul diagram not found in the DPR"
+  category: Pavement
+  severity: Minor
+  params:
+    doc: package
+    kinds: [mass_haul]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.5 (1) (checklist H2)"
+  suggested_fix: "Add the mass haul diagram and quarry charts."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H3
+  enabled: true
+  check_type: ai
+  title: "Laboratory tests or mix designs may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR report laboratory tests on materials and soils per IS:2720 and MoRTH, and the bituminous and concrete mix designs?", "satisfied_when": "the tests and mix designs are reported", "docs": ["pavement_report", "main_report"], "keywords": ["IS:2720", "laboratory", "mix design", "Marshall", "aggregate"]}
+  clause: "TOR 4.11.5 (5); IRC:SP:19 Appendix 10 (checklist H3)"
+  suggested_fix: "Add the laboratory test results and mix designs."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H3
+  enabled: true
+  check_type: required_item
+  title: "Laboratory tests per IS:2720 or mix designs not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [lab_tests]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.5 (5); IRC:SP:19 Appendix 10 (checklist H3)"
+  suggested_fix: "Add the laboratory test results and mix designs."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H4
+  enabled: true
+  check_type: ai
+  title: "Water for construction may not be tested"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR report tests on water for construction per IS:456?", "satisfied_when": "water test results per IS:456 are reported", "docs": ["pavement_report", "main_report"], "keywords": ["water", "IS:456", "construction water"]}
+  clause: "RFP Appendix VII S2-10.4, S4-11.15 (checklist H4)"
+  suggested_fix: "Add the water test results."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H4
+  enabled: true
+  check_type: required_item
+  title: "Water tested per IS:456 not found in the DPR"
+  category: Pavement
+  severity: Minor
+  params:
+    doc: package
+    kinds: [water_tests]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S2-10.4, S4-11.15 (checklist H4)"
+  suggested_fix: "Add the water test results."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H8
+  enabled: true
+  check_type: ai
+  title: "Problem soils and their treatment may not be identified"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR locate problem soils (expansive, soft, saline) and propose improvement measures such as stabilisation?", "satisfied_when": "problem soil locations and treatments are given (or the report says there are none)", "docs": ["pavement_report", "main_report"], "keywords": ["expansive", "black cotton", "soft soil", "stabilisation", "stabilization", "problem soil"]}
+  clause: "TOR 10.7 (3)(iii) (checklist H8)"
+  suggested_fix: "Map the problem soils and give their treatment."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H9
+  enabled: true
+  check_type: ai
+  title: "Borehole layout for structures may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR give the borehole layout for structures (by span: one abutment, intermediate piers, every support over 60 m)?", "satisfied_when": "boreholes per structure follow the TOR table", "docs": ["main_report"], "keywords": ["borehole", "bore hole", "abutment", "pier", "soil investigation"]}
+  clause: "TOR 4.11.4.4 table (checklist H9)"
+  suggested_fix: "Give the borehole layout for each structure."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H9
+  enabled: true
+  check_type: required_item
+  title: "Boreholes not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [boreholes]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.4.4 table (checklist H9)"
+  suggested_fix: "Give the borehole layout for each structure."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H10
+  enabled: true
+  check_type: ai
+  title: "Approach road boreholes may be missing"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR give boreholes for the approach roads at each major change of soil or every 2 km, 2 m below the embankment base?", "satisfied_when": "approach road boreholes at this spacing are reported", "docs": ["main_report"], "keywords": ["borehole", "approach", "embankment"]}
+  clause: "TOR 4.11.4.4 (7) (checklist H10)"
+  suggested_fix: "Add the approach road boreholes."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H10
+  enabled: true
+  check_type: required_item
+  title: "Boreholes not found in the DPR"
+  category: Pavement
+  severity: Minor
+  params:
+    doc: package
+    kinds: [boreholes]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.4.4 (7) (checklist H10)"
+  suggested_fix: "Add the approach road boreholes."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H11
+  enabled: true
+  check_type: ai
+  title: "Soil investigation per IRC:78 may be missing"
+  category: Pavement
+  severity: Major
+  params: {"question": "Was the soil investigation done per IRC:78 by a MoRTH-empanelled geotechnical consultant, with the foundation type and depth recommended?", "satisfied_when": "the investigation, the consultant and the foundation recommendations are stated", "docs": ["main_report"], "keywords": ["IRC:78", "geotechnical", "foundation", "SBC", "empanelled"]}
+  clause: "TOR 4.11.4.4 (4), (6); RFP Appendix VII S4-4.11 to 4.14 (checklist H11)"
+  suggested_fix: "Add the geotechnical investigation report and foundation recommendations."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-H11
+  enabled: true
+  check_type: required_item
+  title: "Soil investigation per IRC:78 not found in the DPR"
+  category: Pavement
+  severity: Major
+  params:
+    doc: package
+    kinds: [irc78_investigation]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.4.4 (4), (6); RFP Appendix VII S4-4.11 to 4.14 (checklist H11)"
+  suggested_fix: "Add the geotechnical investigation report and foundation recommendations."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-H13
+  enabled: true
+  check_type: ai
+  title: "Environmental restrictions on quarries and borrow area rehabilitation may not be addressed"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR consider environmental restrictions on quarries and propose the rehabilitation of borrow areas?", "satisfied_when": "both are addressed", "docs": ["main_report"], "keywords": ["quarry", "borrow area", "rehabilitation", "restoration", "environment"]}
+  clause: "TOR 4.11.5 (3), (4) (checklist H13)"
+  suggested_fix: "Address quarry restrictions and borrow area rehabilitation."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J1
+  enabled: true
+  check_type: ai
+  title: "Hydrological and hydraulic study may be missing"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR include a hydrological and hydraulic study per IRC:SP:13 and IRC:5?", "satisfied_when": "the study is included", "docs": ["main_report", "schedule_b"], "keywords": ["hydrolog", "hydraulic", "catchment", "discharge", "SP:13"]}
+  clause: "TOR 4.11.4.2; RFP Appendix VII S2-9.1 (checklist J1)"
+  suggested_fix: "Add the hydrological and hydraulic study."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-J1
+  enabled: true
+  check_type: required_item
+  title: "Hydrological and hydraulic study not found in the DPR"
+  category: Structures
+  severity: Major
+  params:
+    doc: package
+    kinds: [hydrology_study]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.4.2; RFP Appendix VII S2-9.1 (checklist J1)"
+  suggested_fix: "Add the hydrological and hydraulic study."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-J2
+  enabled: true
+  check_type: ai
+  title: "Hydraulic design data for bridges may be incomplete"
+  category: Structures
+  severity: Major
+  params: {"question": "For each bridge, does the DPR give HFL, LWL, LBL, scour level, design discharge, linear waterway, foundation depth, SBC, clearance, freeboard and the seismic and wind data?", "satisfied_when": "each of these is given per bridge", "docs": ["main_report", "schedule_b"], "keywords": ["HFL", "LWL", "scour", "discharge", "waterway", "SBC", "freeboard"]}
+  clause: "TOR 4.12.6 (1) (checklist J2)"
+  suggested_fix: "Tabulate the hydraulic design data for each bridge."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J8
+  enabled: true
+  check_type: ai
+  title: "Drainage drawings may not cover every 5 km"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the drawing volume include drainage drawings, one sheet for each 5 km of road?", "satisfied_when": "drainage layout drawings at this rate are listed", "docs": ["main_report"], "keywords": ["drainage drawing", "drainage layout", "drain", "sheet"]}
+  clause: "TOR 4.12.1 (xi), 4.12.7 (3) (checklist J8)"
+  suggested_fix: "Add the drainage layout drawings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J9
+  enabled: true
+  check_type: ai
+  title: "Drain lengths in the BOQ may not match the drainage layout"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR show that the drain lengths in the BOQ follow the drainage layout (lengths by type and side)?", "satisfied_when": "drain lengths are stated and tied to the layout", "docs": ["main_report", "presentation"], "keywords": ["drain", "length", "lined drain", "BOQ"]}
+  clause: "Consistency of the DPR; PATSC slide 34 (checklist J9)"
+  suggested_fix: "Give the drain lengths by type and tie them to the layout."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J11
+  enabled: true
+  check_type: ai
+  title: "River cross-sections or flood series may be missing"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR give river cross-sections at 500 m spacing and an annual peak flood series of at least 15 years?", "satisfied_when": "both are given", "docs": ["main_report", "schedule_b"], "keywords": ["river", "cross section", "flood", "peak", "discharge"]}
+  clause: "TOR hydrology (p. 96) (checklist J11)"
+  suggested_fix: "Add the river cross-sections and the flood series."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K1
+  enabled: true
+  check_type: ai
+  title: "Inventory and condition survey of existing structures may be missing"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR give an inventory and condition survey of all existing bridges, culverts and structures?", "satisfied_when": "every existing structure is listed with its condition", "docs": ["main_report", "schedule_b"], "keywords": ["existing", "condition", "bridge", "culvert", "inventory", "distress"]}
+  clause: "TOR 4.11.4.1, 4.11.4.3; RFP Appendix VII S2-7.15, 7.16 (checklist K1)"
+  suggested_fix: "Add the inventory and condition survey of the existing structures."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-K1
+  enabled: true
+  check_type: required_item
+  title: "Condition survey of existing structures not found in the DPR"
+  category: Structures
+  severity: Major
+  params:
+    doc: package
+    kinds: [structure_condition]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.11.4.1, 4.11.4.3; RFP Appendix VII S2-7.15, 7.16 (checklist K1)"
+  suggested_fix: "Add the inventory and condition survey of the existing structures."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-K3
+  enabled: true
+  check_type: ai
+  title: "GAD alternatives may not be approved before detailed design"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR give the GAD and alignment plan with alternatives and their costs, approved by NHAI before detailed design?", "satisfied_when": "alternatives with costs and NHAI's approval are recorded", "docs": ["main_report", "presentation"], "keywords": ["GAD", "general arrangement", "alternative", "approval", "approved"]}
+  clause: "NHAI Works Manual 3.10.1.2 (p); TOR 4.12.6 (2) (checklist K3)"
+  suggested_fix: "Record the GAD alternatives, their costs and the approval."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K4
+  enabled: true
+  check_type: ai
+  title: "ROB/RUB drawings may not be approved by the Railways"
+  category: Structures
+  severity: Major
+  params: {"question": "Where there is an ROB or RUB, are its drawings approved by the Railways, with spans of standard length or justified?", "satisfied_when": "railway approval is recorded (or the report says there is no rail crossing)", "docs": ["main_report", "presentation"], "keywords": ["ROB", "RUB", "railway", "approval", "GAD"]}
+  clause: "NHAI Works Manual 3.10.1.2 (o); TOR 4.12.6 (3), (5); ST-7.6 (checklist K4)"
+  suggested_fix: "Record the Railways' approval of the ROB/RUB drawings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K5
+  enabled: true
+  check_type: ai
+  title: "Canal crossing GADs may not be approved by the irrigation authority"
+  category: Structures
+  severity: Minor
+  params: {"question": "Where the road crosses a canal, are the GADs approved by the irrigation authority?", "satisfied_when": "the irrigation authority's approval is recorded (or there is no canal crossing)", "docs": ["main_report", "schedule_b"], "keywords": ["canal", "irrigation", "approval", "GAD"]}
+  clause: "TOR 4.12.6 (4) (checklist K5)"
+  suggested_fix: "Record the irrigation authority's approval of the canal crossings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K15
+  enabled: true
+  check_type: ai
+  title: "Design calculations with computer output may be missing"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR include the design calculations with the computer output (for structures and pavement)?", "satisfied_when": "design calculations with output are included", "docs": ["main_report", "pavement_report"], "keywords": ["design calculation", "STAAD", "output", "analysis"]}
+  clause: "TOR 10.7 (3)(ii) (checklist K15)"
+  suggested_fix: "Include the design calculations and their output."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-K15
+  enabled: true
+  check_type: required_item
+  title: "Design calculations not found in the DPR"
+  category: Structures
+  severity: Major
+  params:
+    doc: package
+    kinds: [design_calculations]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 10.7 (3)(ii) (checklist K15)"
+  suggested_fix: "Include the design calculations and their output."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-L8
+  enabled: true
+  check_type: ai
+  title: "Traffic management plan during construction may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give a traffic management and safety plan for the construction period?", "satisfied_when": "a construction-zone traffic management plan is given", "docs": ["main_report", "schedule_b", "schedule_c"], "keywords": ["traffic management", "construction zone", "diversion", "safety"]}
+  clause: "TOR 4.12.13 (3) (checklist L8)"
+  suggested_fix: "Add the traffic management plan for construction."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-L8
+  enabled: true
+  check_type: required_item
+  title: "Traffic management plan during construction not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [traffic_management_plan]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.12.13 (3) (checklist L8)"
+  suggested_fix: "Add the traffic management plan for construction."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-N1
+  enabled: true
+  check_type: ai
+  title: "Environmental screening and social data may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR report environmental screening and social data collected for the project?", "satisfied_when": "screening results and social data are reported", "docs": ["main_report", "presentation"], "keywords": ["environmental screening", "social", "baseline", "survey"]}
+  clause: "NHAI Works Manual 3.10.1.2 (g); RFP Appendix VII S2-11, 12 (checklist N1)"
+  suggested_fix: "Add the environmental screening and social data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-N2
+  enabled: true
+  check_type: ai
+  title: "EIA may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR include an environmental impact assessment with the baseline, impacts, mitigation and alternatives (with and without the project)?", "satisfied_when": "an EIA with these parts is included", "docs": ["main_report"], "keywords": ["environmental impact", "EIA", "baseline", "mitigation", "alternative"]}
+  clause: "TOR 4.13.1 (1)-(4); RFP Appendix VII S4-12.1 to 12.6 (checklist N2)"
+  suggested_fix: "Include the EIA."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-N2
+  enabled: true
+  check_type: required_item
+  title: "Environmental impact assessment not found in the DPR"
+  category: Environment
+  severity: Major
+  params:
+    doc: package
+    kinds: [eia]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.13.1 (1)-(4); RFP Appendix VII S4-12.1 to 12.6 (checklist N2)"
+  suggested_fix: "Include the EIA."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-N3
+  enabled: true
+  check_type: ai
+  title: "Environmental data, impacts and mitigation by medium may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR give data, impacts and mitigation for land, air, water, noise and the biological environment?", "satisfied_when": "each medium is covered", "docs": ["main_report"], "keywords": ["air", "water", "noise", "biological", "land", "mitigation"]}
+  clause: "RFP Appendix VII S4-12.2 to 12.6 (checklist N3)"
+  suggested_fix: "Cover each environmental medium."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-N4
+  enabled: true
+  check_type: ai
+  title: "Environmental management and monitoring plan may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR give an environmental management and monitoring plan for air, water and noise, with its cost in the project cost?", "satisfied_when": "an EMP and monitoring plan with costs is given", "docs": ["main_report"], "keywords": ["environmental management plan", "EMP", "monitoring", "cost"]}
+  clause: "TOR 4.13.1 (7), (8); RFP Appendix VII S4-12.8 (checklist N4)"
+  suggested_fix: "Add the EMP and the monitoring plan with their costs."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-N4
+  enabled: true
+  check_type: required_item
+  title: "Environmental management plan not found in the DPR"
+  category: Environment
+  severity: Major
+  params:
+    doc: package
+    kinds: [emp]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.13.1 (7), (8); RFP Appendix VII S4-12.8 (checklist N4)"
+  suggested_fix: "Add the EMP and the monitoring plan with their costs."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-N5
+  enabled: true
+  check_type: ai
+  title: "Enhancement of cultural property, junctions, water bodies and borrow areas may be missing"
+  category: Environment
+  severity: Minor
+  params: {"question": "Does the DPR propose enhancement of cultural property, junctions, water bodies and borrow areas?", "satisfied_when": "enhancement measures are proposed", "docs": ["main_report"], "keywords": ["enhancement", "cultural", "water bod", "borrow", "landscap"]}
+  clause: "TOR 4.13.1 (5) (checklist N5)"
+  suggested_fix: "Add the enhancement proposals."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-N6
+  enabled: true
+  check_type: ai
+  title: "Public consultation may not be recorded"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR record public consultations with their dates and outcomes?", "satisfied_when": "consultations with dates and outcomes are recorded", "docs": ["main_report", "presentation"], "keywords": ["public consultation", "stakeholder", "meeting", "villagers"]}
+  clause: "RFP Appendix VII S2-12.2 to 12.4, S4-7.2, 12.7 (checklist N6)"
+  suggested_fix: "Record the public consultations with dates and outcomes."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-N6
+  enabled: true
+  check_type: required_item
+  title: "Public consultation not found in the DPR"
+  category: Environment
+  severity: Major
+  params:
+    doc: package
+    kinds: [public_consultation]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S2-12.2 to 12.4, S4-7.2, 12.7 (checklist N6)"
+  suggested_fix: "Record the public consultations with dates and outcomes."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-N7
+  enabled: true
+  check_type: ai
+  title: "Resettlement Action Plan may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR include a Resettlement Action Plan based on a 25 % socio-economic survey and a 100 % census of affected people?", "satisfied_when": "a RAP on that basis is included", "docs": ["main_report"], "keywords": ["resettlement", "RAP", "census", "socio-economic", "affected"]}
+  clause: "TOR 4.13.2.3 (checklist N7)"
+  suggested_fix: "Include the RAP with its survey basis."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-N7
+  enabled: true
+  check_type: required_item
+  title: "Resettlement Action Plan not found in the DPR"
+  category: Environment
+  severity: Major
+  params:
+    doc: package
+    kinds: [rap]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 4.13.2.3 (checklist N7)"
+  suggested_fix: "Include the RAP with its survey basis."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-N8
+  enabled: true
+  check_type: ai
+  title: "Measures to minimise resettlement may be missing"
+  category: Environment
+  severity: Minor
+  params: {"question": "Does the DPR give measures taken to minimise resettlement and a budget for implementing the RAP?", "satisfied_when": "both are given", "docs": ["main_report"], "keywords": ["resettlement", "minimise", "minimize", "budget", "R&R"]}
+  clause: "RFP Appendix VII S4-12.11, 12.13 (checklist N8)"
+  suggested_fix: "State the measures and the RAP budget."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-P1
+  enabled: true
+  check_type: ai
+  title: "Schedule of landholdings may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give a schedule of landholdings from the revenue records, with costs from the district authorities?", "satisfied_when": "the schedule and its cost basis are given", "docs": ["main_report"], "keywords": ["landholding", "revenue record", "survey number", "khasra", "district"]}
+  clause: "TOR 10.5 (1); RFP Appendix VII S3-10.1 (checklist P1)"
+  suggested_fix: "Add the schedule of landholdings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-P1
+  enabled: true
+  check_type: required_item
+  title: "Schedule of landholdings from revenue records not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [landholdings]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 10.5 (1); RFP Appendix VII S3-10.1 (checklist P1)"
+  suggested_fix: "Add the schedule of landholdings."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-P3
+  enabled: true
+  check_type: ai
+  title: "LA plan on a digital cadastral map may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give the land acquisition plan on a digital cadastral map?", "satisfied_when": "the LA plan is on a cadastral map", "docs": ["main_report", "presentation"], "keywords": ["cadastral", "LA plan", "land acquisition plan", "village map"]}
+  clause: "RFP Appendix VII S3-10.6 (checklist P3)"
+  suggested_fix: "Prepare the LA plan on the digital cadastral map."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-P3
+  enabled: true
+  check_type: required_item
+  title: "Cadastral map not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [cadastral]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S3-10.6 (checklist P3)"
+  suggested_fix: "Prepare the LA plan on the digital cadastral map."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-P5
+  enabled: true
+  check_type: ai
+  title: "LA report may not be in Hindi and English"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Is the land acquisition report given in both Hindi and English?", "satisfied_when": "both language versions are given", "docs": ["main_report"], "keywords": ["Hindi", "English", "land acquisition report"]}
+  clause: "TOR 10.5 (1) (checklist P5)"
+  suggested_fix: "Provide the LA report in Hindi and English."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-P6
+  enabled: true
+  check_type: ai
+  title: "Compensatory afforestation plan may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give a compensatory afforestation plan, with the land identified for it and its cost?", "satisfied_when": "the plan, its land and its cost are given", "docs": ["main_report", "presentation"], "keywords": ["compensatory afforestation", "CA land", "forest", "afforestation"]}
+  clause: "TOR 10.5 (2) (checklist P6)"
+  suggested_fix: "Add the compensatory afforestation plan."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-P6
+  enabled: true
+  check_type: required_item
+  title: "Compensatory afforestation not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [compensatory_afforestation]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 10.5 (2) (checklist P6)"
+  suggested_fix: "Add the compensatory afforestation plan."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-P7
+  enabled: true
+  check_type: ai
+  title: "Trees to be felled may not be listed"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR list the trees to be felled kilometre by kilometre, by type and girth, valued at District Forest Office rates?", "satisfied_when": "a km-wise list by type and girth with values is given", "docs": ["main_report", "schedule_a"], "keywords": ["tree", "felling", "girth", "forest office"]}
+  clause: "TOR 10.4 (3)(iv); RFP Appendix VII S3-3.3 (checklist P7)"
+  suggested_fix: "Add the km-wise tree felling list with values."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-P7
+  enabled: true
+  check_type: required_item
+  title: "Trees to be felled not found in the DPR"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: package
+    kinds: [trees_felled]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 10.4 (3)(iv); RFP Appendix VII S3-3.3 (checklist P7)"
+  suggested_fix: "Add the km-wise tree felling list with values."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-Q1
+  enabled: true
+  check_type: ai
+  title: "Utilities may not be identified"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR identify the overground and underground utilities (underground ones by GPR or equivalent)?", "satisfied_when": "utilities are identified, with the method for underground ones", "docs": ["main_report", "schedule_a"], "keywords": ["utility", "utilities", "GPR", "underground", "OFC", "pipeline", "electric"]}
+  clause: "TOR 4.11.2.2 (2); RFP Appendix VII S3-5.1, 5.2 (checklist Q1)"
+  suggested_fix: "Add the utility survey, with the method used for underground utilities."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-Q2
+  enabled: true
+  check_type: ai
+  title: "Utility relocation plan may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give a utility relocation plan prepared with the owning authorities, showing the ROW and topography?", "satisfied_when": "a relocation plan agreed with the owners is given", "docs": ["main_report"], "keywords": ["relocation", "shifting", "utility", "authority"]}
+  clause: "NHAI Works Manual 3.10.1.2 (l); RFP Appendix VII S3-5.4 (checklist Q2)"
+  suggested_fix: "Add the utility relocation plan agreed with the owners."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-Q2
+  enabled: true
+  check_type: required_item
+  title: "Utility relocation plan not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [utility_relocation_plan]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "NHAI Works Manual 3.10.1.2 (l); RFP Appendix VII S3-5.4 (checklist Q2)"
+  suggested_fix: "Add the utility relocation plan agreed with the owners."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-Q3
+  enabled: true
+  check_type: ai
+  title: "Utility shifting estimates may not come from the owning authorities"
+  category: Completeness
+  severity: Major
+  params: {"question": "Are the utility shifting estimates obtained from the owning authorities, at current schedule of rates, and approved?", "satisfied_when": "the estimates' source, rates and approval are stated", "docs": ["main_report", "presentation"], "keywords": ["shifting estimate", "utility", "authority", "SoR", "approved"]}
+  clause: "RFP Appendix VII S3-5.5, S6-5.2, 5.3; TOR 10.10 (2) (checklist Q3)"
+  suggested_fix: "Obtain and cite the owning authorities' estimates."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-R4
+  enabled: true
+  check_type: ai
+  title: "Railway clearance for ROB/RUB may be missing"
+  category: Environment
+  severity: Major
+  params: {"question": "Where there is an ROB or RUB, is the railway clearance and GAD approval obtained or applied for?", "satisfied_when": "the railway clearance status is stated (or there is no rail crossing)", "docs": ["main_report", "presentation"], "keywords": ["railway", "ROB", "RUB", "clearance", "approval"]}
+  clause: "RFP Appendix VII S3-8, S6-8 (checklist R4)"
+  suggested_fix: "State the railway clearance status."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-S4
+  enabled: true
+  check_type: ai
+  title: "Quantities of cement, steel and bitumen may not be given"
+  category: BOQ
+  severity: Minor
+  params: {"question": "Does the DPR give the total quantities of cement, steel and bitumen needed for the price adjustment formula?", "satisfied_when": "the three quantities are stated", "docs": ["main_report", "presentation"], "keywords": ["cement", "steel", "bitumen", "quantity", "price adjustment"]}
+  clause: "NHAI Works Manual 3.10.1.2 (r) (checklist S4)"
+  suggested_fix: "State the quantities of cement, steel and bitumen."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-T2
+  enabled: true
+  check_type: ai
+  title: "Economic and financial analysis may be missing"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the DPR give the economic and financial analysis: costs, revenues, assumptions, EIRR, FIRR, sensitivity and viability?", "satisfied_when": "the analysis with these results is given", "docs": ["main_report", "presentation"], "keywords": ["EIRR", "FIRR", "economic", "financial", "sensitivity", "viability"]}
+  clause: "RFP Appendix VII S2-14, S4-8; IRC:SP:30 (checklist T2)"
+  suggested_fix: "Add the economic and financial analysis."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-T2
+  enabled: true
+  check_type: required_item
+  title: "EIRR or FIRR not found in the DPR"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [eirr_firr]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "RFP Appendix VII S2-14, S4-8; IRC:SP:30 (checklist T2)"
+  suggested_fix: "Add the economic and financial analysis."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-T3
+  enabled: true
+  check_type: ai
+  title: "Project cost in the economic analysis may differ from the cost estimate"
+  category: Completeness
+  severity: Major
+  params: {"question": "Does the economic and financial analysis use the same project cost as the cost estimate?", "satisfied_when": "the analysis states the project cost and it equals the estimate", "docs": ["main_report", "presentation"], "keywords": ["project cost", "EIRR", "economic analysis", "capital cost"]}
+  clause: "Consistency of the DPR (checklist T3)"
+  suggested_fix: "Use the cost estimate's project cost in the analysis."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-V6
+  enabled: true
+  check_type: ai
+  title: "LA plans and material source drawings may be missing"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the drawing volume include the land acquisition plans and the material source drawings?", "satisfied_when": "both are included", "docs": ["main_report"], "keywords": ["LA plan", "land acquisition plan", "material source", "quarry chart"]}
+  clause: "IRC:SP:19-2001 Appendix 9, 3 (ii), (iii) (checklist V6)"
+  suggested_fix: "Add the LA plans and the material source drawings."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-V6
+  enabled: true
+  check_type: required_item
+  title: "Land acquisition plans not found in the DPR"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: package
+    kinds: [la_plans]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "IRC:SP:19-2001 Appendix 9, 3 (ii), (iii) (checklist V6)"
+  suggested_fix: "Add the LA plans and the material source drawings."
+  message_template: "No statement found in the {doc_label} text for: {name}."
+
+- rule_id: AI-W1
+  enabled: true
+  check_type: ai
+  title: "MoRTH Specifications may not be stated as followed"
+  category: BOQ
+  severity: Minor
+  params: {"question": "Does the DPR say the MoRTH Specifications for Road and Bridge Works are followed, with special specifications only for items they do not cover and with quality norms?", "satisfied_when": "this is stated", "docs": ["main_report", "schedule_d"], "keywords": ["MoRTH", "specification", "special specification", "quality"]}
+  clause: "TOR 10.7 (3)(v); RFP Appendix VII S2-17 (checklist W1)"
+  suggested_fix: "State that MoRTH Specifications apply and list any special specifications."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: HAS-W1
+  enabled: true
+  check_type: required_item
+  title: "MoRTH Specifications for Road and Bridge Works not found in the DPR"
+  category: BOQ
+  severity: Minor
+  params:
+    doc: package
+    kinds: [morth_specifications]
+    confidence_cap: orange
+    confidence_note: "a statement naming it is looked for in the reports' text; whether it is complete is the AI check and the officer's"
+  clause: "TOR 10.7 (3)(v); RFP Appendix VII S2-17 (checklist W1)"
+  suggested_fix: "State that MoRTH Specifications apply and list any special specifications."
+  message_template: "No statement found in the {doc_label} text for: {name}."

@@ -22,7 +22,7 @@ Batches 9 and 10 share the cost workbook reader, so they ship together as one PR
 |---|---|---|
 | **9: the cost estimate workbook** | K10, F5, B5 (what batch 5 does not cover); a new data-quality check | code |
 | **10: the rest of the 39** | A4, A5, A11, B1, B4, B6, B11, B12, C1, C5, C13, C16, D4, D11, D12, E1, E17, F1, G8, G11, G24, G25, J4, M8, P2, P4, R1, S3, S11 (rates), U5, V2, V3, V4, V5, V7 | code and hybrid |
-| **11: the 70 not checked** | every remaining "No" row | hybrid (presence + AI), code where the workbook has it |
+| **11: the 70 not checked** | every remaining "No" row (66) | AI for each; a presence check for 37 |
 
 S13, S15, P8, Q4 and N10 are covered by Codex batch 5 (PR #12). S4 and T3 are partly covered by it, and get AI checks in batch 11.
 
@@ -79,16 +79,29 @@ The equivalent rules first built here (`COST-MR-CE`, `COST-PATSC-CE`, `COST-UTIL
 | V3 | cross-sections every 50 m and a working drawing for each structure, counted against the structure list | AI |
 | V5 | footpath, drain and street lighting labelled on the TCS drawings (`TCS-URBAN`; NH-753B sheet 8: 'DRAIN CUM FOOTPATH', 'STREET LIGHT') | — |
 
-## Batch 11: the 70 items not checked
+## Batch 11: the 66 items not checked (the 70, less N10, P8, Q4 and S15, which batch 9 finished)
 
-Each gets an AI rule asking the checklist question against the documents most likely to hold the answer. Where a clear text marker exists, it also gets a `required_item` presence check. Examples of such markers:
-- "Quality Assurance Plan";
-- "borehole";
-- "Resettlement Action Plan";
-- "mass haul";
-- "Environmental Management Plan".
+**What each item gets.** Every item gets an AI rule `AI-<item>`: the checklist question, put to the documents most likely to answer it. 37 of them also get a presence rule `HAS-<item>` (`required_item`, doc `package`, orange cap). It looks for a statement naming the thing in the reports' text, using 34 new markers in `report_items.yaml`. A statement of a requirement ("shall", "to be") never counts. The generator is kept with the PR notes, not in `src/`.
 
-On NH-753B most of these volumes (survey, materials, geotechnical, EIA/SIA, land acquisition) are not in the package. The checks will therefore be red "not found". That is the honest answer, and it tells the officer which volumes are missing. Items the workbook answers are handled in batch 9.
+**Markers tightened after reading the NH-753B hits by eye:**
+- `homogeneous_sections` now needs the basis ("based on deflection / condition / CBR"). The Main Report's "homogeneous section" is a traffic section (HS-1, HS-2).
+- `compensatory_afforestation` needs "plan / scheme / land / site / area". The Main Report has only the cost line.
+- `emp` is looked for in the reports, not the schedules. Schedule C says the concessionaire "shall implement" the EMP.
+
+**NH-753B presence results.** Found:
+- Main Report: the inventory and condition survey (p. 20), borrow areas (p. 53), the EIA chapter (p. 38), EIRR (p. 56);
+- Pavement Design Report: the design calculations (p. 33);
+- Schedule B: the work zone traffic management plans (p. 58);
+- Schedule A: the utility relocation plan, listed as enclosed (p. 14);
+- Schedule D: the MoRTH Specifications (p. 2).
+
+Not found, so red "not found": QAP, inception and compliance reports, peer review, test pits, roughness, deflection, boreholes, IRC:78 investigation, hydrology study, mass haul, lab tests, water tests, RAP, public consultation, landholdings, cadastral maps, tree felling list, LA plans and others. These volumes are not in the package.
+
+**Limits that stay.**
+- E14: the widths are not compared by code (IRC:SP:84 tables are not in `references/`). The AI asks whether the DPR states them against the manual.
+- A18: drawn symbols need an engineer.
+- J9: code waits for Codex batch 5.
+- S4: the workbook's material quantities are not read as text.
 
 ## Not in scope
 

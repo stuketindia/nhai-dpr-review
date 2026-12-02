@@ -295,3 +295,174 @@ tcs_lighting:
   clause: "TOR 10.7 (3)(ix): urban sections show footpaths, drainage and lighting (checklist V5)"
   docs: [tcs_drawing]
   patterns: ['\bstreet\s+light', '\blight(?:ing)?\s+poles?\b', '\bhigh\s*mast\b']
+# ---- batch 11 (spec 2026-12-02-full-coverage-design.md)
+quality_assurance_plan:
+  name: Quality Assurance Plan
+  clause: "TOR 4.6; RFP Appendix VII S1-8.1 to 8.11 (checklist A8)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bquality\s+assurance\s+plan\b', '\bQAP\b']
+inception_report:
+  name: Inception report
+  clause: "RFP Appendix VII S1-1 to 10 (checklist A9)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\binception\s+report\b']
+compliance_report:
+  name: Compliance report on client observations
+  clause: "RFP Appendix VII S1-10.4, S2-21.4, S3-11.4, S4-9.3, S6-11.4 (checklist A12)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bcompliance\s+(?:report|statement)\b', '\breply\s+to\s+(?:the\s+)?(?:comments|observations)\b']
+peer_review:
+  name: Peer review or proof consultant
+  clause: "NHAI Works Manual 3.8.1 (checklist A13)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bpeer\s+review', '\bproof\s+(?:consultant|check)']
+road_inventory:
+  name: Road inventory survey
+  clause: "TOR 4.11.3.1 (iii), (iv) (checklist B7)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\broad\s+inventory\b', '\binventory\s+survey\b']
+cross_section_interval:
+  name: Cross-section interval
+  clause: "TOR 4.11.2.1 (ii) (checklist D7)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bcross[\s-]*sections?\b[^.]{0,40}\b(?:at|@|every|interval\s+of)\s*\d+\s*m\b']
+public_consultation:
+  name: Public consultation
+  clause: "NHAI Works Manual 3.10.1.2 (t) (checklist F9)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bpublic\s+consultations?\b', '\bstakeholders?\s+(?:consultations?|meetings?)\b']
+test_pits:
+  name: Test pits
+  clause: "TOR 4.11.3.2 (1), (4) (checklist G1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\btest\s+pits?\b']
+condition_survey:
+  name: Pavement condition survey
+  clause: "TOR 4.11.3.2 (2); RFP Appendix VII S2-7.6 (checklist G2)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\b(?:pavement\s+)?condition\s+survey\b']
+roughness_survey:
+  name: Roughness survey
+  clause: "TOR 4.11.3.2 (3); IRC:SP:16 (checklist G3)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\broughness\b', '\bIRI\b', '\bbump\s+integrator\b']
+deflection_survey:
+  name: Deflection survey
+  clause: "TOR 4.11.3.2 (4); RFP Appendix VII S2-7.10 (checklist G4)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bdeflection\s+(?:survey|test|measurement)', '\bFWD\b', '\bbenkelman']
+homogeneous_sections:
+  name: Homogeneous sections
+  clause: "TOR 4.11.3.3 (1) (checklist G5)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bhomogeneous\s+sections?\b.{0,40}?\b(?:based\s+on|by|on\s+the\s+basis\s+of|according\s+to|considering)\b.{0,60}?\b(?:condition|deflection|subgrade|CBR|roughness|strength)\b', '\b(?:cumulative\s+difference|deflection|roughness|condition)\b.{0,60}?\b(?:delineat|identif|divid|deriv)\w*\b.{0,40}?\bhomogeneous\s+sections?\b']
+overlay_design:
+  name: Overlay design
+  clause: "TOR 4.12.4 (5) (checklist G20)"
+  docs: [pavement_report, main_report]
+  patterns: ['\boverlay\s+(?:design|thickness)\b']
+borrow_areas:
+  name: Borrow areas or quarries
+  clause: "NHAI Works Manual 3.10.1.2 (f); TOR 4.11.5; RFP Appendix VII S2-10.2, S4-11.3 (checklist H1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bborrow\s+areas?\b', '\bquarr(?:y|ies)\b']
+mass_haul:
+  name: Mass haul diagram
+  clause: "TOR 4.11.5 (1) (checklist H2)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bmass\s+haul\b']
+lab_tests:
+  name: Laboratory tests per IS:2720 or mix designs
+  clause: "TOR 4.11.5 (5); IRC:SP:19 Appendix 10 (checklist H3)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bIS\s*[:-]?\s*2720\b', '\bmix\s+designs?\b']
+water_tests:
+  name: Water tested per IS:456
+  clause: "RFP Appendix VII S2-10.4, S4-11.15 (checklist H4)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bIS\s*[:-]?\s*456\b']
+boreholes:
+  name: Boreholes
+  clause: "TOR 4.11.4.4 table (checklist H9)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bbore\s*holes?\b']
+irc78_investigation:
+  name: Soil investigation per IRC:78
+  clause: "TOR 4.11.4.4 (4), (6); RFP Appendix VII S4-4.11 to 4.14 (checklist H11)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bIRC\s*[:-]?\s*78\b']
+hydrology_study:
+  name: Hydrological and hydraulic study
+  clause: "TOR 4.11.4.2; RFP Appendix VII S2-9.1 (checklist J1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bhydrolog\w*\s+(?:and\s+hydraulic\s+)?(?:study|studies|analysis|calculations?|report)\b', '\bIRC\s*[:-]?\s*SP\s*[:-]?\s*13\b']
+structure_condition:
+  name: Condition survey of existing structures
+  clause: "TOR 4.11.4.1, 4.11.4.3; RFP Appendix VII S2-7.15, 7.16 (checklist K1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bcondition\s+(?:survey|assessment)\s+of\s+(?:the\s+)?existing\s+(?:bridges|structures|culverts)\b', '\bbridge\s+inventory\b']
+design_calculations:
+  name: Design calculations
+  clause: "TOR 10.7 (3)(ii) (checklist K15)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bdesign\s+calculations?\b', '\bSTAAD\b']
+traffic_management_plan:
+  name: Traffic management plan during construction
+  clause: "TOR 4.12.13 (3) (checklist L8)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\btraffic\s+management\s+plan\b', '\bconstruction\s+zone\s+(?:traffic\s+)?management\b']
+eia:
+  name: Environmental impact assessment
+  clause: "TOR 4.13.1 (1)-(4); RFP Appendix VII S4-12.1 to 12.6 (checklist N2)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\benvironmental\s+impact\s+assessment\b', '\bEIA\s+report\b']
+emp:
+  name: Environmental management plan
+  clause: "TOR 4.13.1 (7), (8); RFP Appendix VII S4-12.8 (checklist N4)"
+  docs: [main_report, pavement_report, traffic_report, presentation]
+  patterns: ['\benvironmental\s+management\s+plan\b']
+rap:
+  name: Resettlement Action Plan
+  clause: "TOR 4.13.2.3 (checklist N7)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bresettlement\s+action\s+plan\b', '\bR\s*&\s*R\s+plan\b']
+landholdings:
+  name: Schedule of landholdings from revenue records
+  clause: "TOR 10.5 (1); RFP Appendix VII S3-10.1 (checklist P1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bschedule\s+of\s+land\s*holdings?\b', '\brevenue\s+records?\b']
+cadastral:
+  name: Cadastral map
+  clause: "RFP Appendix VII S3-10.6 (checklist P3)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bcadastral\b']
+compensatory_afforestation:
+  name: Compensatory afforestation
+  clause: "TOR 10.5 (2) (checklist P6)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bcompensatory\s+afforestation\s+(?:plan|scheme|land|site|area)\b']
+trees_felled:
+  name: Trees to be felled
+  clause: "TOR 10.4 (3)(iv); RFP Appendix VII S3-3.3 (checklist P7)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\btree\s+(?:felling|cutting)\b', '\btrees?\s+felled\b', '\bfelling\s+of\s+trees\b']
+utility_relocation_plan:
+  name: Utility relocation plan
+  clause: "NHAI Works Manual 3.10.1.2 (l); RFP Appendix VII S3-5.4 (checklist Q2)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\b(?:utility\s+)?relocation\s+plan\b']
+eirr_firr:
+  name: EIRR or FIRR
+  clause: "RFP Appendix VII S2-14, S4-8; IRC:SP:30 (checklist T2)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bEIRR\b', '\bFIRR\b', '\beconomic\s+internal\s+rate\b']
+la_plans:
+  name: Land acquisition plans
+  clause: "IRC:SP:19-2001 Appendix 9, 3 (ii), (iii) (checklist V6)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bLA\s+plans?\b', '\bland\s+acquisition\s+plans?\b']
+morth_specifications:
+  name: MoRTH Specifications for Road and Bridge Works
+  clause: "TOR 10.7 (3)(v); RFP Appendix VII S2-17 (checklist W1)"
+  docs: [main_report, pavement_report, traffic_report, presentation, schedule_a, schedule_b, schedule_c, schedule_d]
+  patterns: ['\bMoRT\s*&?\s*H\b[^.]{0,30}\bspecifications?\b', '\bspecifications?\s+for\s+road\s+and\s+bridge\s+works\b']
