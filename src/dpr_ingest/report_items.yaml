@@ -269,3 +269,29 @@ material_bitumen:
   name: Bitumen quantity
   patterns: []
   clause: WM 3.10.1.2(r), printed p.36
+# ---- batch 10 (spec 2026-12-02-full-coverage-design.md)
+traffic_direction_wise:
+  name: Traffic counts or distribution by direction
+  clause: "TOR 4.9.2 (4): classified traffic volume counts direction-wise (checklist C1)"
+  docs: [traffic_report]
+  patterns: ['\bdirection[\s-]*wise\b', '\bdirectional\s+(?:split|distribution|count)', '\b(?:up|down)\s+direction\b', '\beach\s+direction\b']
+axle_configuration:
+  name: Axle load results by axle configuration (2-axle, 3-axle, multi-axle)
+  clause: "TOR 4.9.5: axle load survey; VDF for each vehicle type by axle configuration (checklist C5)"
+  docs: [traffic_report, pavement_report]
+  patterns: ['\bVDF\b.{0,160}?\b(?:multi[\s-]*axle|[23][\s-]*axle)\b', '\b(?:multi[\s-]*axle|[23][\s-]*axle)\b.{0,160}?\bVDF\b']
+tcs_footpath:
+  name: Footpath shown on the typical cross sections
+  clause: "TOR 10.7 (3)(ix): urban sections show footpaths, drainage and lighting (checklist V5)"
+  docs: [tcs_drawing]
+  patterns: ['\bfoot\s*paths?\b', '\bsidewalks?\b']
+tcs_drain:
+  name: Drain shown on the typical cross sections
+  clause: "TOR 10.7 (3)(ix): urban sections show footpaths, drainage and lighting (checklist V5)"
+  docs: [tcs_drawing]
+  patterns: ['\b(?:lined|unlined|covered|rcc|earthen|side|toe)?\s*drains?\b']
+tcs_lighting:
+  name: Street lighting shown on the typical cross sections
+  clause: "TOR 10.7 (3)(ix): urban sections show footpaths, drainage and lighting (checklist V5)"
+  docs: [tcs_drawing]
+  patterns: ['\bstreet\s+light', '\blight(?:ing)?\s+poles?\b', '\bhigh\s*mast\b']

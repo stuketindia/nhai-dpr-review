@@ -51,7 +51,7 @@ Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab
 
 ## Rules shipped (editable)
 
-215 checks: 134 automated, 64 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 4 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
+253 checks: 146 automated, 91 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 3 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
@@ -67,9 +67,10 @@ BOQ arithmetic and spreadsheet errors, and package completeness.
 Batch 3 adds separate-report inventory, cited Main Report statements, title-range consistency,
 ROW-length arithmetic, drawing-title completeness, and plan/profile scales and PDF paper size.
 Missing statements or drawing titles require officer confirmation. Of the 89 deterministic definitions,
-`GEO-VC-MINLEN`, `PP-KM-PER-SHEET`, `KMZ-MARKERS` and `COST-LABOUR-CESS` remain disabled until their limits are confirmed; the TOR
-requires one km per sheet but does not support the proposed 1.1 km allowance, and the KMZ's chainage markers sit up to
-15 m off their chainage in both directions (label positions), which no code gives a tolerance for.
+`GEO-VC-MINLEN`, `KMZ-MARKERS` and `COST-LABOUR-CESS` remain disabled until their limits are confirmed; the KMZ's
+chainage markers sit up to 15 m off their chainage in both directions (label positions), which no code gives a tolerance
+for, and the local references do not establish the cess rate. `PP-KM-PER-SHEET` is on at exactly one km per sheet
+(TOR 10.7(3)(ix), "to cover one km in one sheet"), with no unsourced allowance.
 
 Batch 5 compares the workbook's final cost recap with the Main Report and deck, supporting utility/land/forest
 estimates, stated rates and bases, normative provision ranges, principal material quantities and junction counts.
@@ -91,6 +92,7 @@ It also checks unambiguous PowerPoint table totals. Current statutory rates (the
 - No trees, buildings or OFC/pipelines are labelled on the 83 P&P sheets, though the Main Report lists OFC in the ROW (`DRAW-FEATURES`, orange).
 - Nine Main Report cost lines differ from the workbook; the deck matches the workbook within rounding.
 - Utility shifting is 10.00 Cr in its supporting estimate, versus 42.3729 Cr in the recap.
+- The cost estimate workbook carries **7 list sheets from another project** (chainages km 1 to 75, an ROB at 25+941 on a road with no railway crossing, junctions named on other highways) (`COST-FOREIGN-CHAINAGE`); the workbook's TCS schedule covers 34.72 of 56.23 km (`LEN-CE`).
 - Priced forest/private areas and workbook junction counts differ from the Main Report. Cement and bitumen
   material quantities were not found; stated steel work-item quantities do not establish a package-wide total.
 

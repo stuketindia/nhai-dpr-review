@@ -49,9 +49,12 @@ TABLE_DOCS = {
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
-    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture", "cost_estimate"],
+    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture",
+                       "cost_estimate"],
     "cost_lines": ["main_report", "presentation", "cost_estimate"], "env_lengths": ["main_report", "presentation"],
-    "land_areas": ["main_report", "presentation", "cost_estimate"], "project_lengths": ["main_report", "presentation"],
+    "land_areas": ["main_report", "presentation", "cost_estimate"],
+    "project_lengths": ["main_report", "presentation", "cost_estimate"], "cost_list_items": ["cost_estimate"],
+    "land_totals": ["main_report", "presentation"],
     "toll_gaps": ["main_report", "presentation"], "clearances": ["main_report", "presentation"],
     "traffic_stations": ["traffic_report"], "traffic_survey_summaries": ["traffic_report"],
     "vdfs": ["traffic_report", "pavement_report"], "base_traffic": ["presentation", "main_report"],
@@ -82,6 +85,7 @@ NOUN = {
     "clearances": "clearances", "kmz_marker_summaries": "KMZ chainage marker sets",
     "kmz_marker_pairs": "consecutive KMZ chainage markers",
     "railway_crossings": "railway crossing statements",
+    "cost_list_items": "structure and junction list rows", "land_totals": "land tables with a total",
 }
 
 
@@ -300,14 +304,21 @@ def _presence(rule, st, settings) -> Count:
 def _within_range(rule, st, settings) -> Count:
     p = rule.params
     cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
-    rdocs = p.get("range_docs") or TABLE_DOCS["listed_sections"]
-    ranges = [r for r in _rows(st, "listed_sections") if r.get("kind") in p["range_kinds"]
-              and r["doc_type"] in rdocs and _num(r.get("from_km")) and _num(r.get("to_km"))]
-    if not ranges and not p.get("flag_without_ranges"):
-        cnt.docs = rdocs
-        cnt.missing = (f"no listed sections of kind {', '.join(p['range_kinds'])} were read from "
-                       f"{', '.join(label(d) for d in rdocs)}")
-        return cnt
+    if p.get("range_table") == "project_limits":
+        ranges = [r for r in _rows(st, "project_limits") if _num(r.get("start_km")) and _num(r.get("end_km"))]
+        if not ranges:
+            cnt.docs = TABLE_DOCS["project_limits"]
+            cnt.missing = "no design chainage range (project limits) was read from any document"
+            return cnt
+    else:
+        rdocs = p.get("range_docs") or TABLE_DOCS["listed_sections"]
+        ranges = [r for r in _rows(st, "listed_sections") if r.get("kind") in p["range_kinds"]
+                  and r["doc_type"] in rdocs and _num(r.get("from_km")) and _num(r.get("to_km"))]
+        if not ranges and not p.get("flag_without_ranges"):
+            cnt.docs = rdocs
+            cnt.missing = (f"no listed sections of kind {', '.join(p['range_kinds'])} were read from "
+                           f"{', '.join(label(d) for d in rdocs)}")
+            return cnt
     _tally(st, cnt, {r["record_key"]: None if any(_num(r.get(f)) for f in p["chainage_fields"])
                      else "had no chainage" for r in rows})
     return cnt
@@ -336,6 +347,10 @@ def _match(rule, st, settings) -> Count:
         if not (match_docs(p, ra, rb) or match_docs(p, rb, ra)):
             continue
         pairs += 1
+        if p.get("verified_only") and "verified" != ra.get("min_verification") or (
+                p.get("verified_only") and "verified" != rb.get("min_verification")):
+            cnt.skip("one side was not verified (for example a list row outside the project limits)")
+            continue
         matched.update((ra['record_key'],rb['record_key']))
         matched_heads.add(ra.get('head'))
         present = [ra.get(f) is not None and rb.get(f) is not None for f in p["fields"]]

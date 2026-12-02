@@ -286,7 +286,9 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
         ra, rb = rows.get(ka), rows.get(kb)
         if not ra or not rb:
             continue
-        if ra["doc_type"] == p["doc_b"] and rb["doc_type"] == p["doc_a"]:
+        if p.get("verified_only") and not (ra.get("min_verification") == rb.get("min_verification") == "verified"):
+            continue  # e.g. a count over list rows outside the project limits: not this project's list
+        if p["doc_a"] != p["doc_b"] and ra["doc_type"] == p["doc_b"] and rb["doc_type"] == p["doc_a"]:
             ra, rb = rb, ra
         if not match_docs(p, ra, rb):
             if not match_docs(p, rb, ra):
@@ -305,6 +307,7 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
                                        if p["link_type"] == "project_limits" else
                                       {"field_name": {"rate_pct": "stated rate (%)", "base": "stated computation base"}.get(f, f)}
                                       if p["link_type"] == "cost_line" else {}),
+                                    "key_b": rb["record_key"], "where_b": rb["record_key"].split("@", 1)[-1],
                                     "doc_a": ra["doc_type"].replace("_", " ") if p["doc_a"] == "*" else p["doc_a"],
                                     "doc_b": rb["doc_type"].replace("_", " ") if p["doc_b"] == "*" else p["doc_b"]},
                             doc_types=[ra["doc_type"], rb["doc_type"]], chainage_km=_chainage(ra) or _chainage(rb)))
@@ -405,9 +408,13 @@ def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:
 def check_within_range(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     p = rule.params
     tol = float(p.get("tolerance_km", 0) or 0)
-    ranges = [r for r in _rows(st, "listed_sections")
-              if r.get("kind") in p["range_kinds"] and (not p.get("range_docs") or r["doc_type"] in p["range_docs"])
-              and _num(r.get("from_km")) and _num(r.get("to_km")) and _cond_ok(r, p.get("range_conditions"), settings)]
+    if p.get("range_table") == "project_limits":  # the DPR's stated design chainage range(s)
+        ranges = [{**r, "from_km": r["start_km"], "to_km": r["end_km"]} for r in _rows(st, "project_limits")
+                  if _num(r.get("start_km")) and _num(r.get("end_km"))]
+    else:
+        ranges = [r for r in _rows(st, "listed_sections")
+                  if r.get("kind") in p["range_kinds"] and (not p.get("range_docs") or r["doc_type"] in p["range_docs"])
+                  and _num(r.get("from_km")) and _num(r.get("to_km")) and _cond_ok(r, p.get("range_conditions"), settings)]
     if not ranges and not p.get("flag_without_ranges"):
         return []  # no listed sections read: "outside every section" would be true of everything
     mf = p.get("match_field") or {}

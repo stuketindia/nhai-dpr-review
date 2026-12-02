@@ -631,14 +631,18 @@ def parse_junctions(fi: FileInfo) -> list[Fact]:
                     cells.setdefault("leads", []).append(c)
                 elif _SR.match(c.text) and lab.replace(" ", "").startswith("sr"):
                     cells.setdefault("sr", c)
-            if "ch" not in cells or "type" not in cells:
-                continue
+            if "ch" not in cells or ("type" not in cells and "sr" not in cells):
+                continue  # a numbered row with a chainage is a junction even when its type cell is blank
             c, lab = cells["ch"]
             system = "design" if "design" in lab else "existing" if "existing" in lab else None
             key = _unique(st, f"{fi.doc_type.value}:JN#{category}.{c.text}")
             out.append(_fact(st, t, key, "junction", "ch_km", c.text, c.bbox, parse_chainage(c.text), "km", system))
-            tc = cells["type"]
-            out.append(_fact(st, t, key, "junction", "jtype", tc.text, tc.bbox, _jtype(tc.text)))
+            tc = cells.get("type")
+            if tc is not None:
+                out.append(_fact(st, t, key, "junction", "jtype", tc.text, tc.bbox, _jtype(tc.text)))
+                out.append(_fact(st, t, key, "junction", "type_stated", tc.text, tc.bbox, 1))
+            else:  # checklist F1: the type of every junction identified
+                out.append(_fact(st, t, key, "junction", "type_stated", c.text, c.bbox, 0))
             if cells.get("leads"):
                 ls = cells["leads"]
                 out.append(_fact(st, t, key, "junction", "leads_to", ls[0].text, ls[0].bbox,

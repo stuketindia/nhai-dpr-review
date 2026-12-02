@@ -61,6 +61,11 @@ EXAMPLES = {
     "la_3a": ("3A Status Published on 24.07.2026", "3A Status -"),
     "la_3d": ("3D notification published on 12.10.2026", "3D Status -"),
     "la_3g": ("3G award declared on 01.11.2026", "3G Status -"),
+    "traffic_direction_wise": ("Direction-wise traffic volume at each station", "both directions together"),
+    "axle_configuration": ("Actual VDF 2.009 for 2-axle trucks", "2-axle trucks were counted"),
+    "tcs_footpath": ("DRAIN CUM FOOTPATH", "FOOTING"),
+    "tcs_drain": ("1500 LINED DRAIN", "DRAINAGE TO BE DESIGNED"),
+    "tcs_lighting": ("STREET LIGHT", "LIGHT MOTOR VEHICLE"),
 }
 
 
@@ -175,7 +180,8 @@ def test_drawing_kinds_are_titles_not_plan_symbols(sample):
         fi = inspect(find(sample, pattern))
         facts = parse_report_items(fi)
         kinds = {r["kind"].value_norm for r in rows(facts, "report_item").values()}
-        assert {k for k in kinds if not k.startswith("pp_")} == {kind}   # pp_*: surveyed features (D8), not titles
+        # pp_* / tcs_*: what a drawing shows (D8, V5), not drawing titles
+        assert {k for k in kinds if not k.startswith(("pp_", "tcs_"))} == {kind}
         verified(facts, fi)
 
 
@@ -320,7 +326,7 @@ def test_contents_entry_does_not_establish_an_item(tmp_path):
     assert parse_report_items(inspect(path)) == []
 
 
-def test_scale_check_skips_unreadable_cover_and_rule_is_disabled(pp, tmp_path):
+def test_scale_check_skips_unreadable_cover_and_sheet_length_rule_is_on(pp, tmp_path):
     from dpr_ingest.rules.checks import check_threshold
     from dpr_ingest.rules.model import load_catalogue
     from dpr_ingest.rules.outcome import outcome
@@ -333,8 +339,8 @@ def test_scale_check_skips_unreadable_cover_and_rule_is_disabled(pp, tmp_path):
     cat = {r.rule_id: r for r in load_catalogue()}
     o = outcome(cat["PP-SCALE"], st, SETTINGS, len(check_threshold(cat["PP-SCALE"], st, SETTINGS)))
     assert o["confidence"] == "orange" and o["checked"] > 0 and o["skipped"] >= 1
-    assert not cat["PP-KM-PER-SHEET"].enabled
-    assert "limits to confirm" in cat["PP-KM-PER-SHEET"].clause.lower()
+    assert cat["PP-KM-PER-SHEET"].enabled and cat["PP-KM-PER-SHEET"].params["limit"] == 1.0
+    assert "one km in one sheet" in cat["PP-KM-PER-SHEET"].clause
 
 
 def test_plan_and_profile_horizontal_scales_are_both_checked():
