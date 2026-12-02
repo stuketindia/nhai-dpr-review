@@ -287,13 +287,19 @@ def _size_from(el) -> float | None:
     return int(v) / 100 if v.isdigit() else None
 
 
+_PCT = re.compile(r"^-?\d+(?:\.\d+)?%$")
+_INT = re.compile(r"^-?\d+$")
+
+
 def _fraction(v: str | None, whole: int = 100000) -> float | None:
-    """An OOXML percentage: thousandths of a percent ('50000') or with a sign ('50%'), as a fraction of 1."""
+    """An OOXML percentage, thousandths of a percent ('50000') or with a sign ('50%'), as a fraction of 1; None for
+    anything else (callers treat None as hidden: fail closed)."""
     v = (v or "").strip()
-    try:
-        return float(v[:-1]) / 100 if v.endswith("%") else int(v) / whole
-    except ValueError:
-        return None
+    if _PCT.match(v):
+        return float(v[:-1]) / 100
+    if _INT.match(v):
+        return int(v) / whole
+    return None
 
 
 MIN_ALPHA = 0.1  # a fill less opaque than this is not meant to be read
@@ -323,8 +329,10 @@ def _frame_text(tf) -> str:
             if rpr is not None:
                 if rpr.find(f"{A_NS}noFill") is not None:
                     continue
-                alphas = [_fraction(a.get("val")) for tag in ("solidFill", "gradFill")
-                          for fill in rpr.findall(f"{A_NS}{tag}") for a in fill.iter(f"{A_NS}alpha")]
+                skip = {f"{A_NS}uFill", f"{A_NS}highlight"}  # underline and highlight colours, not the text's
+                fills = [c for c in rpr if c.tag not in skip]
+                alphas = [_fraction(a.get("val")) for c in fills for a in c.iter()
+                          if a.tag in (f"{A_NS}alpha", f"{A_NS}alphaMod")]
                 if any(a is None or a < MIN_ALPHA for a in alphas):
                     continue
             size = next((x for x in (_size_from(rpr), para_sz, lst_sz) if x is not None), None)

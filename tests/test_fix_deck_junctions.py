@@ -128,6 +128,13 @@ def _deck_xml(tmp_path, how):
         clr = etree.SubElement(fill, qn("a:srgbClr"))
         clr.set("val", "000000")
         etree.SubElement(clr, qn("a:alpha")).set("val", "0%" if how == "alpha_pct" else "500")
+    elif how in ("patt_alpha", "alpha_nan", "alpha_mod"):
+        tag = "a:pattFill" if how == "patt_alpha" else "a:solidFill"
+        fill = etree.SubElement(r.font._rPr, qn(tag))
+        clr = etree.SubElement(etree.SubElement(fill, qn("a:fgClr")) if how == "patt_alpha" else fill, qn("a:srgbClr"))
+        clr.set("val", "000000")
+        name, val = {"patt_alpha": ("a:alpha", "0"), "alpha_nan": ("a:alpha", "nan%"), "alpha_mod": ("a:alphaMod", "1000")}[how]
+        etree.SubElement(clr, qn(name)).set("val", val)
     elif how == "autofit_pct":
         body = tb.text_frame._txBody.bodyPr
         etree.SubElement(body, qn("a:normAutofit")).set("fontScale", "5%")
@@ -138,7 +145,7 @@ def _deck_xml(tmp_path, how):
 
 
 @pytest.mark.parametrize("how", ["para_size", "autofit", "nofill", "zero_size", "alpha_pct", "alpha_low",
-                                 "autofit_pct"])
+                                 "autofit_pct", "patt_alpha", "alpha_nan", "alpha_mod"])
 def test_slide_text_leaves_out_inherited_tiny_and_unfilled_text(tmp_path, how):
     from dpr_ingest.ai_review import slide_text
     assert EC not in slide_text(_deck_xml(tmp_path, how), 1, {})
