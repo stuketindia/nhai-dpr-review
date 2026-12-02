@@ -24,6 +24,7 @@ Without it, everything else still runs and the dashboard says which pages were n
 | Findings | The review inbox. Each finding shows the evidence side by side (the PDF page or Excel cell, highlighted), the clause, the suggested action, and Accept / Edit / Reject. |
 | Rules | Every check, its limit and its source clause. Change a limit, switch a rule off or add a rule without code. Each change asks why, is versioned, and can be previewed ("4 findings → 0") before saving. |
 | Documents & data | Every value read from the DPR, in tables; click any value to see it highlighted in its source. |
+| Assistant | Ask about the DPR in one chat. Tag a question with a document, a group of checks, one check or one finding to keep it to that, or ask without tags about the whole package. Every statement cites a passage (its quote must be found, visible, on the cited page or slide), a verified fact or a finding; any citation the tool cannot confirm is removed, and an answer with none left says "not found in the documents". Written answers need `GEMINI_API_KEY`; without it the assistant lists the matching passages, facts and findings. "Ask about this" links sit on each finding and check. |
 | Search | Find any chainage or phrase across all documents. |
 | Export | The observation letter (.docx, accepted findings only) and the findings register (.xlsx). |
 | Project | Upload a package (files or a .zip), project settings, run history. |

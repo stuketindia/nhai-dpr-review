@@ -188,6 +188,30 @@ def create_app(db: Path) -> FastAPI:
                      + (f"<div><h2>As first read</h2>{fact_card(orig)}</div>" if orig else "")
                      + (f"<div><h2>After re-read</h2>{fact_card(new)}</div>" if new else "") + "</div>")
 
+    @app.get("/area")
+    def area(file_id: str, page: int = Query(..., ge=1), x0: float = 0, y0: float = 0, x1: float = 0, y1: float = 0,
+             pad: float = Query(110, ge=0, le=600)):
+        """A page with one box highlighted (an assistant citation): the file must be registered, the box is clamped."""
+        doc = pymupdf.open(file_path(file_id))
+        try:
+            if page > doc.page_count:
+                raise HTTPException(404)
+            pg = doc[page - 1]
+            rot = pg.rotation
+            pg.set_rotation(0)
+            r = pymupdf.Rect(x0, y0, x1, y1) & pg.rect
+            clip = None
+            if not r.is_empty:
+                a = pg.add_rect_annot(r + (-2, -2, 2, 2))
+                a.set_colors(stroke=(0.88, 0.66, 0), fill=(1, 0.88, 0.4))
+                a.set_opacity(0.45); a.set_border(width=1.5); a.update()
+                if pg.rect.width * pg.rect.height > 700_000:
+                    clip = (r + (-pad, -pad, pad, pad)) & pg.rect
+            png = pg.get_pixmap(matrix=pymupdf.Matrix(2.0, 2.0).prerotate(rot), clip=clip, annots=True).tobytes("png")
+        finally:
+            doc.close()
+        return Response(png, media_type="image/png")
+
     @app.get("/render")
     def render(source_id: int, pad: float = Query(110, ge=0, le=600), dpi: int = Query(150, ge=36, le=300),
                full: bool = False):
