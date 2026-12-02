@@ -264,22 +264,52 @@ def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:
     return None
 
 
+MIN_SLIDE_PT = 4.0  # text smaller than this on a slide is not meant to be read
+
+
+def _visible_shape(sh, w: int, h: int) -> bool:
+    """A shape a reader sees: not flagged hidden, with a size, and at least partly on the slide."""
+    if sh._element.xpath("./*[1]/p:cNvPr[@hidden='1' or @hidden='true']"):
+        return False
+    try:
+        x, y, sw, shh = int(sh.left or 0), int(sh.top or 0), int(sh.width or 0), int(sh.height or 0)
+    except (TypeError, ValueError):
+        return False
+    return sw > 0 and shh > 0 and x < w and y < h and x + sw > 0 and y + shh > 0
+
+
+def _frame_text(tf) -> str:
+    out = []
+    for para in tf.paragraphs:
+        runs = [r.text for r in para.runs if r.font.size is None or r.font.size.pt >= MIN_SLIDE_PT]
+        out.append("".join(runs))
+    return "\n".join(out)
+
+
 def slide_text(path, slide: int, cache: dict) -> str:
-    """All text on one slide of a deck (text frames and table cells), read again from the file. PyMuPDF numbers a
-    deck's pages differently from its slides, so a slide quote is never checked against a PDF page."""
+    """The text a reader sees on one slide of a deck (text frames and table cells), read again from the file:
+    a hidden slide, a hidden shape, a shape off the slide or of no size, and text under 4 pt are left out. PyMuPDF
+    numbers a deck's pages differently from its slides, so a slide quote is never checked against a PDF page."""
     key = ("pptx", str(path))
     if key not in cache:
         from pptx import Presentation
         cache[key] = Presentation(str(path))
-    slides = cache[key].slides
+    prs = cache[key]
+    slides = prs.slides
     if not 1 <= slide <= len(slides):
         return ""
+    sl = slides[slide - 1]
+    if sl._element.get("show") in ("0", "false"):
+        return ""
+    w, h = int(prs.slide_width), int(prs.slide_height)
     out = []
-    for sh in slides[slide - 1].shapes:
+    for sh in sl.shapes:
+        if not _visible_shape(sh, w, h):
+            continue
         if getattr(sh, "has_text_frame", False) and sh.has_text_frame:
-            out.append(sh.text_frame.text)
+            out.append(_frame_text(sh.text_frame))
         if getattr(sh, "has_table", False) and sh.has_table:
-            out += [c.text for row in sh.table.rows for c in row.cells]
+            out += [_frame_text(c.text_frame) for row in sh.table.rows for c in row.cells]
     return " ".join(out)
 
 

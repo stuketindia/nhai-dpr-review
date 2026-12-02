@@ -70,3 +70,31 @@ def test_workbook_junction_rule_skips_them(app_with_project):
     assert [f for f in findings(app, run_id=run_id) if f["rule_id"] == "SUM-FEATURES-WORKBOOK"] == []
     o = next(o for o in outcomes(app, run_id=run_id) if o["rule_id"] == "SUM-FEATURES-WORKBOOK")
     assert o["status"] != "passed" and "not verified" in o["reason"]
+
+
+def _deck(tmp_path, hidden=False, off=False, tiny=False, hidden_slide=False):
+    from pptx import Presentation
+    from pptx.util import Emu, Pt
+    prs = Presentation()
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    x = prs.slide_width + Emu(100000) if off else Emu(500000)
+    tb = s.shapes.add_textbox(x, Emu(500000), Emu(6000000), Emu(800000))
+    run = tb.text_frame.paragraphs[0].add_run()
+    run.text = EC
+    if tiny:
+        run.font.size = Pt(1)
+    if hidden:
+        tb._element.nvSpPr.cNvPr.set("hidden", "1")
+    if hidden_slide:
+        s._element.set("show", "0")
+    p = tmp_path / "deck.pptx"
+    prs.save(p)
+    return p
+
+
+@pytest.mark.parametrize("kind", ["plain", "hidden", "off", "tiny", "hidden_slide"])
+def test_slide_text_reads_only_what_a_reader_sees(tmp_path, kind):
+    from dpr_ingest.ai_review import slide_text
+    p = _deck(tmp_path, **({} if kind == "plain" else {kind: True}))
+    text = slide_text(p, 1, {})
+    assert (EC in text) == (kind == "plain")
