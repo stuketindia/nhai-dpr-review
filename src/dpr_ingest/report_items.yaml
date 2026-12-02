@@ -126,7 +126,108 @@ drainage_layout:
   drawing: true
   clause: TOR 10.7(3)(ix), pp. 85-86
   patterns: ['\bdrainage\s+(?:layout|plan|detail\s+drawing)\b']
-
+# ---- flexible pavement design reliability (IRC:37-2018 cl. 12.3), looked for in the pavement design report
+irc37_reliability:
+  name: 90 % reliability adopted for the flexible pavement design
+  clause: "IRC:37-2018 cl. 12.3: for expressways, national highways, state highways and urban roads, 90% reliability should be adopted irrespective of the design traffic"
+  docs: [pavement_report]
+  patterns: ['\b90\s*%\s*reliability\b', '\breliability\s+(?:of\s+)?90\s*%']
+# ---- rigid pavement design inputs, looked for in the pavement design report (docs:)
+rigid_irc58:
+  name: Rigid pavement design code (IRC:58) cited
+  clause: TOR 4.12.4 (rigid pavement designed as per IRC:58); checklist G24
+  docs: [pavement_report]
+  patterns: ['\bIRC\s*:?\s*58\b(?:\s*[-–]\s*\d{4})?']
+rigid_k_value:
+  name: Modulus of subgrade reaction (k) for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\bmodulus\s+of\s+subgrade\s+reaction\b[^.]{0,80}?\b\d+(?:\.\d+)?\s*MPa\s*/\s*m\b', '\b\d+(?:\.\d+)?\s*MPa\s*/\s*m\s+(?:effective\s+)?modulus\s+of\s+subgrade\s+reaction\b', '\bmodulus\s+of\s+subgrade\s+reaction\b[^.]{0,40}?,?\s*MPa\s*/\s*m\s+\d+(?:\.\d+)?\b']
+rigid_flexural:
+  name: Flexural strength of concrete for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\bflexural\s+strength\b[^.]{0,60}?\b\d+\.\d+\b']
+rigid_cvpd:
+  name: Commercial vehicles per day (CVPD) for the rigid design
+  clause: IRC:58-2015 design input; checklist G24
+  docs: [pavement_report]
+  patterns: ['\b(?:CVPD|commercial\s+vehicles\s+per\s+day)\b[^.]{0,60}?\b\d{2,6}\b']
+# ---- high flood level stated for the bridges (Schedule B lists them; drawings show them)
+hfl:
+  name: High flood level (HFL) for the bridges
+  clause: RFP Appendix VII S2-9.2 to 9.4, S4-4.16 to 4.18 (HFL stated); IRC:5 (clearance and freeboard above HFL); checklist J3, J4
+  docs: [schedule_b, plan_profile]
+  patterns: ['\b(?:HFL|H\.F\.L\.?|high\s+flood\s+level)\b[^.]{0,40}?\d+(?:\.\d+)?']
+# ---- survey control and planning drawings (checklist D4, D12, V4, V5, D11, B12)
+# ---- physical features on the plan and profile sheets (checklist D8): a label or a legend entry counts
+pp_trees:
+  name: Trees shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\btrees?\b']
+pp_buildings:
+  name: Buildings, huts or fencing shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  # a proposed building (a toll plaza's 'ADMIN BUILDING') is not a surveyed feature
+  patterns: ['(?<!admin\s)(?<!prop\.\s)(?<!proposed\s)\b(?:buildings?|bldgs?\.?|huts?|houses?|shops?|fenc(?:e|ing)|compound\s+walls?|boundary\s+walls?)\b']
+pp_utilities:
+  name: Overhead electric or telephone installations shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\b(?:electric(?:al)?|telephone|HT|LT|EHT)\s+(?:poles?|lines?|towers?)\b', '\btransformers?\b']
+pp_underground:
+  name: Underground utilities (OFC, cables, pipelines) shown on the plan and profile
+  clause: "TOR 4.11.2.2 (vi): details for all features such as utilities, electric and telephone installations (O/H and underground), huts, buildings, fencing and trees (girth > 0.3 m), oil and gas lines (checklist D8)"
+  docs: [plan_profile]
+  patterns: ['\bOFC\b', '\boptical\s+fib(?:re|er)\b', '\b(?:pipe\s*lines?|water\s+mains?|gas\s+lines?|oil\s+lines?|sewers?|underground\s+cables?)\b']
+bm_labels:
+  name: Benchmarks shown on the plan and profile
+  clause: TOR 4.11.2 (ii) benchmarks every 250 m on RCC pillars; TOR 10.7 (3)(ix) (checklist D4)
+  docs: [plan_profile]
+  patterns: ['\b(?:T\.?B\.?M|G\.?T\.?S\.?\s*B\.?M)\b', '\bB\.?M\.?\s*(?:No\.?\s*)?\d+\b', '\bbench\s*marks?\b']
+gts_reference:
+  name: Coordinates on a common datum (GTS / WGS-84 / UTM) on the drawings
+  clause: "TOR 10.7 (3)(ix): BMs, reference pillars, HIPs and VIPs on a common datum (checklist D12)"
+  docs: [plan_profile]
+  patterns: ['\bG\.?T\.?S\.?\b(?!\s*(?:is|are)\s+not)', '\bWGS\s*-?\s*84\b', '\bUTM\b']
+future_widening:
+  name: Future widening shown on the typical cross sections
+  clause: "TOR 10.7 (3)(ix): TCS drawings show future widening (checklist V5)"
+  docs: [tcs_drawing]
+  patterns: ['\bfuture\s+(?:widening|expansion|lanes?|carriageway)\b']
+linear_chart:
+  name: Linear chart / straight line diagram
+  drawing: true
+  clause: TOR 10.7 (3)(ix) (checklist V4)
+  patterns: ['\blinear\s+chart\b', '\bstraight\s+line\s+diagram\b']
+strip_plan:
+  name: Strip plan (existing and proposed ROW, widening side)
+  drawing: true
+  clause: TOR 10.4; RFP Appendix VII S2-15.1 to 15.6 (checklist D11)
+  patterns: ['\bstrip\s+plans?\b']
+land_use_map:
+  name: Land-use map along the alignment
+  drawing: true
+  clause: RFP Appendix VII S4-4.8, 4.9 (checklist B12)
+  patterns: ['\bland[\s-]*use\s+(?:map|plan)\b']
+# ---- land acquisition notification status (checklist P4); read from land tables by parsers/land_status.py
+la_3a:
+  name: Section 3A notification status
+  clause: NH Act 1956 s. 3A; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)
+  docs: []
+  patterns: ['\b3\s*A\b[^.]{0,40}?\b(?:published|approved|notified|issued)\b[^.]{0,20}\d']
+la_3d:
+  name: Section 3D notification status
+  clause: NH Act 1956 s. 3D; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)
+  docs: []
+  patterns: ['\b3\s*D\b[^.]{0,40}?\b(?:published|approved|notified|issued)\b[^.]{0,20}\d']
+la_3g:
+  name: Section 3G (award) status
+  clause: NH Act 1956 s. 3G; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)
+  docs: []
+  patterns: ['\b3\s*G\b[^.]{0,40}?\b(?:published|approved|notified|issued|declared)\b[^.]{0,20}\d']
 cost_land:
   structured: true
   name: Positive land acquisition cost

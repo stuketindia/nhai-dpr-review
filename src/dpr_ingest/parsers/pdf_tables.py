@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
+from .. import names
 from ..inventory import FileInfo
 from ..models import ChainageSystem, DocType, Fact, Method, Source, StructureType
 from ..normalize import is_nil, map_structure_type, parse_chainage, parse_quantity, parse_spans
@@ -19,28 +20,32 @@ from ..normalize import is_nil, map_structure_type, parse_chainage, parse_quanti
 EXTRACTOR_VER = "pdf-tables-0.1"
 
 # (field, chainage system or None, regex on the label lowercased with all spaces removed); first hit wins
+# (field, chainage system, vocabulary key): the label patterns live in vocab_names.yaml; first match wins
 LABEL_RULES: list[tuple[str, str | None, str]] = [
-    ("sr", None, r"^(sr|s)\.?no|^sr\.?$"),
-    ("ch_km", "existing", r"existingch"),
-    ("ch_km", "design", r"designch"),
-    ("from_km", "design", r"from$|^from"),
-    ("to_km", "design", r"(^|\)|km)to$"),
-    ("ch_km", "unknown", r"location\(km\)|chainage"),
-    ("provision", None, r"provision"),
-    ("crossing_type", None, r"crossing"),
-    ("status", None, r"^new/|reconstruction"),
-    ("footpath_m", None, r"footpath"),
-    ("span_arrangement", None, r"span"),
-    ("clearance_m", None, r"clearance"),
-    ("lhs_width_m", None, r"lhs"),
-    ("rhs_width_m", None, r"rhs"),
-    ("skew_deg", None, r"skew"),
-    ("remarks", None, r"remarks"),
-    ("length_m", None, r"length"),
-    ("tcs_code", None, r"tcs"),
-    ("description", None, r"description"),
-    ("structure_name", None, r"structure|culverttype|nameof"),
-    ("width_m", None, r"width"),
+    ("sr", None, "col.sched.sr"),
+    ("ch_km", "existing", "col.sched.ch_existing"),
+    ("ch_km", "design", "col.sched.ch_design"),
+    ("from_km", "design", "col.sched.from"),
+    ("to_km", "design", "col.sched.to"),
+    ("ch_km", "unknown", "col.sched.ch_unknown"),
+    ("provision", None, "col.sched.provision"),
+    ("crossing_type", None, "col.sched.crossing_type"),
+    ("status", None, "col.sched.status"),
+    ("footpath_lhs_m", None, "col.sched.footpath_left"),
+    ("footpath_rhs_m", None, "col.sched.footpath_right"),
+    ("footpath_m", None, "col.sched.footpath"),
+    ("span_arrangement", None, "col.sched.span"),
+    ("clearance_m", None, "col.sched.clearance"),
+    ("lhs_width_m", None, "col.sched.lhs"),
+    ("rhs_width_m", None, "col.sched.rhs"),
+    ("skew_deg", None, "col.sched.skew"),
+    ("remarks", None, "col.sched.remarks"),
+    ("length_m", None, "col.sched.length"),
+    ("tcs_code", None, "col.sched.tcs"),
+    ("description", None, "col.sched.description"),
+    ("structure_name", None, "col.sched.structure_name"),
+    ("sr_width_m", None, "col.sched.width_sr"),
+    ("width_m", None, "col.sched.width"),
 ]
 TEXT_FIELDS = {"remarks", "description", "structure_name", "tcs_code", "crossing_type", "status", "provision"}
 CH_FIELDS = {"ch_km", "from_km", "to_km", "ch_km_alt"}
@@ -64,11 +69,10 @@ def _norm(s) -> str:
 
 
 def map_label(label: str) -> tuple[str, str | None] | None:
-    key = re.sub(r"\s+", "", label.lower())
-    if not key:
+    if not re.sub(r"\s+", "", label or ""):
         return None
-    for fld, system, rx in LABEL_RULES:
-        if re.search(rx, key):
+    for fld, system, key in LABEL_RULES:
+        if names.match_label(key, label):
             return (fld, system)
     return None
 
@@ -101,6 +105,9 @@ class RawTable:
     header_key: str = ""
     section_page: int | None = None  # where the heading line is (may be an earlier page)
     section_bbox: tuple | None = None
+    caption: str = ""                # a short title line right above the table ('Minor Bridge'), if any
+    caption_page: int | None = None
+    caption_bbox: tuple | None = None
 
     def label_for(self, cell: TCell) -> str:
         cx = (cell.bbox[0] + cell.bbox[2]) / 2
@@ -137,11 +144,33 @@ def _headings(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple
     return sorted(out)
 
 
+CAPTION_GAP = 40.0  # pt: a caption sits just above its table
+# captions naming a cross-drainage item that is not a culvert or bridge: its rows are not counted as either
+NOT_A_STRUCTURE_TYPE = re.compile(r"\b(?:canal\s+)?s[iy]phons?\b|\baqueducts?\b", re.I)
+
+
+def _captions(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> list[tuple[float, str, tuple]]:
+    """Short title lines outside tables that name a structure type ('Minor Bridge', 'Major Bridge'): (bottom y, text,
+    box). Numbered section headings are not captions."""
+    out = []
+    for b in page.get_text("dict")["blocks"]:
+        for ln in b.get("lines", []):
+            r = pymupdf.Rect(ln["bbox"])
+            if any(t.contains(r) or (t & r).get_area() > 0.5 * r.get_area() for t in table_rects):
+                continue
+            text = _norm("".join(s["text"] for s in ln["spans"]))
+            if (text and len(text) <= 40 and not _HEADING.match(text)
+                    and (map_structure_type(text) != StructureType.OTHER or NOT_A_STRUCTURE_TYPE.search(text))):
+                out.append((r.y1, text, tuple(round(v, 2) for v in r)))
+    return out
+
+
 def extract_tables(st: _Doc, page_no: int) -> list[RawTable]:
     page = st.doc[page_no - 1]
     found = page.find_tables().tables
     rects = [pymupdf.Rect(t.bbox) for t in found]
     heads = _headings(page, rects)
+    caps = _captions(page, rects)
     out = []
     for n, t in enumerate(sorted(found, key=lambda t: t.bbox[1])):
         texts = t.extract()
@@ -168,6 +197,13 @@ def extract_tables(st: _Doc, page_no: int) -> list[RawTable]:
             rt.section, rt.section_page, rt.section_bbox = carried
         if rt.section:
             st.section, st.section_page, st.section_bbox = rt.section, rt.section_page, rt.section_bbox
+        prev_bottom = max([pymupdf.Rect(o.bbox).y1 for o in out] + [0.0])
+        cap = [c for c in caps if prev_bottom <= c[0] <= t.bbox[1] + 1 and t.bbox[1] - c[0] <= CAPTION_GAP]
+        if cap:
+            rt.caption, rt.caption_page, rt.caption_bbox = cap[-1][1], page_no, cap[-1][2]
+        elif st.last is not None and rt.section == st.last.section and (
+                not header or rt.header_key == st.last.header_key):  # the captioned table continues here
+            rt.caption, rt.caption_page, rt.caption_bbox = st.last.caption, st.last.caption_page, st.last.caption_bbox
         st.last = rt
         out.append(rt)
     return out
@@ -270,7 +306,15 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
     prefix = fi.doc_type.value
     out: list[Fact] = []
     for st, t in _tables(fi):
-        section_type = map_structure_type(re.sub(r"^\d+(\.\d+)*\.?\s*", "", t.section))
+        # a caption right above the table ('Minor Bridge') says what its rows are, before the section heading does
+        caption_type = map_structure_type(t.caption) if t.caption else StructureType.OTHER
+        if t.caption and NOT_A_STRUCTURE_TYPE.search(t.caption):
+            continue  # e.g. 'Canal Syphon': not a culvert or a bridge, whatever the section heading says
+        section_type = caption_type if caption_type != StructureType.OTHER else \
+            map_structure_type(re.sub(r"^\d+(\.\d+)*\.?\s*", "", t.section))
+        type_text, type_page, type_bbox = ((t.caption, t.caption_page, t.caption_bbox)
+                                           if caption_type != StructureType.OTHER
+                                           else (t.section, t.section_page or t.page, t.section_bbox))
         for row in t.rows:
             fields = _row_fields(t, row)
             if "ch_km" not in fields or not _SR.match(fields.get("sr", ("",))[0]):
@@ -280,7 +324,7 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
             if stype == StructureType.OTHER:
                 continue
             key = _unique(st, f"{prefix}:{stype.value}@{fields['ch_km'][0]}")
-            raw_type, tb, _ = fields.get("structure_name", (t.section, fields["ch_km"][1], None))
+            raw_type, tb, _ = fields.get("structure_name", (type_text, fields["ch_km"][1], None))
             facts = _value_facts(st, t, key, "structure", fields)
             # the type comes from the row's own column, or else from the section heading above the table
             if "structure_name" in fields:
@@ -289,11 +333,11 @@ def parse_schedule_structures(fi: FileInfo) -> list[Fact]:
             else:
                 # cite the heading line itself, so the verifier checks it like any other value
                 facts.append(Fact(record_type="structure", record_key=key, field="structure_type",
-                                  value_raw=t.section, value_norm=stype.value,
+                                  value_raw=type_text, value_norm=stype.value,
                                   sources=[Source(file_id=fi.file_id, file_name=fi.name, doc_type=fi.doc_type,
-                                                  page=t.section_page or t.page, bbox=t.section_bbox,
+                                                  page=type_page, bbox=type_bbox,
                                                   section=t.section, table_id=t.table_id,
-                                                  text_snippet=t.section[:200])],
+                                                  text_snippet=type_text[:200])],
                                   method=Method.table_parse, reason="type_from_heading",
                                   extractor_ver=EXTRACTOR_VER))
             out += facts

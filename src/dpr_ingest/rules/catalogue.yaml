@@ -139,7 +139,7 @@
   title: Crest curve K below stopping-sight-distance requirement
   category: Geometry
   severity: Major
-  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Crest}],
+  params: {deviation_keywords: ["sight distance"], table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Crest}],
            limit_by: {field: design_speed_kmph, map: {"100": 73.6, "80": 38.4}}, tolerance: 0.05}
   clause: "IRC:SP:23 (summit curves, eye 1.2 m, object 0.15 m) with SSD from IRC:SP:84-2019 Table 2.7"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
@@ -152,7 +152,7 @@
   title: Sag curve K below headlight-sight-distance requirement
   category: Geometry
   severity: Major
-  params: {table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Sag}],
+  params: {deviation_keywords: ["sight distance"], table: v_curves, field: k_value, op: ">=", conditions: [{field: type, op: "=", value: Sag}],
            limit_by: {field: design_speed_kmph, map: {"100": 41.5, "80": 27.93}}, tolerance: 0.05}
   clause: "IRC:SP:23 (valley curves, headlight sight distance = SSD) with SSD from IRC:SP:84-2019 Table 2.7"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.023.1993.pdf
@@ -206,7 +206,7 @@
   title: VUP vertical clearance below minimum
   category: Structures
   severity: Critical
-  params: {table: structures, field: clearance_m, op: ">=", limit: 5.5, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 5.5, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (VUP 5.5 m vertical, 20 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -219,7 +219,7 @@
   title: VUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 20, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 20, unit: m, conditions: [{field: type, op: "=", value: VUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -232,7 +232,7 @@
   title: LVUP vertical clearance below minimum
   category: Structures
   severity: Critical
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (LVUP 4 m vertical, 12 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -245,7 +245,7 @@
   title: LVUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 12, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 12, unit: m, conditions: [{field: type, op: "=", value: LVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -258,7 +258,7 @@
   title: SVUP vertical clearance below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (SVUP 4 m vertical, 7 m horizontal)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -271,7 +271,7 @@
   title: SVUP horizontal clearance (span) below minimum
   category: Structures
   severity: Major
-  params: {table: structures, field: total_span_m, op: ">=", limit: 7, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: total_span_m, op: ">=", limit: 7, unit: m, conditions: [{field: type, op: "=", value: SVUP}]}
   clause: "IRC:SP:84-2019 cl. 2.10.2"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
   clause_page: "13"
@@ -284,7 +284,7 @@
   title: Pedestrian/cattle underpass clearance below SVUP minimum
   category: Structures
   severity: Advisory
-  params: {table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}],
+  params: {deviation_keywords: ["clearance at underpasses", "clearance of all underpasses"], table: structures, field: clearance_m, op: ">=", limit: 4, unit: m, conditions: [{field: type, op: "=", value: PUP}],
            confidence_cap: orange, confidence_note: "the 2019 manual has no PUP class; SVUP limit applied by analogy"}
   clause: "IRC:SP:84-2019 cl. 2.10.2 (the 2019 manual has no separate PUP class; SVUP limits used)"
   clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2019.pdf
@@ -548,7 +548,7 @@
   title: "Bus bays provided at built-up locations"
   category: Facilities
   severity: Major
-  params: {what: "bus bays and shelters listed in Schedule C serve the villages and built-up stretches listed in Schedule A, on both sides", docs: [schedule_c, schedule_a]}
+  params: {what: "each bus bay is placed at a built-up location it serves (Schedule A gives built-up stretches in existing chainage and the drawings give bus bays in design chainage, so the tool cannot compare them safely)", docs: [schedule_c, schedule_a]}
   clause: "IRC:SP:84-2019 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -582,7 +582,7 @@
   title: "Schedule C road furniture quantities match the BOQ"
   category: Facilities
   severity: Major
-  params: {what: "numbers of km stones, hectometre stones, signs and the lengths of markings in Schedule C match the road furniture items in the cost estimate", docs: [schedule_c, cost_estimate]}
+  params: {what: "Schedule C road furniture quantities (signs, markings, studs) match the BOQ (bus bay, shelter and truck lay-bye counts are compared by SUM-FEATURES-SCHC / SUM-FEATURES-RF)", docs: [schedule_c, cost_estimate]}
   clause: "cross-document"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -690,7 +690,7 @@
   title: "Subgrade CBR used matches the test results"
   category: Pavement
   severity: Critical
-  params: {what: "the design subgrade CBR is supported by the soil test results reported, and the effective CBR method is stated", docs: [pavement_report]}
+  params: {what: "the effective CBR method is stated and the borrow soil specified can reach the CBR the design assumes (whether the design CBR is supported at all is checked by PAV-CBR-BASIS)", docs: [pavement_report]}
   clause: "IRC:37-2018 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -801,7 +801,7 @@
   title: "Traffic surveys complete"
   category: Traffic
   severity: Major
-  params: {what: "classified volume counts (duration, locations), origin–destination and axle-load surveys are reported for every homogeneous section", docs: [traffic_report]}
+  params: {what: "origin–destination surveys are reported and homogeneous traffic sections are justified (station counts, count duration and axle load surveys are checked by TRF-TVC-*, TRF-AXLE-*)", docs: [traffic_report]}
   clause: "IRC:SP:19 / IRC:108 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -883,7 +883,7 @@
   title: "Bridge clearance above HFL"
   category: Structures
   severity: Critical
-  params: {what: "the vertical clearance and freeboard above the HFL for each bridge are adequate", docs: [schedule_b, plan_profile]}
+  params: {what: "the vertical clearance and freeboard above the HFL for each bridge are adequate (whether an HFL is stated at all is checked by STR-HFL-SCHB / STR-HFL-PP)", docs: [schedule_b, plan_profile]}
   clause: "IRC:5 (clause to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."
@@ -1690,6 +1690,798 @@
   params: {"question": "Does the DPR give a construction programme (period, phasing, working season or low-water periods)?", "satisfied_when": "a construction period and programme are given", "docs": ["main_report"], "keywords": ["construction period", "programme", "schedule", "months", "working season", "monsoon"]}
   clause: "IRC:SP:19 App. 9 1.7 (checklist T5)"
   suggested_fix: "Give the construction programme with period and working seasons."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: TRF-ADT-ARITH
+  enabled: true
+  check_type: threshold
+  title: "Stated ADT differs from the average of its daily counts"
+  category: Traffic
+  severity: Minor
+  params: {table: traffic_stations, field: adt_diff, op: "<=", limit: 1, unit: veh/day, missing_ok: true}
+  clause: "Arithmetic: average daily traffic is the mean of the 24-hour counts (TOR 4.9.2)"
+  suggested_fix: "Recompute the ADT from the daily counts and correct the report."
+  message_template: "Count station at {chainage_km}: the report states ADT {adt_stated} veh/day, but its {days} daily counts average {adt_mean} veh/day."
+
+- rule_id: TRF-TVC-DAYS
+  enabled: true
+  check_type: threshold
+  title: "Classified traffic count shorter than 7 days"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_stations, field: days, op: ">=", limit: 7, unit: days, missing_ok: true}
+  clause: "RFP Appendix VII S2-6.1: Classified traffic volume counts (7 day data); TOR 4.9.2"
+  suggested_fix: "Count for 7 continuous days at each station."
+  message_template: "Count station at {chainage_km}: {days} days of counts reported (7 required)."
+
+- rule_id: TRF-TVC-STATIONS
+  enabled: true
+  check_type: threshold
+  title: "Fewer classified count stations than the TOR indicates"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_survey_summaries, field: tvc_stations, op: ">=", limit: 3, unit: stations,
+           confidence_cap: orange, confidence_note: "TOR 4.9.1 calls the number of stations indicative, to be finalised with NHAI; check whether fewer were agreed"}
+  clause: "TOR 4.9.1 (1)-(2): classified traffic volume count, 3 stations (indicative, finalised with NHAI)"
+  suggested_fix: "Add count stations, or record NHAI's agreement to fewer."
+  message_template: "{tvc_stations} classified count stations reported; the TOR indicates 3."
+
+- rule_id: TRF-AXLE-STATIONS
+  enabled: true
+  check_type: threshold
+  title: "Fewer axle load survey stations than the TOR indicates"
+  category: Traffic
+  severity: Major
+  params: {table: traffic_survey_summaries, field: axle_stations, op: ">=", limit: 2, unit: stations,
+           confidence_cap: orange, confidence_note: "TOR 4.9.1 calls the number of stations indicative, to be finalised with NHAI; check whether fewer were agreed"}
+  clause: "TOR 4.9.1 (1)-(2): axle loading characteristics, 2 stations (indicative, finalised with NHAI)"
+  suggested_fix: "Survey axle loads at a second station, or record NHAI's agreement to one."
+  message_template: "Axle load survey at {axle_stations} location(s); the TOR indicates 2."
+
+- rule_id: TRF-AXLE-DAYS
+  enabled: true
+  check_type: threshold
+  title: "Axle load survey shorter than 2 days"
+  category: Traffic
+  severity: Minor
+  params: {table: traffic_survey_summaries, field: axle_days, op: ">=", limit: 2, unit: days,
+           confidence_cap: orange, confidence_note: "TOR 4.9.5 says 'normally' 2 days; check whether a shorter survey was agreed"}
+  clause: "TOR 4.9.5 (1): axle load surveys in both directions for 2 normal days (24 hours)"
+  suggested_fix: "Survey axle loads for 2 normal days."
+  message_template: "The axle load survey covered {axle_days} day(s); the TOR asks for 2 normal days."
+
+- rule_id: VDF-SURVEY-MATCH
+  enabled: true
+  check_type: match
+  title: "Survey VDF differs between the Traffic Survey Report and the Pavement Design Report"
+  category: Cross-document
+  severity: Major
+  params: {link_type: vdf_survey, doc_a: traffic_report, doc_b: pavement_report, fields: [vdf], tolerance: 0.0005}
+  clause: "Consistency of the DPR: the pavement design must use the axle load survey's VDF (IRC:37-2018 cl. 4.5; TOR 4.9.5)"
+  suggested_fix: "Correct the table that labels the vehicle classes wrongly."
+  message_template: "VDF for {name}: the Traffic Survey Report gives {a}, the Pavement Design Report {b}."
+
+- rule_id: PAV-VDF-USED
+  enabled: true
+  check_type: match
+  title: "VDF used in the MSA calculation differs from the axle load survey"
+  category: Pavement
+  severity: Major
+  params: {link_type: vdf_used, doc_a: pavement_report, doc_b: pavement_report, fields: [vdf], tolerance: 0.006,
+           confidence_cap: orange, confidence_note: "IRC:37 allows a different VDF with stated reasons; combined vehicle classes are not compared"}
+  clause: "IRC:37-2018 cl. 4.5: VDF from the axle load survey; TOR 4.9.5"
+  suggested_fix: "Use the survey VDF for each class, or state why another value is adopted."
+  message_template: "VDF for {name} in the Pavement Design Report: {a} and {b} (one used in the MSA table, one from the axle load survey)."
+
+- rule_id: TRF-VDF-USED
+  enabled: true
+  check_type: match
+  title: "VDF used in the Traffic Survey Report's MSA table differs from its axle load survey"
+  category: Traffic
+  severity: Minor
+  params: {link_type: vdf_used, doc_a: traffic_report, doc_b: traffic_report, fields: [vdf], tolerance: 0.006,
+           confidence_cap: orange, confidence_note: "IRC:37 allows a different VDF with stated reasons; combined vehicle classes are not compared"}
+  clause: "IRC:37-2018 cl. 4.5: VDF from the axle load survey; TOR 4.9.5"
+  suggested_fix: "Make the MSA table and the VDF table use the same class values."
+  message_template: "VDF for {name} in the Traffic Survey Report: {a} and {b} (one used in the MSA table, one from the axle load survey)."
+
+- rule_id: TRF-BASE-SURVEY
+  enabled: true
+  check_type: in_set
+  title: "Base-year traffic in the presentation not found in the traffic survey"
+  category: Cross-document
+  severity: Major
+  params: {table: base_traffic, field: veh_day, doc: presentation, ref_table: traffic_stations, ref_field: adt_mean,
+           ref_doc: traffic_report, tolerance: 1,
+           confidence_cap: orange, confidence_note: "the presentation may use another average (for example AADT after seasonal correction); the officer should compare the two tables"}
+  clause: "Consistency of the DPR (checklist C16): base-year traffic the same in the survey and the presentation"
+  suggested_fix: "Take the presentation's base-year traffic from the survey's daily counts, or say how it was derived."
+  message_template: "{section}: the presentation gives {value} veh/day; the survey stations' daily counts average {refs} veh/day."
+
+- rule_id: TRF-BASE-PCU
+  enabled: true
+  check_type: in_set
+  title: "Base-year PCU in the Main Report differs from the presentation"
+  category: Cross-document
+  severity: Minor
+  params: {table: base_traffic, field: pcu_day, doc: main_report, ref_table: base_traffic, ref_field: pcu_day,
+           ref_doc: presentation, tolerance: 1}
+  clause: "Consistency of the DPR (checklist C16)"
+  suggested_fix: "State the same base-year traffic in both documents."
+  message_template: "The Main Report gives {value} PCU/day; the presentation gives {refs} PCU/day."
+
+- rule_id: TRF-HORIZON
+  enabled: true
+  check_type: threshold
+  title: "Traffic projected for fewer than 20 years"
+  category: Traffic
+  severity: Major
+  params: {table: projection_spans, field: span_years, op: ">=", limit: 20, unit: years}
+  clause: "RFP Appendix VII S2-6.3: Projected traffic data for 20 years"
+  suggested_fix: "Extend the projection to 20 years (MSA tables: 20 years from opening)."
+  message_template: "The {table} projection runs {first_year}-{last_year}: {span_years} years (20 required)."
+
+- rule_id: PAV-CBR-BASIS
+  enabled: true
+  check_type: threshold
+  title: "Design CBR higher than the tests or the specified subgrade support"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0, unit: "%",
+           conditions: [{field: param, op: "=", value: cbr_basis_excess}],
+           confidence_cap: orange, confidence_note: "a CBR required at the top of a borrow subgrade must still be achieved on site; the officer should check the borrow source"}
+  clause: "IRC:37-2018 cl. 6.2.2: design subgrade CBR from the 90th percentile of tests, or the CBR of the subgrade as built"
+  suggested_fix: "Lower the design CBR to what the tests support, or specify the borrow subgrade that reaches it."
+  message_template: "The design CBR exceeds both the 90th-percentile test CBR and any CBR the report requires at the top of the subgrade, by {value} %."
+
+- rule_id: PAV-RIGID-INPUTS
+  enabled: true
+  check_type: required_item
+  title: "Rigid pavement design input not stated"
+  category: Pavement
+  severity: Major
+  params:
+    doc: pavement_report
+    kinds: [rigid_irc58, rigid_k_value, rigid_flexural, rigid_cvpd]
+  clause: "IRC:58-2015 design inputs (checklist G24): code, modulus of subgrade reaction, flexural strength, CVPD"
+  suggested_fix: "State each rigid pavement design input in the Pavement Design Report."
+  message_template: "{name} not found in the {doc_label}."
+
+- rule_id: SUM-FEATURES-SCHB
+  enabled: true
+  check_type: match
+  title: "Number of a structure type differs between the Main Report and Schedule B"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: main_report, doc_b: schedule_b, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "Schedule B's count merges a structure listed in two of its tables (same type within 50 m); generic 'culverts' in Schedule B are counted as box culverts"}
+  clause: "Consistency of the DPR (checklist K10): structure counts equal across the Main Report and Schedule B (Concession Agreement schedule of the works)"
+  suggested_fix: "Make the Main Report's count match the structures Schedule B lists, or correct Schedule B."
+  message_template: "Number of {name}: the Main Report gives {a}, Schedule B lists {b}."
+
+- rule_id: SUM-FEATURES-PP
+  enabled: true
+  check_type: match
+  title: "Number of a structure type differs between Schedule B and the Plan & Profile drawings"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: schedule_b, doc_b: plan_profile, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "counts merge repeats of one type within 50 m; a structure drawn under another type label shows as one too many in one count and one too few in another"}
+  clause: "Consistency of the DPR (checklist K10): every structure in Schedule B is on the drawings and vice versa"
+  suggested_fix: "Find the structure that is listed in one and not the other (XD-SCHB-DRAW lists them by chainage)."
+  message_template: "Number of {name}: Schedule B lists {a}, the Plan & Profile drawings show {b}."
+
+- rule_id: SUM-FEATURES-SCHC
+  enabled: true
+  check_type: match
+  title: "Number of a facility differs between the Main Report and Schedule C"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: main_report, doc_b: schedule_c, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "a facility on both sides may be counted once or twice; the officer should compare the lists"}
+  clause: "Consistency of the DPR (checklist M8): facility counts equal across the Main Report and Schedule C"
+  suggested_fix: "Make the Main Report's count match Schedule C's list."
+  message_template: "Number of {name}: the Main Report gives {a}, Schedule C gives {b}."
+
+- rule_id: SUM-FEATURES-RF
+  enabled: true
+  check_type: match
+  title: "Number of a facility differs between Schedule C and the road furniture drawings"
+  category: Cross-document
+  severity: Major
+  params: {link_type: feature, doc_a: schedule_c, doc_b: road_furniture, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "a facility on both sides may be counted once or twice; the officer should compare the lists"}
+  clause: "Consistency of the DPR (checklist M8): facilities in Schedule C are those drawn"
+  suggested_fix: "Find the facility drawn but not listed, or listed but not drawn (RF-BUS-SHELTER lists shelters by chainage)."
+  message_template: "Number of {name}: Schedule C gives {a}, the road furniture drawings show {b}."
+
+- rule_id: ENV-LEN-MATCH
+  enabled: true
+  check_type: match
+  title: "Length through a protected area differs between the Main Report and the presentation"
+  category: Environment
+  severity: Major
+  params: {link_type: env_length, doc_a: main_report, doc_b: presentation, fields: [length_km], tolerance: 0.006}
+  clause: "Consistency of the DPR (checklist N9); lengths on the existing highway are compared only with lengths on the existing highway, project lengths with project lengths"
+  suggested_fix: "State one length for each protected area on each basis."
+  message_template: "Length through the {name}: the Main Report gives {a} km, the presentation {b} km."
+
+- rule_id: STR-HFL-SCHB
+  enabled: true
+  check_type: required_item
+  title: "No high flood level stated in Schedule B"
+  category: Structures
+  severity: Major
+  params:
+    doc: schedule_b
+    kinds: [hfl]
+  clause: "RFP Appendix VII S2-9.2 to 9.4 (HFL stated); IRC:5 (bridge levels and freeboard above HFL); checklist J3, J4"
+  suggested_fix: "State the HFL (and the deck or soffit level) for every bridge in Schedule B."
+  message_template: "{name} not found in {doc_label}."
+
+- rule_id: STR-HFL-PP
+  enabled: true
+  check_type: required_item
+  title: "No high flood level shown on the Plan & Profile drawings"
+  category: Structures
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [hfl]
+  clause: "RFP Appendix VII S2-9.2 to 9.4 (HFL stated); IRC:5 (bridge levels and freeboard above HFL); checklist J3, J4"
+  suggested_fix: "Show the HFL at every bridge on the longitudinal profile."
+  message_template: "{name} not found on the {doc_label}."
+
+- rule_id: LEN-TCS
+  enabled: true
+  check_type: match
+  title: "Length covered by the TCS schedule differs from the Main Report's design length"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: tcs_schedule, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5); the TCS schedule assigns a cross section to the whole length"
+  suggested_fix: "Make the TCS schedule cover the whole design length, or correct the stated length."
+  message_template: "{name}: the Main Report gives {a} km, the TCS schedule covers {b} km."
+
+- rule_id: LEN-RANGE
+  enabled: true
+  check_type: match
+  title: "Stated design length differs from the document's own chainage range"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: schedule_a, fields: [length_km], tolerance: 0.006}
+  clause: "Project length = end chainage - start chainage (checklist B5)"
+  suggested_fix: "Correct the stated length or the stated chainage range."
+  message_template: "{name}: the Main Report gives {a} km; Schedule A's design chainage range spans {b} km."
+
+- rule_id: DRAW-BM
+  enabled: true
+  check_type: required_item
+  title: "Benchmarks or survey datum not shown on the Plan & Profile drawings"
+  category: Completeness
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [bm_labels, gts_reference]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text; benchmarks drawn only as symbols would be missed"
+  clause: "TOR 4.11.2 (ii) (benchmarks every 250 m on RCC pillars) and TOR 10.7 (3)(ix) (BMs and HIPs on a common GTS datum on the drawings); checklist D4, D12"
+  suggested_fix: "Show benchmarks with their levels and the coordinate datum on the plan and profile sheets."
+  message_template: "{name} not found on the {doc_label}."
+
+- rule_id: TCS-FUTURE
+  enabled: true
+  check_type: required_item
+  title: "Future widening not shown on the typical cross sections"
+  category: Completeness
+  severity: Minor
+  params:
+    doc: tcs_drawing
+    kinds: [future_widening]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text; a future lane drawn without a label would be missed"
+  clause: "TOR 10.7 (3)(ix): TCS drawings show future widening (checklist V5)"
+  suggested_fix: "Show the land and layout for future widening on the TCS drawings."
+  message_template: "{name}: not found on the {doc_label}."
+
+- rule_id: DRAW-PLANS
+  enabled: true
+  check_type: required_item
+  title: "Linear chart, strip plan or land-use map not found in the package"
+  category: Completeness
+  severity: Major
+  params:
+    doc: package
+    kinds: [linear_chart, strip_plan, land_use_map]
+    confidence_cap: orange
+    confidence_note: "found from drawing titles and file names; a sheet with no title would be missed"
+  clause: "TOR 10.7 (3)(ix) linear chart; TOR 10.4 strip plan; RFP Appendix VII S4-4.8, 4.9 land-use map (checklist V4, D11, B12)"
+  suggested_fix: "Add the missing planning drawings to the DPR."
+  message_template: "{name} not found in the package."
+
+- rule_id: PROJ-LA-STATUS
+  enabled: true
+  check_type: required_item
+  title: "Land acquisition notification stage without a status or date"
+  category: Completeness
+  severity: Advisory
+  params:
+    doc: presentation
+    kinds: [la_3a, la_3d, la_3g]
+  clause: "NH Act 1956 ss. 3A, 3D, 3G; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)"
+  suggested_fix: "State the status and date of each notification stage, or that it is not yet due."
+  message_template: "{name}: no status or date given in the {doc_label}."
+
+- rule_id: AI-A6
+  enabled: true
+  check_type: ai
+  title: "Reports not separated by homogeneous traffic link"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR present traffic, pavement and other analyses separately for each homogeneous traffic section (link) of the road?", "satisfied_when": "each homogeneous section is identified and analysed separately", "docs": ["main_report", "traffic_report"], "keywords": ["homogeneous", "section", "link", "traffic"]}
+  clause: "TOR 9.1 (checklist A6)"
+  suggested_fix: "Present the analyses and drawings separately for each homogeneous section."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-A16
+  enabled: true
+  check_type: ai
+  title: "Consistency with the preceding package not shown"
+  category: Cross-document
+  severity: Minor
+  params: {"question": "Does the DPR show that this package is consistent with the preceding/adjacent package (carriageway, toll spacing, design standards at the junction of the two packages)?", "satisfied_when": "the report compares or aligns this package with the adjoining package on those points", "docs": ["main_report"], "keywords": ["preceding package", "adjoining", "toll", "tie-in", "package"]}
+  clause: "checklist A16 (PATSC slides 3, 24) (checklist A16)"
+  suggested_fix: "Show how the package matches the adjoining package at the interface."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B2
+  enabled: true
+  check_type: ai
+  title: "History, geography or necessity of the project not described"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the DPR describe the road's history and geography and explain why the project is necessary?", "satisfied_when": "the report gives the road's background and a stated need for the project", "docs": ["main_report"], "keywords": ["history", "geography", "necessity", "need", "importance", "region"]}
+  clause: "IRC:SP:19 App. 9 1.1 (iii)-(iv) (checklist B2)"
+  suggested_fix: "Describe the road's background and the need for the project."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-B16
+  enabled: true
+  check_type: ai
+  title: "Site photographs of the alignment not included"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the DPR include site photographs of the existing road / alignment (not only of survey equipment)?", "satisfied_when": "photographs of the alignment or existing road are included", "docs": ["main_report"], "keywords": ["photograph", "photo", "site", "alignment", "existing road"]}
+  clause: "RFP Appendix VII S1-2.7 (checklist B16)"
+  suggested_fix: "Add site photographs of the alignment."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C3
+  enabled: true
+  check_type: ai
+  title: "IHMCL / FASTag traffic data not used"
+  category: Traffic
+  severity: Minor
+  params: {"question": "Does the traffic study use IHMCL (FASTag) traffic data, or explain why the stretch is not covered by IHMCL so the consultant's own counts were used?", "satisfied_when": "IHMCL data is used, or its absence on the stretch is stated", "docs": ["traffic_report", "main_report"], "keywords": ["IHMCL", "FASTag", "ATCC", "toll data", "classified"]}
+  clause: "RFP Appendix VII S2-6.1, S4-5.1; TOR 4.9.2 (1) (checklist C3)"
+  suggested_fix: "Use IHMCL data where available, or state that the stretch has none."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D5
+  enabled: true
+  check_type: ai
+  title: "Boundary pillars on realignments not addressed"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR provide boundary pillars (at about 50 m intervals) along the ROW of realignments and bypasses?", "satisfied_when": "boundary pillars along the new ROW are provided with their spacing", "docs": ["main_report", "schedule_c"], "keywords": ["boundary pillar", "boundary stone", "ROW", "realignment", "bypass"]}
+  clause: "TOR 4.11.2 (iii) (checklist D5)"
+  suggested_fix: "Provide boundary pillars at 50 m along the realignment and bypass ROW."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E11
+  enabled: true
+  check_type: ai
+  title: "Sight distance not verified along the alignment"
+  category: Geometry
+  severity: Major
+  params: {"question": "Does the DPR verify sight distance along the alignment and provide signs and markings where the required sight distance cannot be met?", "satisfied_when": "sight distance is checked and the response where it falls short is stated", "docs": ["main_report", "schedule_d"], "keywords": ["sight distance", "visibility", "intermediate sight", "stopping sight", "overtaking"]}
+  clause: "TOR 4.12.3 (5) (checklist E11)"
+  suggested_fix: "Verify sight distance and state the signs and markings where it cannot be met."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E15
+  enabled: true
+  check_type: ai
+  title: "Refuge lanes not addressed"
+  category: Geometry
+  severity: Advisory
+  params: {"question": "Does the DPR provide refuge lanes (about 50 m long every 2 km) where the TOR asks for them, or state they are not required?", "satisfied_when": "refuge lanes are provided or the report says why they are not needed", "docs": ["main_report", "schedule_b"], "keywords": ["refuge", "lay-bye", "lay by", "emergency", "2 km"]}
+  clause: "TOR 4.12.3 (4)(iii) (checklist E15)"
+  suggested_fix: "Provide refuge lanes as required, or state why not."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-E18
+  enabled: true
+  check_type: ai
+  title: "Hill road requirements not addressed"
+  category: Geometry
+  severity: Advisory
+  params: {"question": "If any part of the road is in hilly or mountainous terrain, does the DPR avoid hairpin bends and steep grades and give cross-sections every 25 m? If the road is in plain or rolling terrain, the check is satisfied when the report states that terrain.", "satisfied_when": "the terrain is stated as plain/rolling, or the hill-road requirements are addressed", "docs": ["main_report"], "keywords": ["terrain", "hill", "hairpin", "steep", "rolling", "plain"]}
+  clause: "TOR hill-road supplement 4.12.1, 4.12.3 (checklist E18)"
+  suggested_fix: "State the terrain; for hill sections, address hairpin bends, grades and cross-sections."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F6
+  enabled: true
+  check_type: ai
+  title: "Service roads and their effect on viability not stated"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR provide service roads in built-up areas and where local traffic needs segregation, and state their effect on project cost or viability?", "satisfied_when": "service roads are located with reasons and their cost/viability effect is stated", "docs": ["main_report", "schedule_b"], "keywords": ["service road", "slip road", "built-up", "local traffic", "segregation"]}
+  clause: "TOR 4.4, 4.12.3 (10) (checklist F6)"
+  suggested_fix: "Justify service road locations and state their cost effect."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F7
+  enabled: true
+  check_type: ai
+  title: "Median openings not justified"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Does the DPR locate median openings with their spacing and justify them against the standards?", "satisfied_when": "median openings are listed with locations and the spacing basis", "docs": ["main_report", "schedule_b"], "keywords": ["median opening", "U-turn", "median gap", "crossing"]}
+  clause: "TOR 10.7 (3)(ix); IRC:SP:84 (checklist F7)"
+  suggested_fix: "List median openings with locations and the standard they follow."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F8
+  enabled: true
+  check_type: ai
+  title: "Grade-separated pedestrian or animal crossings not justified"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR provide grade-separated pedestrian or animal crossings where cross traffic is large, based on the cross-traffic counts?", "satisfied_when": "crossings are provided with the cross-traffic counts that justify them", "docs": ["main_report", "traffic_report"], "keywords": ["pedestrian", "animal", "cattle", "underpass", "PUP", "crossing"]}
+  clause: "TOR 4.12.3 (8) (checklist F8)"
+  suggested_fix: "Justify each pedestrian/animal underpass with cross-traffic data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H7
+  enabled: true
+  check_type: ai
+  title: "High embankments not designed"
+  category: Pavement
+  severity: Major
+  params: {"question": "Are embankments higher than 6 m (and embankments on poor soils) designed in detail (slope stability, settlement)?", "satisfied_when": "high embankments are identified and their design is given", "docs": ["main_report", "pavement_report"], "keywords": ["embankment", "6 m", "high fill", "slope stability", "settlement"]}
+  clause: "TOR 4.1 (xii), 4.12.5 (2) (checklist H7)"
+  suggested_fix: "Identify embankments over 6 m and give their stability design."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J7
+  enabled: true
+  check_type: ai
+  title: "Special drainage at cuts, superelevation and urban sections not described"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR provide special drainage at superelevated sections, high embankments, cuttings and urban sections?", "satisfied_when": "drainage for these locations is described", "docs": ["main_report", "schedule_b"], "keywords": ["superelevat", "cut section", "urban", "median drain", "catch pit", "drainage"]}
+  clause: "TOR 4.12.7 (2) (checklist J7)"
+  suggested_fix: "Describe drainage for superelevated, cut, high-fill and urban sections."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J10
+  enabled: true
+  check_type: ai
+  title: "Sub-surface drainage not addressed"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR address sub-surface drainage (drainage layers, blanket courses, sub-drains, catch-water drains)?", "satisfied_when": "sub-surface drainage provisions are described", "docs": ["main_report", "pavement_report"], "keywords": ["sub-surface", "subsurface", "drainage layer", "blanket", "sub-drain", "catch water"]}
+  clause: "IRC:SP:19 App. 9 1.4 (checklist J10)"
+  suggested_fix: "Describe the sub-surface drainage provisions."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K12
+  enabled: true
+  check_type: ai
+  title: "Protection and river training works not designed"
+  category: Structures
+  severity: Major
+  params: {"question": "Does the DPR design protection and river training works for bridges where needed?", "satisfied_when": "protection/river training works are specified for the bridges that need them", "docs": ["main_report", "schedule_b"], "keywords": ["protection work", "river training", "apron", "pitching", "scour", "guide bund"]}
+  clause: "TOR 4.12.1 (xv), 4.12.6 (10) (checklist K12)"
+  suggested_fix: "Specify protection and river training works for each bridge that needs them."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K13
+  enabled: true
+  check_type: ai
+  title: "Narrow structures not widened or reconstructed"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR widen or reconstruct existing structures whose width is inadequate for the proposed carriageway?", "satisfied_when": "each existing structure of inadequate width has a widening or reconstruction proposal", "docs": ["main_report", "schedule_b"], "keywords": ["widening of existing", "reconstruct", "inadequate width", "existing bridge", "existing culvert"]}
+  clause: "TOR 4.12.6 (7) (checklist K13)"
+  suggested_fix: "State widening/reconstruction for every structure of inadequate width."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-K14
+  enabled: true
+  check_type: ai
+  title: "Traffic diversion during construction not planned"
+  category: Structures
+  severity: Minor
+  params: {"question": "Does the DPR state traffic diversion routes or arrangements for building the structures (and the skew angles of the structures)?", "satisfied_when": "diversion arrangements during construction are described", "docs": ["main_report", "schedule_b"], "keywords": ["diversion", "traffic management", "construction stage", "temporary", "skew"]}
+  clause: "Technical schedules ST-6.6, 6.7 (checklist K14)"
+  suggested_fix: "Describe traffic diversion arrangements for construction."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L5
+  enabled: true
+  check_type: ai
+  title: "Locations of signs, markings and barriers not given"
+  category: Road furniture
+  severity: Minor
+  params: {"question": "Does the DPR give the locations (chainages) of signals, signs, overhead signs, markings, crash barriers and delineators, not only their numbers?", "satisfied_when": "locations are given for these items", "docs": ["schedule_c", "main_report"], "keywords": ["sign", "marking", "crash barrier", "delineator", "location"]}
+  clause: "TOR 4.12.8 (checklist L5)"
+  suggested_fix: "Give the chainage-wise locations of signs, markings and barriers."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-L9
+  enabled: true
+  check_type: ai
+  title: "Fencing and physical barriers not addressed"
+  category: Road furniture
+  severity: Minor
+  params: {"question": "Does the DPR provide fencing or physical barriers where needed (to control access or protect from animals)?", "satisfied_when": "fencing/barrier provisions are stated with locations", "docs": ["main_report", "schedule_c"], "keywords": ["fencing", "fence", "barrier", "boundary wall", "access control"]}
+  clause: "TOR 4.4 (checklist L9)"
+  suggested_fix: "State where fencing or barriers are provided."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-M11
+  enabled: true
+  check_type: ai
+  title: "Petrol pump access not per OISD"
+  category: Facilities
+  severity: Advisory
+  params: {"question": "Does the DPR address access to petrol pumps along the road as per OISD / MoRTH guidelines?", "satisfied_when": "petrol pump accesses are addressed with the guideline followed", "docs": ["main_report", "schedule_c"], "keywords": ["petrol pump", "fuel station", "OISD", "access"]}
+  clause: "TOR 4.12.11 (checklist M11)"
+  suggested_fix: "Address petrol pump accesses per the guidelines."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-R3
+  enabled: true
+  check_type: ai
+  title: "Wildlife and eco-sensitive zone clearance need not assessed"
+  category: Environment
+  severity: Major
+  params: {"question": "Does the DPR assess whether wildlife (NBWL) and eco-sensitive zone clearances are needed, and give the reason?", "satisfied_when": "the need for each clearance is assessed with a reason", "docs": ["main_report"], "keywords": ["wildlife", "eco-sensitive", "ESZ", "sanctuary", "NBWL", "clearance"]}
+  clause: "RFP Appendix VII S3-4, S6-4 (checklist R3)"
+  suggested_fix: "Assess the need for wildlife and ESZ clearances with reasons."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-S12
+  enabled: true
+  check_type: ai
+  title: "Civil cost not compared with the normative cost"
+  category: BOQ
+  severity: Major
+  params: {"question": "Does the DPR compare the civil cost with MoRTH normative cost and explain the differences?", "satisfied_when": "a normative cost comparison is given with explanations of differences", "docs": ["main_report"], "keywords": ["normative", "per km", "benchmark", "cost comparison", "normative cost"]}
+  clause: "checklist S12 (PATSC slides 28-35); MoRTH normative cost (checklist S12)"
+  suggested_fix: "Compare the civil cost with the normative cost and explain differences."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-T4
+  enabled: true
+  check_type: ai
+  title: "Contract packaging and implementation schedule not given"
+  category: Completeness
+  severity: Minor
+  params: {"question": "Does the DPR propose contract packaging and an implementation schedule?", "satisfied_when": "packaging and an implementation schedule are given", "docs": ["main_report"], "keywords": ["package", "packaging", "implementation", "schedule", "construction period"]}
+  clause: "TOR 4.1 (xvii) (checklist T4)"
+  suggested_fix: "Propose contract packaging and an implementation schedule."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-A10
+  enabled: true
+  check_type: ai
+  title: "Report does not show it meets the RFP objectives and scope"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Does the report state its objectives and scope (as set by the RFP/TOR) and show which chapters cover each part of that scope?", "satisfied_when": "the objectives and scope are stated and the report maps its content to them", "docs": ["main_report"], "keywords": ["objective", "scope", "terms of reference", "TOR", "RFP"]}
+  clause: "RFP Appendix VII S1-10.2, S2-21.2, S3-11.2, S4-9.1, S6-11.2 (checklist A10)"
+  suggested_fix: "State the objectives and scope and map the report's chapters to them."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-C9
+  enabled: true
+  check_type: ai
+  title: "Truck terminal need not assessed"
+  category: Traffic
+  severity: Advisory
+  params: {"question": "Does the DPR assess whether a truck terminal (or truck parking) is needed on the project road, using the commodity/O-D or truck traffic data?", "satisfied_when": "the need for a truck terminal is assessed with data and a conclusion", "docs": ["traffic_report", "main_report"], "keywords": ["truck terminal", "truck parking", "freight", "commodity", "trucks"]}
+  clause: "TOR 4.9.8 (checklist C9)"
+  suggested_fix: "Assess the need for a truck terminal from the truck traffic data."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-D10
+  enabled: true
+  check_type: ai
+  title: "Bypass and realignment not justified by reconnaissance and standards"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Are the proposed bypasses and realignments based on ground reconnaissance, and does the report show they meet the design standards?", "satisfied_when": "each bypass/realignment is justified by reconnaissance and its compliance with standards is stated", "docs": ["main_report"], "keywords": ["bypass", "realignment", "reconnaissance", "site visit", "design standard"]}
+  clause: "NHAI Works Manual 3.10.1.2 (e); TOR 4.11 (iv) (checklist D10)"
+  suggested_fix: "Justify each bypass/realignment by reconnaissance and show it meets the standards."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-F4
+  enabled: true
+  check_type: ai
+  title: "Closely spaced cross roads not examined"
+  category: Geometry
+  severity: Minor
+  params: {"question": "Where cross roads or accesses are closely spaced, does the DPR examine grade separation, service roads or closing some accesses?", "satisfied_when": "closely spaced cross roads are identified and the chosen treatment is stated", "docs": ["main_report", "schedule_b"], "keywords": ["cross road", "closely spaced", "access", "service road", "grade separat", "junction"]}
+  clause: "TOR 4.12.3 (7) (checklist F4)"
+  suggested_fix: "Identify closely spaced cross roads and state their treatment."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H5
+  enabled: true
+  check_type: ai
+  title: "Earth taken from within the ROW"
+  category: Pavement
+  severity: Minor
+  params: {"question": "Does the DPR take embankment and subgrade material from borrow areas outside the ROW (no material from within the ROW except levelling and formation cuts)?", "satisfied_when": "borrow areas outside the ROW are identified, or the report states no material is taken from the ROW", "docs": ["main_report", "pavement_report"], "keywords": ["borrow", "ROW", "earth", "material source", "quarry"]}
+  clause: "TOR 4.11.5 (2) (checklist H5)"
+  suggested_fix: "Identify borrow areas outside the ROW."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-H12
+  enabled: true
+  check_type: ai
+  title: "Soil investigation detail not shown"
+  category: Pavement
+  severity: Advisory
+  params: {"question": "Does the DPR report how many subgrade and sub-soil tests were done, at what spacing and depth, so the officer can judge whether the investigation is detailed enough?", "satisfied_when": "the number, spacing and depth of the tests are stated", "docs": ["pavement_report", "main_report"], "keywords": ["test pit", "trial pit", "borehole", "CBR", "sample", "soil investigation"]}
+  clause: "NHAI Works Manual 3.10.1.2 (j) (checklist H12)"
+  suggested_fix: "State the number, spacing and depth of the soil tests."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-J5
+  enabled: true
+  check_type: ai
+  title: "Hydraulic data source not stated"
+  category: Structures
+  severity: Advisory
+  params: {"question": "Does the DPR base the hydraulic parameters of bridges and culverts (discharge, HFL, waterway) on stated data and a field survey?", "satisfied_when": "the data and field survey used for the hydraulic parameters are stated", "docs": ["main_report"], "keywords": ["hydraulic", "discharge", "catchment", "HFL", "flood", "hydrological survey"]}
+  clause: "NHAI Works Manual 3.10.1.2 (j) (checklist J5)"
+  suggested_fix: "State the data and field survey behind the hydraulic parameters."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: AI-V1
+  enabled: true
+  check_type: ai
+  title: "Drawings may need further instructions to build"
+  category: Completeness
+  severity: Advisory
+  params: {"question": "Judging only from the words and numbers printed on these drawings: do they carry the dimensions, levels and notes a contractor would need, or do they point to details given elsewhere or still to be supplied?", "satisfied_when": "the drawing text shows dimensions, levels and notes, with no 'to be supplied later' notes. This is a text-only suggestion; an engineer must look at the sheets", "docs": ["plan_profile", "tcs_drawing"], "keywords": ["level", "dimension", "note", "chainage", "scale", "detail"]}
+  clause: "NHAI Works Manual 3.10.1.2 (m); TOR 10.7 (3)(ix) (checklist V1)"
+  suggested_fix: "Complete the drawings with the dimensions, levels and notes needed for construction."
+  message_template: "{answer_words}: {reason} {evidence}"
+
+- rule_id: PAV-SURFACE-BINDER
+  enabled: true
+  check_type: threshold
+  title: "Surface course over 50 msa is BC without a modified binder"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0,
+           conditions: [{field: param, op: "=", value: irc37_surface_gap}],
+           confidence_cap: orange, confidence_note: "the binder is looked for in the Pavement Design Report text only; a modified binder named only in the BOQ or the specifications would be missed"}
+  clause: "IRC:37-2018 cl. 9.1 and Table 9.1: for design traffic of more than 50 msa, SMA, GGRB or BC with modified binders are recommended for the surface course"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "27, 28"
+  suggested_fix: "Specify SMA, GGRB or BC with a modified binder for the surface course, or state why plain BC is adopted."
+  message_template: "The design traffic is over 50 msa and the surface course is BC, but the Pavement Design Report names no modified binder."
+
+- rule_id: PAV-DBM-VG40
+  enabled: true
+  check_type: threshold
+  title: "DBM binder for 20 msa or more is not stated as VG40"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: "<=", limit: 0,
+           conditions: [{field: param, op: "=", value: irc37_dbm_gap}],
+           confidence_cap: orange, confidence_note: "VG40 (or a modified binder) is looked for anywhere in the Pavement Design Report, not tied to the DBM layer"}
+  clause: "IRC:37-2018 cl. 9.1: DBM mix with VG40 binder shall be the material used for base/binder courses for roads with 20 msa or more design traffic"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "28"
+  suggested_fix: "State VG40 bitumen for the DBM layers."
+  message_template: "The design traffic is 20 msa or more and the Pavement Design Report does not state VG40 for the DBM."
+
+- rule_id: PAV-GSB-MIN
+  enabled: true
+  check_type: threshold
+  title: "Granular sub-base thinner than 150 mm"
+  category: Pavement
+  severity: Major
+  params: {table: design_params, field: value, op: ">=", limit: 150, unit: mm,
+           conditions: [{field: param, op: "in", value: [layer_gsb_mm, service_layer_gsb_mm, rigid_layer_gsb_mm, service_rigid_layer_gsb_mm]}]}
+  clause: "IRC:37-2018 cl. 7.2.2 (ii): the minimum thickness of the single filter-cum-drainage layer shall be 150 mm from functional requirement"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "22"
+  suggested_fix: "Provide at least 150 mm of granular sub-base."
+  message_template: "A crust composition gives the GSB as {value} mm, less than {limit} mm."
+
+- rule_id: PAV-RELIABILITY
+  enabled: true
+  check_type: required_item
+  title: "90 % reliability not stated for the flexible pavement design"
+  category: Pavement
+  severity: Major
+  params:
+    doc: pavement_report
+    kinds: [irc37_reliability]
+  clause: "IRC:37-2018 cl. 12.3: for national highways, 90% reliability should be adopted irrespective of the design traffic"
+  clause_source: https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf
+  clause_page: "35"
+  suggested_fix: "Design the flexible pavement with the 90 % reliability performance models and say so in the report."
+  message_template: "{name} not found in the {doc_label}."
+
+- rule_id: LEN-KMZ
+  enabled: true
+  check_type: match
+  title: "Length covered by the alignment KMZ's chainage markers differs from the Main Report's design length"
+  category: Cross-document
+  severity: Minor
+  params: {link_type: length, doc_a: main_report, doc_b: alignment, fields: [length_km], tolerance: 0.006}
+  clause: "Project length stated consistently in every document (checklist B5, D13: the KMZ alignment matches the Plan & Profile)"
+  suggested_fix: "Make the KMZ's chainage markers run over the whole design length, or correct the stated length."
+  message_template: "{name}: the Main Report gives {a} km; the KMZ's chainage markers span {b} km."
+
+- rule_id: KMZ-MARKERS
+  enabled: false
+  check_type: threshold
+  title: "KMZ chainage markers farther apart on the ground than their chainages allow"
+  category: Cross-document
+  severity: Minor
+  params: {table: kmz_marker_pairs, field: excess_m, op: "<=", limit: 0, unit: m, group_all: true,
+           confidence_cap: orange, confidence_note: "limits to confirm: the marker is the label's position, which a CAD export may set off the centreline; on NH-753B the excess runs from -15 m to +13 m and cancels over a few markers"}
+  clause: "A straight line between two points of an alignment is never longer than the alignment between them (checklist D13); no code gives a tolerance for label offsets"
+  suggested_fix: "Place each chainage marker on the centreline at its chainage, or correct its label."
+  message_template: "{count} pair(s) of consecutive KMZ chainage markers are farther apart on the ground than their chainages allow, e.g. {from_km} to {to_km}: {ground_m} m apart ({value} m too far). All pairs are listed in the evidence."
+
+- rule_id: TRF-TVU
+  enabled: true
+  check_type: threshold
+  title: "Level crossing listed without a TVU count"
+  category: Traffic
+  severity: Major
+  params: {table: railway_crossings, field: tvu_stated, op: ">=", limit: 1,
+           confidence_cap: orange, confidence_note: "level crossings are read where the text gives an LC number; a crossing named only by chainage, or a TVU in a table without a TVU heading, would be missed"}
+  clause: "RFP Appendix VII: 'Current and Projected TVU' and 'Justification for need of an ROB/RUB (on basis of TVU count)' (checklist C10)"
+  suggested_fix: "State the current and projected TVU for each level crossing and justify the ROB/RUB decision on it."
+  message_template: "{name} is listed without a TVU count."
+
+- rule_id: DRAW-FEATURES
+  enabled: true
+  check_type: required_item
+  title: "Surveyed physical features not shown on the Plan & Profile drawings"
+  category: Completeness
+  severity: Major
+  params:
+    doc: plan_profile
+    kinds: [pp_trees, pp_buildings, pp_utilities, pp_underground]
+    confidence_cap: orange
+    confidence_note: "looked for in the drawing text (labels and legend); features drawn only as symbols with no legend entry would be missed"
+  clause: "TOR 4.11.2.2 (vi): collection of details for all features such as utilities, electric and telephone installations (both O/H as well as underground), huts, buildings, fencing and trees (girth greater than 0.3 m), oil and gas lines; checklist D8"
+  suggested_fix: "Show the surveyed features (trees, buildings, overhead and underground utilities) on the plan sheets, with a legend."
+  message_template: "No label or legend entry found in the {doc_label} text for: {name}."
+
+- rule_id: AI-G21
+  enabled: true
+  check_type: ai
+  title: "Paved shoulders may not be designed as part of the main carriageway pavement"
+  category: Pavement
+  severity: Major
+  params: {"question": "Does the DPR design the paved shoulders as an integral part of the main carriageway pavement, with the same crust layers (or say which layers differ and why)?", "satisfied_when": "the report states the paved shoulder takes the main carriageway crust composition", "docs": ["pavement_report", "main_report"], "keywords": ["paved shoulder", "shoulder", "crust", "composition", "integral"]}
+  clause: "TOR 4.12.4 (7): the paved shoulders shall be designed as integral part of the pavement for the main carriageway (checklist G21)"
+  suggested_fix: "State that the paved shoulder carries the main carriageway crust, and show it on the TCS drawings."
   message_template: "{answer_words}: {reason} {evidence}"
 
 - rule_id: COST-MR-WORKBOOK

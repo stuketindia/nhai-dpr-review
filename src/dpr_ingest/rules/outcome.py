@@ -49,11 +49,17 @@ TABLE_DOCS = {
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
-    "feature_counts": ["main_report", "presentation", "cost_estimate"], "cost_lines": ["main_report", "presentation", "cost_estimate"],
+    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture", "cost_estimate"],
+    "cost_lines": ["main_report", "presentation", "cost_estimate"], "env_lengths": ["main_report", "presentation"],
     "land_areas": ["main_report", "presentation", "cost_estimate"], "project_lengths": ["main_report", "presentation"],
     "toll_gaps": ["main_report", "presentation"], "clearances": ["main_report", "presentation"],
+    "traffic_stations": ["traffic_report"], "traffic_survey_summaries": ["traffic_report"],
+    "vdfs": ["traffic_report", "pavement_report"], "base_traffic": ["presentation", "main_report"],
+    "projection_spans": ["traffic_report", "pavement_report"],
     "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report", "presentation"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
+    "kmz_marker_summaries": ["alignment"], "kmz_marker_pairs": ["alignment"],
+    "railway_crossings": ["main_report", "presentation", "traffic_report"],
 }
 NOUN = {
     "cost_comparisons": "supporting cost totals", "cost_subestimates": "supporting estimates",
@@ -69,8 +75,13 @@ NOUN = {
     "msa_params": "MSA tables", "pcu_years": "PCU projection years", "code_citations": "code citations",
     "tcs_layers": "layer labels", "layer_measures": "measured layer lines", "junctions": "junctions",
     "junction_counts": "junction counts", "feature_counts": "feature counts", "cost_lines": "cost abstract lines",
+    "traffic_stations": "count stations", "traffic_survey_summaries": "survey summaries", "vdfs": "VDF values",
+    "base_traffic": "base-year traffic figures", "projection_spans": "traffic projections",
+    "env_lengths": "protected-area lengths",
     "land_areas": "land figures", "project_lengths": "project lengths", "toll_gaps": "toll plaza spacings",
-    "clearances": "clearances",
+    "clearances": "clearances", "kmz_marker_summaries": "KMZ chainage marker sets",
+    "kmz_marker_pairs": "consecutive KMZ chainage markers",
+    "railway_crossings": "railway crossing statements",
 }
 
 
@@ -96,6 +107,11 @@ FIELD_WORDS = {
     "growth_min_pct": "growth rate (too few years or vehicles)",
     ("pcu_years", "sum_diff"): "class PCUs to add up",
     ("clearances", "length_km"): "project length stated in the clearance row",
+    ("traffic_stations", "adt_diff"): "stated ADT and daily counts to compare",
+    ("traffic_stations", "days"): "daily counts",
+    ("traffic_survey_summaries", "axle_days"): "stated axle load survey duration",
+    ("traffic_survey_summaries", "axle_stations"): "VDF table with survey locations",
+    ("traffic_stations", "adt_mean"): "survey station daily counts",
     ("toll_gaps", "gap_km"): "distance to the neighbouring toll plaza",
     ("cost_lines", "excess_cr"): "computation the tool can redo (per-annum rates depend on an unstated construction period; other lines give no bracketed base such as '(A)')",
 }
@@ -386,9 +402,22 @@ def _required_item(rule, st, settings) -> Count:
                  checked=n if data["readable"] else 0)
 
 
+def _in_set(rule, st, settings) -> Count:
+    from .checks import in_set_rows
+    p = rule.params
+    rows, refs = in_set_rows(rule, st)
+    cnt = Count(docs=[p["doc"], p["ref_doc"]], pool=len(rows), applicable=len(rows))
+    if not refs:
+        cnt.docs = [p["ref_doc"]]
+        cnt.missing = f"no {words(p['ref_field'], p['ref_table'])} was read from the {label(p['ref_doc'])}"
+        return cnt
+    cnt.checked = len(rows)
+    return cnt
+
+
 COUNTERS = {CheckType.threshold: _threshold, CheckType.presence: _presence, CheckType.within_range: _within_range,
             CheckType.match: _match, CheckType.formula: _formula, CheckType.invalid_value: _invalid,
-            CheckType.required_item: _required_item}
+            CheckType.required_item: _required_item, CheckType.in_set: _in_set}
 
 
 def _skips(cnt: Count) -> str:

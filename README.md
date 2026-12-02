@@ -47,11 +47,11 @@ Without it, everything else still runs and the dashboard says which pages were n
 
 ## When a DPR names things differently
 
-Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab_names.yaml`. If a document gives none of the data it should (say the curve sheet is called "Horizontal Alignment Report" instead of "HCR Data"), the build lists it in `coverage.json` (`missing_expected`). With `GEMINI_API_KEY` set, the **recovery agent** asks the AI which of the document's own labels is the missing one. The code then re-reads the data with that label and verifies every value at its source. Anything read this way stays orange until an officer approves the name on the Project page; after that the name is used like a built-in one.
+Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab_names.yaml`. If a document gives none of the data it should (say the curve sheet is called "Horizontal Alignment Report" instead of "HCR Data"), the build lists it in `coverage.json` (`missing_expected`). With `GEMINI_API_KEY` set, the **recovery agent** asks the AI which of the document's own labels is the missing one. The code then re-reads the data with that label and verifies every value at its source. Anything read this way stays orange until an officer approves the name on the Project page; after that the name is used like a built-in one. It covers sheet names, curve-report column headers, schedule column labels, clearance/feature/cost-amount headings, and files the tool cannot classify (the AI names the kind of document; it is kept only if that kind's parser reads at least 3 verified records).
 
 ## Rules shipped (editable)
 
-148 checks: 104 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+215 checks: 134 automated, 64 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 4 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
@@ -66,14 +66,15 @@ BOQ arithmetic and spreadsheet errors, and package completeness.
 
 Batch 3 adds separate-report inventory, cited Main Report statements, title-range consistency,
 ROW-length arithmetic, drawing-title completeness, and plan/profile scales and PDF paper size.
-Missing statements or drawing titles require officer confirmation. Of the 104 deterministic definitions,
-`GEO-VC-MINLEN`, `PP-KM-PER-SHEET` and `COST-LABOUR-CESS` remain disabled until their limits are confirmed.
-The TOR does not support the proposed 1.1 km sheet allowance; the local references do not establish the cess rate.
+Missing statements or drawing titles require officer confirmation. Of the 89 deterministic definitions,
+`GEO-VC-MINLEN`, `PP-KM-PER-SHEET`, `KMZ-MARKERS` and `COST-LABOUR-CESS` remain disabled until their limits are confirmed; the TOR
+requires one km per sheet but does not support the proposed 1.1 km allowance, and the KMZ's chainage markers sit up to
+15 m off their chainage in both directions (label positions), which no code gives a tolerance for.
 
 Batch 5 compares the workbook's final cost recap with the Main Report and deck, supporting utility/land/forest
 estimates, stated rates and bases, normative provision ranges, principal material quantities and junction counts.
-It also checks unambiguous PowerPoint table totals. Current statutory rates, economic conversion factors and
-aggregate price-adjustment material quantities still need officer review.
+It also checks unambiguous PowerPoint table totals. Current statutory rates (the labour cess rate is not in
+`references/`), economic conversion factors and aggregate price-adjustment material quantities still need officer review.
 
 ## On the NH-753B sample
 
@@ -86,6 +87,8 @@ aggregate price-adjustment material quantities still need officer review.
 - Four separate reports/appendices not supplied; plan provision, geology and wind not found in readable Main Report text.
 - Eight drawing kinds not found by title. P&P sheets state plan 1:2700, profile H 1:3000 / V 1:300, and are submitted as A3 PDFs; unreadable scales remain skipped.
 - Schedule D's printed deviation total (24,760 m) is 4 m more than its rows (24,756 m). Flagged by `PDF-TOTAL`.
+- The Pavement Design Report proposes **BC for 75 msa with only VG-40 named**; IRC:37 Table 9.1 calls for SMA, GGRB or BC with modified bitumen above 50 msa (`PAV-SURFACE-BINDER`, orange).
+- No trees, buildings or OFC/pipelines are labelled on the 83 P&P sheets, though the Main Report lists OFC in the ROW (`DRAW-FEATURES`, orange).
 - Nine Main Report cost lines differ from the workbook; the deck matches the workbook within rounding.
 - Utility shifting is 10.00 Cr in its supporting estimate, versus 42.3729 Cr in the recap.
 - Priced forest/private areas and workbook junction counts differ from the Main Report. Cement and bitumen

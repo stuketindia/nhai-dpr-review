@@ -42,6 +42,25 @@ EXAMPLES = {
     "bus_bay_layout": ("BUS BAY LAYOUT", "BUS SHELTER (LHS)"),
     "rest_area_layout": ("REST AREA LAYOUT", "Rest areas are required."),
     "drainage_layout": ("DRAINAGE LAYOUT", "PROP. FOOTPATH CUM DRAIN"),
+    "irc37_reliability": ("Fatigue life (90% Reliability) of the bituminous layer", "80% reliability for low traffic"),
+    "rigid_irc58": ("Rigid pavement is designed as per IRC:58-2015.", "IRC:37-2018 flexible pavement guidelines"),
+    "rigid_k_value": ("Modulus of subgrade reaction of subgrade, MPa/m 55", "Modulus of elasticity of steel 200000 MPa"),
+    "rigid_flexural": ("28-day Flexural strength of cement concrete, MPa 4.50", "Compressive strength of concrete M-40"),
+    "rigid_cvpd": ("Design traffic CVPD 3483 in the design year", "Commercial vehicles were counted at two stations"),
+    "hfl": ("HFL 112.450 m at the bridge site", "Bridges shall be high level bridges."),
+    "pp_trees": ("EXISTING TREE (GIRTH > 0.3 M)", "STREET LIGHT"),
+    "pp_buildings": ("PUCCA BUILDING", "TOLL PLAZA ADMIN BUILDING"),
+    "pp_utilities": ("ELECTRIC POLE", "POLE STAR HOTEL"),
+    "pp_underground": ("EXISTING OFC LINE", "OFFICE"),
+    "bm_labels": ("TBM 12 RL 145.320", "Remarks: bitumen mix"),
+    "gts_reference": ("Coordinates are on WGS-84 UTM zone 43", "Ground level at centre line"),
+    "future_widening": ("Future widening to six lanes on the median side", "Proposed widening on both sides"),
+    "linear_chart": ("LINEAR CHART", "Chart of linear regression"),
+    "strip_plan": ("STRIP PLAN", "Strips of bitumen plan"),
+    "land_use_map": ("LAND USE MAP", "Land acquisition plan"),
+    "la_3a": ("3A Status Published on 24.07.2026", "3A Status -"),
+    "la_3d": ("3D notification published on 12.10.2026", "3D Status -"),
+    "la_3g": ("3G award declared on 01.11.2026", "3G Status -"),
 }
 
 
@@ -155,7 +174,8 @@ def test_drawing_kinds_are_titles_not_plan_symbols(sample):
     for kind, pattern in expected.items():
         fi = inspect(find(sample, pattern))
         facts = parse_report_items(fi)
-        assert {r["kind"].value_norm for r in rows(facts, "report_item").values()} == {kind}
+        kinds = {r["kind"].value_norm for r in rows(facts, "report_item").values()}
+        assert {k for k in kinds if not k.startswith("pp_")} == {kind}   # pp_*: surveyed features (D8), not titles
         verified(facts, fi)
 
 

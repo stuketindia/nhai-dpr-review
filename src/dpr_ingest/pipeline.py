@@ -13,6 +13,7 @@ from .models import Chunk, DocType, Fact, Method, Verification
 from .parsers.excel_cost import parse_cost_estimate
 from .parsers.excel_measure import parse_layer_measures, parse_qty_traces
 from .parsers.excel_curves import parse_curve_report, parse_widening_ref
+from .parsers.alignment import parse_kmz_markers
 from .parsers.other import kmz_points, pptx_chunks
 from .parsers.summary import parse_cost_lines, parse_feature_counts
 from .parsers.cost_batch import (parse_cost_batch, parse_pptx_table_totals, parse_normative, parse_economic_cost)
@@ -22,34 +23,46 @@ from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_j
                                  parse_table_totals, parse_tcs_schedule_pdf)
 from .parsers.pdf_text import chunks
 from .parsers.completeness import parse_drawing_sheets, parse_existing_row_lengths, parse_report_items
-from .project_limits import choose_limits, limit_facts
-from .recovery import missing, recover
+from .parsers.counts import facility_counts, structure_counts, tcs_covered_length
+from .parsers.environment import parse_env_lengths
+from .parsers.land_status import parse_la_notifications
+from .parsers.pavement_rules import irc37_requirements
+from .parsers.rail_crossings import parse_rail_crossings
+from .parsers.traffic_survey import (cbr_basis, parse_base_traffic, parse_traffic_stations, parse_vdf_survey,
+                                     parse_vdf_used, projection_span, survey_summary)
+from .project_limits import choose_limits, limit_facts, range_lengths
+from .recovery import classify_unknown, missing, recover
 from .parsers.project_facts import parse_clearances, parse_land, parse_lengths, parse_toll_gaps
 from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params, parse_msa_tables,
                                   parse_pavement_design, parse_pcu_projection)
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "31"  # batch 5: vocabulary-driven cost estimates and supporting quantities
+CACHE_VERSION = "36"  # batch 5 cost estimate (merged onto KMZ markers, IRC:37, railway crossings, P&P features)
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
-    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi) + parse_cost_batch(fi),
-    DocType.tcs_schedule: lambda fi: parse_tcs_schedule_pdf(fi) + parse_table_totals(fi),
+    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi)
+                                     + parse_cost_batch(fi),
+    DocType.tcs_schedule: lambda fi: _tcs_schedule(fi),
     DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
-    DocType.schedule_b: lambda fi: (parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi)
-                                    + parse_junctions(fi)),
+    DocType.schedule_b: lambda fi: _counted(fi, parse_schedule_structures(fi) + parse_range_tables(fi)
+                                            + parse_table_totals(fi) + parse_junctions(fi)),
     DocType.schedule_d: lambda fi: parse_range_tables(fi) + parse_deviation_list(fi) + parse_table_totals(fi),
-    DocType.traffic_report: lambda fi: parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi),
-    DocType.pavement_report: lambda fi: parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi),
+    DocType.traffic_report: lambda fi: _traffic_report(fi),
+    DocType.pavement_report: lambda fi: _pavement_report(fi),
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
-                                     + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_batch(fi) + parse_economic_cost(fi)
-                                     + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)),
+                                     + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_batch(fi)
+                                     + parse_economic_cost(fi) + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
+                                     + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
+                                     + parse_rail_crossings(fi)),
     DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_batch(fi) + _project_facts(fi)
-                                    + parse_pptx_table_totals(fi) + parse_normative(fi)),
-    DocType.road_furniture: lambda fi: parse_plan_profile(fi) + parse_rf_facilities(fi),
-    DocType.schedule_c: lambda fi: parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi),
-    DocType.plan_profile: lambda fi: (parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi)
+                                      + parse_pptx_table_totals(fi) + parse_normative(fi) + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
+                                      + parse_rail_crossings(fi)),
+    DocType.alignment: parse_kmz_markers,
+    DocType.road_furniture: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_rf_facilities(fi)),
+    DocType.schedule_c: lambda fi: _counted(fi, parse_facilities(fi) + parse_range_tables(fi) + parse_table_totals(fi)),
+    DocType.plan_profile: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_pp_structures(fi) + parse_pp_features(fi)
                                      + parse_drawing_sheets(fi)),
 }
 
@@ -60,6 +73,29 @@ for _doc in DocType:
                     (previous(fi) if previous else []) + parse_report_items(fi))
 
 
+def _tcs_schedule(fi: FileInfo) -> list[Fact]:
+    facts = parse_tcs_schedule_pdf(fi) + parse_table_totals(fi)
+    return facts + tcs_covered_length(fi, facts)
+
+
+def _counted(fi: FileInfo, facts: list[Fact]) -> list[Fact]:
+    """A document's records plus its counts of structures and facilities (compared with the stated counts)."""
+    return facts + structure_counts(fi, facts) + facility_counts(fi, facts)
+
+
+def _traffic_report(fi: FileInfo) -> list[Fact]:
+    base = parse_msa_tables(fi) + parse_pcu_projection(fi) + parse_code_citations(fi)
+    stations = parse_traffic_stations(fi)
+    return (base + stations + survey_summary(fi, stations) + parse_vdf_survey(fi) + parse_vdf_used(fi)
+            + projection_span(fi, base) + parse_rail_crossings(fi))
+
+
+def _pavement_report(fi: FileInfo) -> list[Fact]:
+    base = parse_msa_tables(fi) + parse_pavement_design(fi) + parse_code_citations(fi)
+    return (base + parse_vdf_survey(fi) + parse_vdf_used(fi) + projection_span(fi, base) + cbr_basis(fi, base)
+            + irc37_requirements(fi, base))
+
+
 def _project_facts(fi: FileInfo) -> list[Fact]:
     return parse_land(fi) + parse_lengths(fi) + parse_toll_gaps(fi) + parse_clearances(fi)
 
@@ -67,7 +103,7 @@ def _project_facts(fi: FileInfo) -> list[Fact]:
 def _cached(cache: Path, fi: FileInfo, name: str, fn):
     from . import names
     fp = names.fingerprint()  # officer-approved names change what parsers read
-    p = cache / f"{fi.file_id}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
+    p = cache / f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
     if p.exists():
         return json.loads(p.read_text())
     data = fn()
@@ -145,7 +181,8 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
     files = scan(folder)
     ctx = VerifyContext(paths={f.file_id: f.path for f in files})
     # the project's design chainage range, as the DPR states it (no range stated: no range check)
-    limit_facts_ = verify_all([f for fi in files for f in limit_facts(fi)], ctx)
+    raw_limits = [f for fi in files for f in limit_facts(fi)]
+    limit_facts_ = verify_all(raw_limits + range_lengths(raw_limits), ctx)  # ranges and the lengths they imply
     ctx.limits = choose_limits(limit_facts_)
     st.log("limits", "read" if ctx.limits else "not_stated", json.dumps(ctx.limits))
     for f in limit_facts_:
@@ -154,10 +191,21 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
     st.commit()
     unreadable: list[dict] = []
     for fi in files:
+        # 0. a file no rule could classify: the AI may name its kind, kept only if that kind's parser verifies
+        recovered_type: list[Fact] | None = None
+        if llm and fi.doc_type == DocType.unknown:
+            try:
+                dt, marked, sugg = classify_unknown(fi, llm, ctx, cache / "recovery")
+                if sugg:
+                    st.add_alias_suggestion(sugg)
+                if dt is not None:
+                    fi.doc_type, recovered_type = dt, marked
+            except Exception as exc:
+                llm_failed(f"classify {fi.name}", exc)
         st.add_file(fi.file_id, fi.path, fi.name, fi.doc_type.value, fi.sha256, fi.pages, len(fi.text_pages),
                     json.dumps({"scanned_pages": fi.scanned_pages, "sheets": fi.sheets}))
         # 1. facts from deterministic parsers, each re-verified against its source
-        parsed = verify_all(_parse(fi, cache), ctx)
+        parsed = recovered_type if recovered_type is not None else verify_all(_parse(fi, cache), ctx)
         for f in parsed:
             if f.verification == Verification.failed:
                 st.reject(fi.file_id, f.field, f.value_raw, f.reason, f.model_dump(mode="json"))
@@ -166,7 +214,7 @@ def run(folder: Path, db: Path, out_dir: Path = Path("out"), use_llm: bool = Tru
         st.commit()
         # 1b. data this document should have given but did not (a sheet or heading named differently?)
         kept = [f for f in parsed if f.verification != Verification.failed]
-        if llm and missing(fi, kept):
+        if llm and recovered_type is None:  # missing record types, and columns a found sheet lacks
             try:
                 found, suggestions = recover(fi, kept, llm, ctx, cache / "recovery")
                 for f in found:

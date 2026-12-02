@@ -61,7 +61,6 @@ def parse_report_items(fi: FileInfo) -> list[Fact]:
     if fi.ext != ".pdf":
         return []
     out, found = [], set()
-    report = fi.doc_type == DocType.main_report
     drawing = fi.doc_type in (DocType.plan_profile, DocType.tcs_drawing, DocType.road_furniture, DocType.unknown)
     with pymupdf.open(fi.path) as doc:
         for pno, page in enumerate(doc, 1):
@@ -70,8 +69,8 @@ def parse_report_items(fi: FileInfo) -> list[Fact]:
                 continue
             lines = _lines(page) if drawing else []
             for kind, entry in vocabulary().items():
-                if kind in found or (not entry.get("drawing") and not report):
-                    continue
+                if kind in found or (not entry.get("drawing") and fi.doc_type.value not in entry.get("docs", ["main_report"])):
+                    continue  # a statement kind is looked for only in the documents it names (Main Report by default)
                 candidates = []
                 if entry.get("drawing"):
                     # A short standalone title, or the text directly following TITLE in a CAD title block.

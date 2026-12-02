@@ -237,3 +237,287 @@ table.economic_capital:
   patterns: ['(?:economic|financial|capital)\s+(?:construction\s+|project\s+)?cost(?:\s+used)?\s*[:=]']
   describe: "an explicitly labelled capital or economic project cost used in the economic analysis, not aggregate discounted cost streams"
   examples: ["Capital cost: 900 Cr", "Economic project cost used: 810 crore"]
+
+# ---- curve report columns (header row 1 of the horizontal / vertical curve sheets)
+col.hcr.type:
+  kind: column
+  columns: ["Type"]
+  describe: "the column of the horizontal curve sheet that gives the element type of each row (Curve, Spiral-Curve-Spiral, Tangent)"
+  examples: ["Type"]
+
+col.hcr.number:
+  kind: column
+  columns: ["Number"]
+  describe: "the column of the horizontal curve sheet that gives the curve's number"
+  examples: ["Number"]
+
+col.hcr.no:
+  kind: column
+  columns: ["No."]
+  describe: "the column of the horizontal curve sheet that gives the row number (8.1, 8.2, 8.3 for the parts of a spiral-curve-spiral)"
+  examples: ["No."]
+
+col.hcr.start_station:
+  kind: column
+  columns: ["Start Station"]
+  describe: "the column of the horizontal curve sheet that gives the chainage where the curve or spiral starts"
+  examples: ["Start Station"]
+
+col.hcr.end_station:
+  kind: column
+  columns: ["End Station"]
+  describe: "the column of the horizontal curve sheet that gives the chainage where the curve or spiral ends"
+  examples: ["End Station"]
+
+col.hcr.radius:
+  kind: column
+  columns: ["Radius"]
+  describe: "the column of the horizontal curve sheet that gives the curve radius in metres"
+  examples: ["Radius"]
+
+col.hcr.minimum_radius:
+  kind: column
+  columns: ["Minimum Radius"]
+  describe: "the column of the horizontal curve sheet that gives the minimum radius allowed for the design speed"
+  examples: ["Minimum Radius"]
+
+col.hcr.minimum_radius_table:
+  kind: column
+  columns: ["Minimum Radius Table"]
+  describe: "the column of the horizontal curve sheet that gives the table the minimum radius is taken from"
+  examples: ["Minimum Radius Table"]
+
+col.hcr.design_speed:
+  kind: column
+  columns: ["Design Speed"]
+  describe: "the column of the horizontal curve sheet that gives the design speed in km/h"
+  examples: ["Design Speed"]
+
+col.hcr.length:
+  kind: column
+  columns: ["Length"]
+  describe: "the column of the horizontal curve sheet that gives the length of the curve or spiral element in metres"
+  examples: ["Length"]
+
+col.hcr.minimum_spiral_length:
+  kind: column
+  columns: ["Minimum Spiral Length"]
+  describe: "the column of the horizontal curve sheet that gives the minimum transition (spiral) length"
+  examples: ["Minimum Spiral Length"]
+
+col.hcr.transition_length_table:
+  kind: column
+  columns: ["Transition Length Table"]
+  describe: "the column of the horizontal curve sheet that gives the table the transition length is taken from"
+  examples: ["Transition Length Table"]
+
+col.vcr.no:
+  kind: column
+  columns: ["No."]
+  describe: "the column of the vertical curve sheet that gives the vertical curve's number"
+  examples: ["No."]
+
+col.vcr.pvi_station:
+  kind: column
+  columns: ["PVI Station"]
+  describe: "the column of the vertical curve sheet that gives the chainage of the point of vertical intersection"
+  examples: ["PVI Station"]
+
+col.vcr.profile_curve_type:
+  kind: column
+  columns: ["Profile Curve Type"]
+  describe: "the column of the vertical curve sheet that gives Crest or Sag"
+  examples: ["Profile Curve Type"]
+
+col.vcr.profile_curve_length:
+  kind: column
+  columns: ["Profile Curve Length"]
+  describe: "the column of the vertical curve sheet that gives the vertical curve length in metres"
+  examples: ["Profile Curve Length"]
+
+col.vcr.k_value:
+  kind: column
+  columns: ["K Value"]
+  describe: "the column of the vertical curve sheet that gives the K value of the vertical curve"
+  examples: ["K Value"]
+
+col.vcr.design_speed:
+  kind: column
+  columns: ["Design Speed"]
+  describe: "the column of the vertical curve sheet that gives the design speed in km/h"
+  examples: ["Design Speed"]
+
+col.vcr.min_k_ssd:
+  kind: column
+  columns: ["Minimum K for Stopping Sight Distance"]
+  describe: "the column of the vertical curve sheet that gives the minimum K for stopping sight distance"
+  examples: ["Minimum K for Stopping Sight Distance"]
+
+col.vcr.min_k_hsd:
+  kind: column
+  columns: ["Minimum K for Headlight Sight Distance"]
+  describe: "the column of the vertical curve sheet that gives the minimum K for headlight sight distance"
+  examples: ["Minimum K for Headlight Sight Distance"]
+
+col.vcr.grade_in:
+  kind: column
+  columns: ["Grade In"]
+  describe: "the column of the vertical curve sheet that gives the incoming gradient"
+  examples: ["Grade In"]
+
+col.vcr.grade_out:
+  kind: column
+  columns: ["Grade Out"]
+  describe: "the column of the vertical curve sheet that gives the outgoing gradient"
+  examples: ["Grade Out"]
+
+col.vcr.curve_radius:
+  kind: column
+  columns: ["Curve Radius"]
+  describe: "the column of the vertical curve sheet that gives the vertical curve radius"
+  examples: ["Curve Radius"]
+
+# ---- schedule table column labels (matched on the label with spaces removed, lower case)
+col.sched.sr:
+  kind: label
+  patterns: ['^(sr|s)\.?no|^sr\.?$']
+  describe: "in a Schedule A/B/C/D table, the serial number column"
+  examples: []
+
+col.sched.ch_existing:
+  kind: label
+  patterns: ['existingch']
+  describe: "in a Schedule A/B/C/D table, the existing-chainage column"
+  examples: []
+
+col.sched.ch_design:
+  kind: label
+  patterns: ['designch']
+  describe: "in a Schedule A/B/C/D table, the design-chainage column"
+  examples: []
+
+col.sched.from:
+  kind: label
+  patterns: ['from$|^from']
+  describe: "in a Schedule A/B/C/D table, the 'from' chainage column of a chainage range"
+  examples: []
+
+col.sched.to:
+  kind: label
+  patterns: ['(^|\)|km)to$']
+  describe: "in a Schedule A/B/C/D table, the 'to' chainage column of a chainage range"
+  examples: []
+
+col.sched.ch_unknown:
+  kind: label
+  patterns: ['location\(km\)|chainage']
+  describe: "in a Schedule A/B/C/D table, the chainage (location in km) column"
+  examples: []
+
+col.sched.provision:
+  kind: label
+  patterns: ['provision']
+  describe: "in a Schedule A/B/C/D table, the provision column"
+  examples: []
+
+col.sched.crossing_type:
+  kind: label
+  patterns: ['crossing']
+  describe: "in a Schedule A/B/C/D table, the type-of-crossing column"
+  examples: []
+
+col.sched.status:
+  kind: label
+  patterns: ['^new/|reconstruction']
+  describe: "in a Schedule A/B/C/D table, the new / reconstruction status column"
+  examples: []
+
+col.sched.footpath_left:
+  kind: label
+  patterns: ['footpath.*(?:left|lhs)$']
+  describe: "in a Schedule A/B/C/D table, the left-hand footpath width (a footpath column split into left and right)"
+  examples: []
+
+col.sched.footpath_right:
+  kind: label
+  patterns: ['footpath.*(?:right|rhs)$']
+  describe: "in a Schedule A/B/C/D table, the right-hand footpath width (a footpath column split into left and right)"
+  examples: []
+
+col.sched.footpath:
+  kind: label
+  patterns: ['footpath']
+  describe: "in a Schedule A/B/C/D table, the footpath width column"
+  examples: []
+
+col.sched.span:
+  kind: label
+  patterns: ['span']
+  describe: "in a Schedule A/B/C/D table, the span arrangement column"
+  examples: []
+
+col.sched.clearance:
+  kind: label
+  patterns: ['clearance']
+  describe: "in a Schedule A/B/C/D table, the vertical clearance column"
+  examples: []
+
+col.sched.lhs:
+  kind: label
+  patterns: ['lhs']
+  describe: "in a Schedule A/B/C/D table, the left-hand-side width column"
+  examples: []
+
+col.sched.rhs:
+  kind: label
+  patterns: ['rhs']
+  describe: "in a Schedule A/B/C/D table, the right-hand-side width column"
+  examples: []
+
+col.sched.skew:
+  kind: label
+  patterns: ['skew']
+  describe: "in a Schedule A/B/C/D table, the skew angle column"
+  examples: []
+
+col.sched.remarks:
+  kind: label
+  patterns: ['remarks']
+  describe: "in a Schedule A/B/C/D table, the remarks column"
+  examples: []
+
+col.sched.length:
+  kind: label
+  patterns: ['length']
+  describe: "in a Schedule A/B/C/D table, the length column"
+  examples: []
+
+col.sched.tcs:
+  kind: label
+  patterns: ['tcs']
+  describe: "in a Schedule A/B/C/D table, the typical cross section (TCS) column"
+  examples: []
+
+col.sched.description:
+  kind: label
+  patterns: ['description']
+  describe: "in a Schedule A/B/C/D table, the description column"
+  examples: []
+
+col.sched.structure_name:
+  kind: label
+  patterns: ['structure|culverttype|nameof']
+  describe: "in a Schedule A/B/C/D table, the structure type / name column"
+  examples: []
+
+col.sched.width_sr:
+  kind: label
+  patterns: ['width.*\)sr$|widthsr$']
+  describe: "in a Schedule A/B/C/D table, the service-road part of a width column split into MCW and SR"
+  examples: []
+
+col.sched.width:
+  kind: label
+  patterns: ['width']
+  describe: "in a Schedule A/B/C/D table, the width column"
+  examples: []
