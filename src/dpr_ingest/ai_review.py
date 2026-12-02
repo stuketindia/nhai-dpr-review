@@ -264,6 +264,132 @@ def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:
     return None
 
 
+MIN_SLIDE_PT = 4.0  # text smaller than this on a slide is not meant to be read
+
+
+def _visible_shape(sh, w: int, h: int) -> bool:
+    """A shape a reader sees: not flagged hidden, with a size, and at least partly on the slide."""
+    if sh._element.xpath("./*[1]/p:cNvPr[@hidden='1' or @hidden='true']"):
+        return False
+    try:
+        x, y, sw, shh = int(sh.left or 0), int(sh.top or 0), int(sh.width or 0), int(sh.height or 0)
+    except (TypeError, ValueError):
+        return False
+    return sw > 0 and shh > 0 and x < w and y < h and x + sw > 0 and y + shh > 0
+
+
+A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+
+
+def _size_from(el) -> float | None:
+    """sz (hundredths of a point) on an rPr/defRPr element, in points; None when not set there."""
+    v = (el.get("sz") or "").strip() if el is not None else ""
+    return int(v) / 100 if v.isdigit() else None
+
+
+_PCT = re.compile(r"^-?\d+(?:\.\d+)?%$")
+_INT = re.compile(r"^-?\d+$")
+
+
+def _fraction(v: str | None, whole: int = 100000) -> float | None:
+    """An OOXML percentage, thousandths of a percent ('50000') or with a sign ('50%'), as a fraction of 1; None for
+    anything else (callers treat None as hidden: fail closed)."""
+    v = (v or "").strip()
+    if _PCT.match(v):
+        return float(v[:-1]) / 100
+    if _INT.match(v):
+        return int(v) / whole
+    return None
+
+
+MIN_ALPHA = 0.1  # a fill less opaque than this is not meant to be read
+
+
+def _frame_text(tf) -> str:
+    """Runs a reader can see: the run's size, else its paragraph's default, else the text frame's list style for its
+    level, scaled by shrink-to-fit, must be at least MIN_SLIDE_PT; a run with no fill (or a fully transparent one) is
+    left out. Sizes set only on the layout or master and text coloured like the background are not resolved here:
+    an AI answer stays a suggestion for the officer."""
+    body = tf._txBody
+    scale = 1.0
+    fit = body.find(f"{A_NS}bodyPr/{A_NS}normAutofit")
+    if fit is not None and fit.get("fontScale") is not None:
+        scale = _fraction(fit.get("fontScale"))
+        scale = 0.0 if scale is None else scale
+    lst = body.find(f"{A_NS}lstStyle")
+    out = []
+    for para in tf.paragraphs:
+        ppr = para._p.pPr
+        lvl = int(ppr.get("lvl", "0")) if ppr is not None else 0
+        para_sz = _size_from(ppr.find(f"{A_NS}defRPr")) if ppr is not None else None
+        lst_sz = _size_from(lst.find(f"{A_NS}lvl{lvl + 1}pPr/{A_NS}defRPr")) if lst is not None else None
+        keep = []
+        for r in para.runs:
+            rpr = r._r.find(f"{A_NS}rPr")
+            if rpr is not None:
+                if rpr.find(f"{A_NS}noFill") is not None:
+                    continue
+                skip = {f"{A_NS}uFill", f"{A_NS}highlight"}  # underline and highlight colours, not the text's
+                fills = [c for c in rpr if c.tag not in skip]
+                alphas = [_fraction(a.get("val")) for c in fills for a in c.iter()
+                          if a.tag in (f"{A_NS}alpha", f"{A_NS}alphaMod")]
+                if any(a is None or a < MIN_ALPHA for a in alphas):
+                    continue
+            size = next((x for x in (_size_from(rpr), para_sz, lst_sz) if x is not None), None)
+            if size is not None and size * scale < MIN_SLIDE_PT:  # a zero size or scale is hidden too
+                continue
+            keep.append(r.text)
+        out.append("".join(keep))
+    return "\n".join(out)
+
+
+def slide_text(path, slide: int, cache: dict) -> str:
+    """The text a reader sees on one slide of a deck (text frames and table cells), read again from the file:
+    a hidden slide, a hidden shape, a shape off the slide or of no size, and text under 4 pt are left out. PyMuPDF
+    numbers a deck's pages differently from its slides, so a slide quote is never checked against a PDF page."""
+    key = ("pptx", str(path))
+    if key not in cache:
+        from pptx import Presentation
+        cache[key] = Presentation(str(path))
+    prs = cache[key]
+    slides = prs.slides
+    if not 1 <= slide <= len(slides):
+        return ""
+    sl = slides[slide - 1]
+    if sl._element.get("show") in ("0", "false"):
+        return ""
+    w, h = int(prs.slide_width), int(prs.slide_height)
+    out = []
+    for sh in sl.shapes:
+        if not _visible_shape(sh, w, h):
+            continue
+        if getattr(sh, "has_text_frame", False) and sh.has_text_frame:
+            out.append(_frame_text(sh.text_frame))
+        if getattr(sh, "has_table", False) and sh.has_table:
+            out += [_frame_text(c.text_frame) for row in sh.table.rows for c in row.cells]
+    return " ".join(out)
+
+
+def is_deck(path) -> bool:
+    return str(path or "").lower().endswith(".pptx")
+
+
+def verify_any(ev, ps: dict[int, dict], docs: dict, paths: dict) -> tuple[dict | None, str]:
+    """_verify_quote for PDF passages; for a slide, the quote must be in the passage and in the slide's own text."""
+    n = _passage_no(ev)
+    p = ps.get(n) if n is not None else None
+    if p is None or not is_deck(paths.get(p["file_id"])):
+        return _verify_quote(ev, ps, docs)
+    if not isinstance(ev.get("quote"), str):
+        return None, "bad_evidence_shape"
+    quote = " ".join(ev["quote"].split())
+    if len(quote.split()) < MIN_QUOTE_WORDS or "..." in quote or "…" in quote:
+        return None, "quote_too_short_or_elided"
+    if _fold(quote) in _fold(p["text"]) and _fold(quote) in _fold(slide_text(paths[p["file_id"]], p["page"], docs)):
+        return {"quote": quote, "passage": p, "bbox": None}, ""
+    return None, "ai_quote_not_in_source"
+
+
 def _verify_quote(ev, ps: dict[int, dict], docs: dict) -> tuple[dict | None, str]:
     if not isinstance(ev, dict):
         return None, "bad_evidence_shape"
@@ -346,7 +472,8 @@ def run_ai_checks(st, llm, cache_dir: Path, rules=None, model_name: str = "") ->
         st.commit()
     finally:
         for d in docs.values():
-            d.close()
+            if hasattr(d, "close"):
+                d.close()
     return stats
 
 
@@ -379,13 +506,13 @@ def _one_rule(st, rule, llm, cache_dir: Path, model_name: str, files: dict, docs
         answer = str(reply.get("answer") or "").strip().lower()
         reason = " ".join(str(reply.get("reason") or "").split())[:600]
         for fid in {p["file_id"] for p in ps}:
-            if fid not in docs and fid in files:
+            if fid not in docs and fid in files and not is_deck(files[fid]):
                 docs[fid] = pymupdf.open(files[fid])
         byn = {p["n"]: p for p in ps}
         kept = []
         evidence = reply.get("evidence") if isinstance(reply.get("evidence"), list) else []
         for ev in evidence[:MAX_QUOTES]:
-            ok, why = _verify_quote(ev, byn, docs)
+            ok, why = verify_any(ev, byn, docs, files)
             if ok:
                 kept.append(ok)
                 continue

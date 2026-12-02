@@ -10,7 +10,7 @@ from .coverage import coverage, write_reports
 from .inventory import FileInfo, scan
 from .link import link_all
 from .models import Chunk, DocType, Fact, Method, Verification
-from .parsers.excel_cost import parse_cost_estimate
+from .parsers.excel_cost import parse_cost_estimate, tie_sheet_counts
 from .parsers.excel_measure import parse_layer_measures, parse_qty_traces
 from .parsers.excel_curves import parse_curve_report, parse_widening_ref
 from .parsers.alignment import parse_kmz_markers
@@ -38,12 +38,12 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "39"  # a fresh number: v38 caches of the pre-merge branches hold other parser output
+CACHE_VERSION = "40"  # workbook counts tied to their sheet rows; AI checks read slides
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
-    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi)
-                                     + parse_cost_batch(fi),
+    DocType.cost_estimate: lambda fi: tie_sheet_counts(parse_cost_estimate(fi) + parse_qty_traces(fi)
+                                                       + parse_layer_measures(fi) + parse_cost_batch(fi)),
     DocType.tcs_schedule: lambda fi: _tcs_schedule(fi),
     DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_b: lambda fi: _counted(fi, parse_schedule_structures(fi) + parse_range_tables(fi)
@@ -100,10 +100,29 @@ def _project_facts(fi: FileInfo) -> list[Fact]:
     return parse_land(fi) + parse_lengths(fi) + parse_toll_gaps(fi) + parse_clearances(fi)
 
 
+_CODE_FP: str | None = None
+
+
+def code_fingerprint() -> str:
+    """A short hash of the package's own code and vocabulary files: a parse cache written by other code (another
+    branch, an older release) is never reused, even when CACHE_VERSION was not bumped."""
+    global _CODE_FP
+    if _CODE_FP is None:
+        import hashlib
+        h = hashlib.sha256()
+        root = Path(__file__).parent
+        for f in sorted(p for p in root.rglob("*") if p.suffix in (".py", ".yaml") and "__pycache__" not in p.parts):
+            h.update(str(f.relative_to(root)).encode())
+            h.update(f.read_bytes())
+        _CODE_FP = h.hexdigest()[:12]
+    return _CODE_FP
+
+
 def _cached(cache: Path, fi: FileInfo, name: str, fn):
     from . import names
     fp = names.fingerprint()  # officer-approved names change what parsers read
-    p = cache / f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
+    p = cache / (f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}.{code_fingerprint()}"
+                 f"{'.' + fp if fp else ''}.json")
     if p.exists():
         return json.loads(p.read_text())
     data = fn()

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import pymupdf
 
-from .ai_review import MIN_QUOTE_WORDS, _fold, _verify_quote
+from .ai_review import MIN_QUOTE_WORDS, is_deck, verify_any
 
 MAX_PASSAGES, MAX_FACTS, MAX_FINDINGS, MAX_CLAUSES = 8, 10, 6, 5
 PASSAGE_CHARS = 2400
@@ -301,35 +301,11 @@ def build_prompt(question: str, scope: Scope, ev: Evidence, history: list[tuple[
 MARK = re.compile(r"\[([PFX]\d+)\]")
 
 
-def _slide_text(path: str, slide: int, cache: dict) -> str:
-    """All text on one slide of a deck (text frames and table cells), read again from the file."""
-    key = ("pptx", path)
-    if key not in cache:
-        from pptx import Presentation
-        cache[key] = Presentation(path)
-    slides = cache[key].slides
-    if not 1 <= slide <= len(slides):
-        return ""
-    out = []
-    for sh in slides[slide - 1].shapes:
-        if getattr(sh, "has_text_frame", False) and sh.has_text_frame:
-            out.append(sh.text_frame.text)
-        if getattr(sh, "has_table", False) and sh.has_table:
-            out += [c.text for row in sh.table.rows for c in row.cells]
-    return " ".join(out)
-
-
 def _verify_passage(src: dict, quote: str, cache: dict) -> dict | None:
     """A PDF quote must be visible on its page (the AI checks' test); a slide quote must be in the slide's own text."""
-    if str(src.get("path") or "").lower().endswith(".pptx"):
-        q = " ".join(quote.split())
-        if len(q.split()) >= MIN_QUOTE_WORDS and "..." not in q and _fold(q) in _fold(src["text"]) \
-                and _fold(q) in _fold(_slide_text(src["path"], src["page"], cache)):
-            return {"quote": q, "bbox": None}
-        return None
-    if src["file_id"] not in cache:
+    if not is_deck(src.get("path")) and src["file_id"] not in cache:
         cache[src["file_id"]] = pymupdf.open(src["path"])
-    got, _ = _verify_quote({"passage": 1, "quote": quote}, {1: src}, cache)
+    got, _ = verify_any({"passage": 1, "quote": quote}, {1: src}, cache, {src["file_id"]: src.get("path")})
     return got
 
 
@@ -357,7 +333,7 @@ def _check(reply, ids: dict[str, dict], docs_cache: dict) -> tuple[str | None, l
             ok[cid] = {"id": cid, "kind": "passage", "quote": got["quote"], "file_id": src["file_id"],
                        "file_name": src["file_name"], "doc_type": src["doc_type"], "page": src["page"],
                        "bbox": [round(v, 2) for v in got["bbox"]] if got["bbox"] else None,
-                       "slide": str(src.get("path") or "").lower().endswith(".pptx")}
+                       "slide": is_deck(src.get("path"))}
         elif cid[0] == "F":
             ok[cid] = {"id": cid, "kind": "fact", "fact_id": src["id"], "field": src["field"],
                        "value": src["value_raw"], "unit": src.get("unit"), "file_name": src["file_name"],
