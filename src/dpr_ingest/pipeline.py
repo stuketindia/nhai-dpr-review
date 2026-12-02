@@ -100,10 +100,29 @@ def _project_facts(fi: FileInfo) -> list[Fact]:
     return parse_land(fi) + parse_lengths(fi) + parse_toll_gaps(fi) + parse_clearances(fi)
 
 
+_CODE_FP: str | None = None
+
+
+def code_fingerprint() -> str:
+    """A short hash of the package's own code and vocabulary files: a parse cache written by other code (another
+    branch, an older release) is never reused, even when CACHE_VERSION was not bumped."""
+    global _CODE_FP
+    if _CODE_FP is None:
+        import hashlib
+        h = hashlib.sha256()
+        root = Path(__file__).parent
+        for f in sorted(p for p in root.rglob("*") if p.suffix in (".py", ".yaml") and "__pycache__" not in p.parts):
+            h.update(str(f.relative_to(root)).encode())
+            h.update(f.read_bytes())
+        _CODE_FP = h.hexdigest()[:12]
+    return _CODE_FP
+
+
 def _cached(cache: Path, fi: FileInfo, name: str, fn):
     from . import names
     fp = names.fingerprint()  # officer-approved names change what parsers read
-    p = cache / f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}{'.' + fp if fp else ''}.json"
+    p = cache / (f"{fi.file_id}.{fi.doc_type.value}.{name}.v{CACHE_VERSION}.{code_fingerprint()}"
+                 f"{'.' + fp if fp else ''}.json")
     if p.exists():
         return json.loads(p.read_text())
     data = fn()

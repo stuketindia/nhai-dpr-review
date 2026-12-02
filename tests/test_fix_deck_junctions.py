@@ -149,3 +149,20 @@ def _deck_xml(tmp_path, how):
 def test_slide_text_leaves_out_inherited_tiny_and_unfilled_text(tmp_path, how):
     from dpr_ingest.ai_review import slide_text
     assert EC not in slide_text(_deck_xml(tmp_path, how), 1, {})
+
+
+def test_parse_cache_is_keyed_by_the_code(tmp_path, monkeypatch):
+    """A cache written by other parser code is never reused, whatever CACHE_VERSION says."""
+    from dpr_ingest import pipeline
+    fp = pipeline.code_fingerprint()
+    assert fp and fp == pipeline.code_fingerprint()
+
+    class FI:
+        file_id, doc_type = "f1", type("D", (), {"value": "main_report"})()
+    calls = []
+    pipeline._cached(tmp_path, FI, "facts", lambda: calls.append(1) or [1])
+    pipeline._cached(tmp_path, FI, "facts", lambda: calls.append(1) or [1])
+    assert calls == [1]                                    # same code: cached
+    monkeypatch.setattr(pipeline, "code_fingerprint", lambda: "other")
+    pipeline._cached(tmp_path, FI, "facts", lambda: calls.append(2) or [2])
+    assert calls == [1, 2]                                 # other code: parsed again
