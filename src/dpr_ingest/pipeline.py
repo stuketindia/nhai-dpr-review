@@ -38,7 +38,7 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "37"  # batch 5 cost estimate; cost workbook list sheets, BOQ refs and facilities; land sums; junction type
+CACHE_VERSION = "38"  # batch 11 presence items (report_items.yaml), on batch 5 + the 39 partly items
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
