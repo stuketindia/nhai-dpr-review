@@ -35,6 +35,7 @@
     <dt>Suggested action</dt><dd>{{ f.suggested_fix }}</dd>
     <dt>Documents</dt><dd>{{ f.doc_types|join(", ") }}</dd>
   </dl>
+  <p><a class="btn" href="/assistant?tag=finding:{{ f.id }}">Ask the assistant about this finding</a></p>
 
   <form class="actions" method="post" action="/findings/{{ f.id }}/decide" data-target="#detail">
     {% if error %}<div class="error" style="width:100%">{{ error }}</div>{% endif %}

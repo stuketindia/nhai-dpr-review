@@ -38,6 +38,9 @@ CREATE INDEX IF NOT EXISTS findings_fp ON findings(fingerprint);
 CREATE TABLE IF NOT EXISTS reviews(fingerprint TEXT, project_id INTEGER, status TEXT, officer TEXT, note TEXT,
   edited_title TEXT, edited_message TEXT, edited_severity TEXT, evidence_hash TEXT, decided_at TEXT,
   PRIMARY KEY(fingerprint, project_id));
+CREATE TABLE IF NOT EXISTS chat_messages(id INTEGER PRIMARY KEY, project_id INTEGER, officer TEXT, created_at TEXT,
+  role TEXT, text TEXT, tags_json TEXT, status TEXT, citations_json TEXT, sources_json TEXT);
+CREATE INDEX IF NOT EXISTS chat_project ON chat_messages(project_id, officer);
 CREATE TABLE IF NOT EXISTS review_history(id INTEGER PRIMARY KEY, fingerprint TEXT, project_id INTEGER, status TEXT,
   officer TEXT, note TEXT, edited_title TEXT, edited_message TEXT, edited_severity TEXT, evidence_hash TEXT,
   decided_at TEXT);
@@ -169,6 +172,26 @@ class AppDB:
         return changed
 
     # ---------------- projects & settings ----------------
+    # ---------- officer assistant (one conversation per project and officer)
+    def add_chat(self, project_id: int, officer: str, role: str, text: str, tags: list[str], status: str = "",
+                 citations: list | None = None, sources: dict | None = None) -> int:
+        from datetime import datetime, timezone
+        return self.x("INSERT INTO chat_messages(project_id, officer, created_at, role, text, tags_json, status, "
+                      "citations_json, sources_json) VALUES(?,?,?,?,?,?,?,?,?)",
+                      (project_id, officer, datetime.now(timezone.utc).isoformat(timespec="seconds"), role, text,
+                       json.dumps(tags), status, json.dumps(citations or []), json.dumps(sources or {})))
+
+    def chat(self, project_id: int, officer: str) -> list[dict]:
+        rows = self.q("SELECT * FROM chat_messages WHERE project_id=? AND officer=? ORDER BY id", (project_id, officer))
+        for r in rows:
+            r["tags"] = json.loads(r.pop("tags_json") or "[]")
+            r["citations"] = json.loads(r.pop("citations_json") or "[]")
+            r["sources"] = json.loads(r.pop("sources_json") or "{}")
+        return rows
+
+    def clear_chat(self, project_id: int, officer: str) -> None:
+        self.x("DELETE FROM chat_messages WHERE project_id=? AND officer=?", (project_id, officer))
+
     def add_project(self, name: str, folder: Path, package_db: Path, make_current: bool = True) -> int:
         with self.lock:
             if make_current or not self.current_project():

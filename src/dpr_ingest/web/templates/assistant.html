@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Assistant</h1>
+<p class="sub">Ask about this DPR. Add tags to ask about a document, a group of checks, one check or one finding; with no tag the whole package is searched. Every answer cites the page, cell or finding it comes from, and a citation the tool cannot find on the page is removed.</p>
+{% if project and not has_key %}<div class="panel asst-note">Written answers need <code>GEMINI_API_KEY</code>. Without it, the assistant shows the passages, facts and findings that match your question.</div>{% endif %}
+
+{% if not project %}<p class="muted">Upload a package on the Project screen first.</p>{% else %}
+<div class="asst-log" aria-live="polite">
+  {% for m in messages %}
+  {% if m.role == 'user' %}
+  <div class="asst-q">{% for t in m.tags %}<span class="tag-chip static">{{ t }}</span>{% endfor %}<div>{{ m.text }}</div></div>
+  {% else %}
+  <div class="asst-a panel" id="{{ 'last' if loop.last else 'm' ~ m.id }}">
+    <div class="asst-status {{ m.status }}">{{ {'answered': 'Answered from the documents', 'partly': 'Partly backed: unconfirmed citations were removed', 'not_found': 'Not found in the documents', 'sources_only': 'Matching sources (no written answer without GEMINI_API_KEY)'}[m.status] }}</div>
+    {% if m.text %}<p class="asst-text">{{ m.html }}</p>{% endif %}
+    {% if m.citations %}
+    <ol class="asst-cites">
+      {% for c in m.citations %}
+      <li id="m{{ m.id }}-{{ c.id }}"><b>{{ c.id }}</b>
+        {% if c.kind == 'passage' %}“{{ c.quote }}” <span class="muted">{{ c.file_name }}, {{ 'slide' if c.slide else 'p.' }} {{ c.page }}</span>
+          {% if c.bbox %}<a href="/data/area?file_id={{ c.file_id }}&page={{ c.page }}&x0={{ c.bbox[0] }}&y0={{ c.bbox[1] }}&x1={{ c.bbox[2] }}&y1={{ c.bbox[3] }}" target="_blank" rel="noopener">see on page</a>{% endif %}
+        {% elif c.kind == 'fact' %}{{ c.field }} = <b>{{ c.value }}</b>{% if c.unit %} {{ c.unit }}{% endif %} <span class="muted">{{ c.file_name }}{% if c.sheet %}, sheet {{ c.sheet }} cell {{ c.cell }}{% else %}, p. {{ c.page }}{% endif %}</span>
+          <a href="/data/fact/{{ c.fact_id }}" target="_blank" rel="noopener">see source</a>
+        {% else %}Finding #{{ c.finding_id }} ({{ c.rule_id }}): {{ c.title }} <a href="/findings?id={{ c.finding_id }}">open</a>{% endif %}
+      </li>{% endfor %}
+    </ol>
+    {% endif %}
+    {% if m.status in ('sources_only', 'not_found') and m.sources %}
+    <details {% if m.status == 'sources_only' %}open{% endif %}><summary>What the tool searched</summary>
+      {% for p in m.sources.passages %}<div class="asst-src"><span class="muted">{{ p.file_name }}, {{ 'slide' if p.file_name.lower().endswith('.pptx') else 'p.' }} {{ p.page }}</span>
+        {% if p.bbox %}<a href="/data/area?file_id={{ p.file_id }}&page={{ p.page }}&x0={{ p.bbox[0] }}&y0={{ p.bbox[1] }}&x1={{ p.bbox[2] }}&y1={{ p.bbox[3] }}" target="_blank" rel="noopener">see on page</a>{% endif %}
+        <div>{{ p.text }}…</div></div>{% endfor %}
+      {% for f in m.sources.facts %}<div class="asst-src">{{ f.field }} = <b>{{ f.value }}</b> <span class="muted">{{ f.file_name }}{% if f.sheet %}, sheet {{ f.sheet }} cell {{ f.cell }}{% else %}, p. {{ f.page }}{% endif %}</span> <a href="/data/fact/{{ f.fact_id }}" target="_blank" rel="noopener">see source</a></div>{% endfor %}
+      {% for x in m.sources.findings %}<div class="asst-src">Finding #{{ x.id }} ({{ x.rule_id }}): {{ x.title }} <a href="/findings?id={{ x.id }}">open</a></div>{% endfor %}
+      {% if not (m.sources.passages or m.sources.facts or m.sources.findings) %}<p class="muted">Nothing in the documents matched the question's words. Try other words, or remove a tag.</p>{% endif %}
+    </details>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% else %}<p class="muted">No questions yet. Try “What design traffic was adopted?” or tag a finding and ask “Why was this flagged?”.</p>{% endfor %}
+</div>
+
+<form class="asst-form panel" method="post" action="/assistant/ask">
+  <div class="asst-tags" id="tag-list" aria-label="Tags on this question">
+    {% for t, label in preset %}<span class="tag-chip" data-tag="{{ t }}">{{ label }} <button type="button" aria-label="Remove {{ label }}">×</button></span>{% endfor %}
+  </div>
+  <input type="hidden" name="tags" id="tags" value="{{ preset|map('first')|join(',') }}">
+  <label class="asst-add">Add a tag <input list="tag-options" id="tag-input" placeholder="Type a document, group, check or finding" autocomplete="off"></label>
+  <datalist id="tag-options">{% for o in options %}<option value="{{ o.label }}" data-tag="{{ o.tag }}"></option>{% endfor %}</datalist>
+  <textarea name="question" rows="2" required maxlength="1000" placeholder="Ask about this DPR" aria-label="Question"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn primary" type="submit">Ask</button></div>
+</form>
+<form method="post" action="/assistant/clear" style="margin-top:8px"><button class="btn" type="submit">Clear conversation</button></form>
+{% endif %}
+<script>
+(function () {
+  const list = document.getElementById('tag-list'), hidden = document.getElementById('tags'),
+        input = document.getElementById('tag-input'), opts = document.getElementById('tag-options');
+  if (!list || !input) return;
+  const sync = () => { hidden.value = [...list.querySelectorAll('[data-tag]')].map(c => c.dataset.tag).join(','); };
+  list.addEventListener('click', e => { if (e.target.tagName === 'BUTTON') { e.target.parentElement.remove(); sync(); } });
+  const add = () => {
+    const o = [...opts.options].find(o => o.value === input.value);
+    if (!o || list.querySelector(`[data-tag="${CSS.escape(o.dataset.tag)}"]`)) return;
+    const chip = document.createElement('span'); chip.className = 'tag-chip'; chip.dataset.tag = o.dataset.tag;
+    chip.textContent = o.value + ' ';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '×';
+    b.setAttribute('aria-label', 'Remove ' + o.value); chip.appendChild(b);
+    list.appendChild(chip); input.value = ''; sync();
+  };
+  input.addEventListener('change', add);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+})();
+</script>
+{% endblock %}

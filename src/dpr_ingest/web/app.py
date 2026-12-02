@@ -198,8 +198,9 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
                         rule_changes=changes, rules_on=sum(r.enabled for r in rules), rules_total=len(rules),
                         reviewed=sum(1 for f in fs if f["status"] != "open"), total=len(fs))
 
-    from . import routes_checks, routes_export, routes_findings, routes_project, routes_rules  # noqa: E402
-    for mod in (routes_findings, routes_checks, routes_rules, routes_project, routes_export):
+    from . import (routes_assistant, routes_checks, routes_export, routes_findings, routes_project,  # noqa: E402
+                   routes_rules)
+    for mod in (routes_findings, routes_checks, routes_rules, routes_project, routes_export, routes_assistant):
         mod.register(web, ctx)
     web.mount("/data", _ViewerProxy(ctx))
     return web

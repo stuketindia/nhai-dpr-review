@@ -34,7 +34,8 @@
   <tr data-conf="{{ x.confidence }}">
     <td><span class="cdot {{ x.confidence }}" title="{{ conf_text[x.confidence] }}"></span>
       <a href="/rules/{{ x.rule_id }}">{{ x.title }}</a><br>
-      <span class="muted" style="font-size:12px">{{ x.rule_id }} · {{ x.category }} · {{ x.clause[:60] }}</span></td>
+      <span class="muted" style="font-size:12px">{{ x.rule_id }} · {{ x.category }} · {{ x.clause[:60] }}</span>
+      <a href="/assistant?tag=check:{{ x.rule_id }}" style="font-size:12px">Ask about this check</a></td>
     <td>{{ x.status_text }}<br><span class="muted" style="font-size:12px">{{ conf_text[x.confidence] }}</span></td>
     <td style="font-size:13px">{{ x.reason }}</td>
     <td>{% if x.findings %}<a href="/findings?rule_id={{ x.rule_id }}">{{ x.findings }}</a>{% else %}—{% endif %}</td>
