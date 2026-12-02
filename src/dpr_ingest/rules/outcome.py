@@ -29,6 +29,10 @@ DOC_LABEL = {
 }
 # which documents feed each flat table (what part 1 parses today)
 TABLE_DOCS = {
+    "cost_comparisons": ["cost_estimate"], "cost_subestimates": ["cost_estimate"],
+    "normative_costs": ["cost_estimate", "presentation"], "escalation_summaries": ["main_report", "presentation", "cost_estimate"],
+    "escalation_statements": ["main_report", "presentation", "cost_estimate"], "material_quantities": ["cost_estimate"],
+    "economic_costs": ["main_report", "cost_estimate"],
     "report_items": ["main_report", "plan_profile", "tcs_drawing", "road_furniture", "unknown"],
     "project_limits": ["main_report", "schedule_a", "schedule_b", "schedule_c", "schedule_d", "presentation"],
     "existing_row_lengths": ["main_report"], "drawing_sheets": ["plan_profile"],
@@ -45,19 +49,22 @@ TABLE_DOCS = {
     "code_citations": ["main_report", "pavement_report", "traffic_report"],
     "tcs_layers": ["tcs_drawing"], "layer_measures": ["cost_estimate"],
     "junctions": ["schedule_b", "main_report"], "junction_counts": ["main_report"],
-    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture"],
-    "cost_lines": ["main_report", "presentation"], "env_lengths": ["main_report", "presentation"],
-    "land_areas": ["main_report", "presentation"], "project_lengths": ["main_report", "presentation"],
+    "feature_counts": ["main_report", "presentation", "schedule_b", "plan_profile", "schedule_c", "road_furniture", "cost_estimate"],
+    "cost_lines": ["main_report", "presentation", "cost_estimate"], "env_lengths": ["main_report", "presentation"],
+    "land_areas": ["main_report", "presentation", "cost_estimate"], "project_lengths": ["main_report", "presentation"],
     "toll_gaps": ["main_report", "presentation"], "clearances": ["main_report", "presentation"],
     "traffic_stations": ["traffic_report"], "traffic_survey_summaries": ["traffic_report"],
     "vdfs": ["traffic_report", "pavement_report"], "base_traffic": ["presentation", "main_report"],
     "projection_spans": ["traffic_report", "pavement_report"],
-    "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report"],
+    "table_totals": ["schedule_a", "schedule_b", "schedule_c", "schedule_d", "tcs_schedule", "main_report", "presentation"],
     "widening_refs": ["curve_report"], "tcs_sections": ["tcs_drawing"],
     "kmz_marker_summaries": ["alignment"], "kmz_marker_pairs": ["alignment"],
     "railway_crossings": ["main_report", "presentation", "traffic_report"],
 }
 NOUN = {
+    "cost_comparisons": "supporting cost totals", "cost_subestimates": "supporting estimates",
+    "normative_costs": "normative percentage statements", "escalation_summaries": "escalation summaries",
+    "material_quantities": "material quantities", "economic_costs": "explicit capital costs",
     "report_items": "required items", "project_limits": "stated design chainage ranges",
     "existing_row_lengths": "ROW length summaries", "drawing_sheets": "drawing sheets",
     "structures": "structures", "tcs_segments": "TCS segments", "h_curves": "horizontal curves",
@@ -80,6 +87,8 @@ NOUN = {
 
 # plain words for fields, used when a value was not available ("had no <words>")
 FIELD_WORDS = {
+    "rate_pct": "stated rate", "base": "stated computation base", "amount_cr": "stated cost in crore",
+    "outside_pct": "adopted percentage and stated range", "distinct_rates": "readable escalation rate statements",
     "scale_h": "readable horizontal profile scale", "scale_v": "readable vertical profile scale",
     "plan_scale": "readable horizontal plan scale",
     "paper_size": "recognisable paper size", "span_km": "stated start and end sheet chainages",
@@ -247,6 +256,9 @@ def _table_pool(st, table, conds, settings) -> tuple[Count, list[dict]]:
 def _threshold(rule, st, settings) -> Count:
     p = rule.params
     cnt, rows = _table_pool(st, p["table"], p.get("conditions"), settings)
+    for doc in p.get('required_docs') or []:
+        if not any(r['doc_type'] == doc for r in rows):
+            cnt.skip(f"had no {label(doc)} statement")
     lb = p.get("limit_by")
     lf = p.get("limit_from")
     if lf and not templated(lf) and declared_value(st, lf) is None:
@@ -309,7 +321,14 @@ def _match(rule, st, settings) -> Count:
     docs = sorted({r["doc_type"] for r in rows.values()}) if wildcard else [p["doc_a"], p["doc_b"]]
     cnt = Count(docs=docs or TABLE_DOCS.get(table, []),
                 pool=sum(1 for r in rows.values() if p["doc_a"] == "*" or r["doc_type"] == p["doc_a"]))
+    missing_docs = [label(d) for d in p.get('required_docs') or []
+                    if not any(r['doc_type']==d for r in rows.values())]
+    if missing_docs:
+        cnt.missing = 'no cost abstract was read from ' + ', '.join(missing_docs)
+        return cnt
     pairs = 0
+    matched = set()
+    matched_heads = set()
     for lk in st.query("SELECT key_a, key_b FROM links WHERE record_type=?", (p["link_type"],)):
         ra, rb = rows.get(lk["key_a"]), rows.get(lk["key_b"])
         if not ra or not rb:
@@ -317,12 +336,21 @@ def _match(rule, st, settings) -> Count:
         if not (match_docs(p, ra, rb) or match_docs(p, rb, ra)):
             continue
         pairs += 1
+        matched.update((ra['record_key'],rb['record_key']))
+        matched_heads.add(ra.get('head'))
         present = [ra.get(f) is not None and rb.get(f) is not None for f in p["fields"]]
-        if (all(present) if p["link_type"] == "project_limits" else any(present)):
+        if (all(present) if p["link_type"] == "project_limits" or p.get('complete_fields') else any(present)):
             cnt.checked += 1
         else:
             cnt.skip(f"matched pairs had no {', '.join(words(f) for f in p['fields'])} on one side")
-    cnt.applicable = pairs
+    if p.get('require_all'):
+        for r in rows.values():
+            if r['doc_type'] in docs and r['record_key'] not in matched:
+                cnt.skip('had no matching line in the other document')
+    for head in p.get('required_heads') or []:
+        if head not in matched_heads:
+            cnt.skip(f"had no supporting/abstract pair for {head.replace('_',' ')}")
+    cnt.applicable = pairs + cnt.skipped
     if not pairs:
         cnt.missing = ("fewer than two stated design chainage ranges were read" if wildcard else
                        f"no {label(p['doc_a'])} item could be matched to a {label(p['doc_b'])} item")
@@ -413,6 +441,18 @@ def outcome(rule: Rule, st: Store, settings: dict, n_findings: int) -> dict:
                           f"{n_findings} missing"}
     if ct == CheckType.required_item:
         from ..parsers.completeness import vocabulary
+        if rule.params.get("docs"):
+            groups = [(d, required_item_data(rule, st, d)) for d in rule.params["docs"]]
+            missing = [label(d) for d, data in groups if not data["readable"]]
+            n = len(set(rule.params["kinds"])) * sum(bool(data["readable"]) for _, data in groups)
+            details = []
+            for d, data in groups:
+                found = [vocabulary()[k]['name'] for k in rule.params['kinds'] if data['counts'].get(k)]
+                details.append(f"{label(d)}: " + (", ".join(found) or "none found"))
+            return {**base, "checked": n, "status": "not_checked" if missing else "issues" if n_findings else "passed",
+                    "confidence": "red" if missing else "orange" if any(data['partial'] for _,data in groups) else "green",
+                    "reason": (("Could not check: " + ", ".join(missing) + " missing or unreadable. ") if missing else "")
+                              + f"Looked for {n} document/items; {n_findings} missing. " + "; ".join(details)}
         data = required_item_data(rule, st)
         n = len(set(rule.params["kinds"]))
         if not data["readable"]:

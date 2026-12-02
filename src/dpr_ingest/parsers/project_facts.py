@@ -80,6 +80,8 @@ def _cell_with(row: list[Cell], num: str) -> Cell | None:
 # ---------------------------------------------------------------- land
 
 LAND_KINDS: list[tuple[str, str]] = [
+    ("forest_reserved", "table.cost_land_reserved"),
+    ("forest_protected", "table.cost_land_protected"),
     ("existing", r"existing\s+(?:land|row|right)|already\s+available|\berow\b|land\s+available"),
     ("additional", r"additional\s+(?:land|row|area)|to\s+be\s+acquired"),
     ("forest", r"forest"),
@@ -87,11 +89,13 @@ LAND_KINDS: list[tuple[str, str]] = [
     ("government", r"\bgov(?:ernment|t)\b"),
     ("total", r"total\s+(?:land|area)|land\s+required"),
 ]
-LAND_NAMES = {"total": "total land required", "existing": "land already available (existing ROW)",
+LAND_NAMES = {"forest_reserved": "reserved forest for diversion", "forest_protected": "protected forest for diversion", "total": "total land required", "existing": "land already available (existing ROW)",
               "additional": "additional land to acquire", "private": "private land", "government": "government land",
               "forest": "forest land"}
 _HA = re.compile(r"\(\s*ha\.?\s*\)|\bhectares?\b|\d\s*ha\b", re.I)
 LAND_TEXT: list[tuple[str, str, str]] = [  # (kind, regex with the area as group 1, anchor words)
+    ("forest_reserved", NUM + r"\s*ha\.?\s+of\s+reserved\s+forest\s+land\s+needs\s+to\s+be\s+diverted", "reserved forest"),
+    ("forest_protected", NUM + r"\s*ha\.?\s+of\s+protected\s+forest\s+land\s+needs\s+to\s+be\s+diverted", "protected forest"),
     ("total", NUM + r"\s*ha\.?\s+(?:of\s+)?land\s+(?:is\s+)?required", "land required"),
     ("existing", NUM + r"\s*ha\.?\s+(?:of\s+)?land\s+is\s+already\s+available", "already available"),
     ("additional", r"additional\s+(?:row|land|area).{0,60}?(?<![\d.])" + NUM + r"\s*ha\b", "dditional"),
@@ -100,7 +104,8 @@ LAND_TEXT: list[tuple[str, str, str]] = [  # (kind, regex with the area as group
 
 
 def land_kind(text: str) -> str | None:
-    return next((k for k, rx in LAND_KINDS if re.search(rx, text, re.I)), None)
+    return next((k for k, rx in LAND_KINDS if (names.match(rx,text) if rx.startswith('table.')
+                                             else re.search(rx, text, re.I))), None)
 
 
 def _num(text: str) -> tuple[str, float] | None:

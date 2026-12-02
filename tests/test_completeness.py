@@ -104,7 +104,7 @@ def pp(sample):
 @pytest.mark.parametrize("kind", EXAMPLES)
 def test_vocabulary_positive_and_negative(kind):
     from dpr_ingest.parsers.completeness import item_matches, vocabulary
-    assert set(vocabulary()) == set(EXAMPLES)
+    assert {k for k, e in vocabulary().items() if not e.get("structured")} == set(EXAMPLES)
     positive, negative = EXAMPLES[kind]
     assert item_matches(kind, positive), (kind, positive)
     assert not item_matches(kind, negative), (kind, negative)

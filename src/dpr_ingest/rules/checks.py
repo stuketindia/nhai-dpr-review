@@ -230,7 +230,8 @@ LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve
               "design_param": "design_params", "facility": "facilities",
               "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
               "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-              "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths"}
+              "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths",
+              "cost_comparison": "cost_comparisons", "economic_cost": "economic_costs"}
 
 
 def in_set_rows(rule: Rule, st: Store) -> tuple[list[dict], list[float]]:
@@ -298,8 +299,12 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
             hits.append(Hit(record_keys=[ra["record_key"], rb["record_key"]],
                             fact_ids=_field_fact_ids(st, ra, [f]) + _field_fact_ids(st, rb, [f]),
                             values={**_clean(ra), "field": f, "a": va, "b": vb,
+                                    **({"cost_name": str(ra.get('head') or 'supporting estimate').replace('_',' ')}
+                                       if p['link_type']=='cost_comparison' else {}),
                                     **({"field_name": {"start_km": "start chainage", "end_km": "end chainage"}.get(f, f)}
-                                       if p["link_type"] == "project_limits" else {}),
+                                       if p["link_type"] == "project_limits" else
+                                      {"field_name": {"rate_pct": "stated rate (%)", "base": "stated computation base"}.get(f, f)}
+                                      if p["link_type"] == "cost_line" else {}),
                                     "doc_a": ra["doc_type"].replace("_", " ") if p["doc_a"] == "*" else p["doc_a"],
                                     "doc_b": rb["doc_type"].replace("_", " ") if p["doc_b"] == "*" else p["doc_b"]},
                             doc_types=[ra["doc_type"], rb["doc_type"]], chainage_km=_chainage(ra) or _chainage(rb)))
@@ -312,16 +317,20 @@ def match_docs(params: dict, a: dict, b: dict) -> bool:
                for want, row in ((params["doc_a"], a), (params["doc_b"], b)))
 
 
-def required_item_data(rule: Rule, st: Store) -> dict:
+def required_item_data(rule: Rule, st: Store, doc: str | None = None) -> dict:
     """One shared source/read/count calculation for findings and their outcome."""
     import re
-    doc = rule.params["doc"]
+    doc = doc or rule.params["doc"]
     files = st.query("SELECT * FROM files" + (" WHERE doc_type=?" if doc != "package" else ""),
                      (doc,) if doc != "package" else ())
     if doc == "package":
         files = [f for f in files if re.search(r"\.(?:pdf|png|jpe?g|tiff?)$", f["name"], re.I)]
     chunks = {r["file_id"] for r in st.query("SELECT DISTINCT file_id FROM chunks WHERE length(trim(text)) > 0")}
-    readable = [f for f in files if f["file_id"] in chunks]
+    # Workbooks have verified cells instead of PDF/deck search chunks.
+    cell_files = {r["file_id"] for r in st.query(
+        "SELECT DISTINCT s.file_id FROM sources s JOIN facts f ON f.id=s.fact_id "
+        "WHERE s.sheet IS NOT NULL AND f.verification='verified' AND f.superseded_by IS NULL")}
+    readable = [f for f in files if f["file_id"] in chunks or f["file_id"] in cell_files]
     rows = [r for r in _rows(st, "report_items") if r.get("found") == "yes"
             and (doc == "package" or r["doc_type"] == doc)]
     counts, sources = {}, {}
@@ -331,7 +340,8 @@ def required_item_data(rule: Rule, st: Store) -> dict:
         files_for_row = {s["file_id"] for s in src}
         counts.setdefault(r["kind"], set()).update(files_for_row)
         sources.setdefault(r["kind"], set()).update(
-            f"{s['file_name']} p.{s['page']}" for s in src if s.get("page"))
+            f"{s['file_name']} {s['sheet']}!{s['cell']}" if s.get('sheet') else
+            f"{s['file_name']} p.{s['page']}" for s in src if s.get("page") or s.get('sheet'))
     partial = (len(readable) < len(files)
                or any(json.loads(f["notes"] or "{}").get("scanned_pages") for f in files)
                or any(r.get("min_verification") != "verified" for r in rows))
@@ -341,17 +351,20 @@ def required_item_data(rule: Rule, st: Store) -> dict:
 def check_required_item(rule: Rule, st: Store, settings: dict) -> list[Hit]:
     from ..parsers.completeness import vocabulary
     from .outcome import label
-    data = required_item_data(rule, st)
-    if not data["readable"]:
-        return []  # absence is unsupported when the document itself could not be read
     p = rule.params
-    return [Hit(record_keys=[f"required_item:{p['doc']}:{kind}"],
-                values={"kind": kind, "name": vocabulary()[kind]["name"],
-                        "doc_label": "package" if p["doc"] == "package" else label(p["doc"]),
-                        "count": len(data["counts"].get(kind, set())), "minimum": p.get("min_count", 1)},
-                doc_types=[] if p["doc"] == "package" else [p["doc"]])
-            for kind in dict.fromkeys(p["kinds"])
-            if len(data["counts"].get(kind, set())) < p.get("min_count", 1)]
+    hits = []
+    for doc in p.get("docs") or [p["doc"]]:
+        data = required_item_data(rule, st, doc)
+        if not data["readable"]:
+            continue
+        hits += [Hit(record_keys=[f"required_item:{doc}:{kind}"],
+                     values={"kind": kind, "name": vocabulary()[kind]["name"],
+                             "doc_label": "package" if doc == "package" else label(doc),
+                             "count": len(data["counts"].get(kind, set())), "minimum": p.get("min_count", 1)},
+                     doc_types=[] if doc == "package" else [doc])
+                 for kind in dict.fromkeys(p["kinds"])
+                 if len(data["counts"].get(kind, set())) < p.get("min_count", 1)]
+    return hits
 
 
 def check_presence(rule: Rule, st: Store, settings: dict) -> list[Hit]:

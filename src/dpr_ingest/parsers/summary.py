@@ -315,6 +315,11 @@ def parse_cost_lines(fi: FileInfo) -> list[Fact]:
                     continue
             rows_out.append(dict(tid=tid, ref=ref, head=head_kind, ref_cell=r[0] if ref else None, label=label_cell,
                                  amt_cell=r[-1], amount=amt / unit_div, unit=unit))
+    return cost_line_facts(fi, rows_out)
+
+
+def cost_line_facts(fi: FileInfo, rows_out: list[dict]) -> list[Fact]:
+    """Shared abstract normalization and label arithmetic for tables and workbook cells."""
     seen: dict = {}
     out: list[Fact] = []
     lines: dict[str, float] = {}
@@ -354,4 +359,5 @@ def parse_cost_lines(fi: FileInfo) -> list[Fact]:
         out.append(_fact("cost_line", d["key"], "excess_cr", f"|{d['amount']:.4f} - {value:.4f}| - {tol:g}",
                          round(diff - tol, 10), src, Method.derived, [f"{d['key']}|amount_cr", f"{d['key']}|expected_cr"],
                          "Cr"))
-    return out
+    from .cost_batch import cost_details
+    return out + cost_details(fi, out)

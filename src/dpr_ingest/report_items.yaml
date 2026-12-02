@@ -228,3 +228,44 @@ la_3g:
   clause: NH Act 1956 s. 3G; RFP Appendix VII S3-10.7 to 10.12 (checklist P4)
   docs: []
   patterns: ['\b3\s*G\b[^.]{0,40}?\b(?:published|approved|notified|issued|declared)\b[^.]{0,20}\d']
+cost_land:
+  structured: true
+  name: Positive land acquisition cost
+  patterns: []
+  clause: Cost estimate checklist S11/S15/P8/Q4/N10; statement presence only
+
+cost_utility:
+  structured: true
+  name: Positive utility shifting cost
+  patterns: []
+  clause: Cost estimate checklist S11/S15/P8/Q4/N10; statement presence only
+
+cost_environment:
+  structured: true
+  name: Positive environmental mitigation or afforestation cost
+  patterns: []
+  clause: Cost estimate checklist S11/S15/P8/Q4/N10; statement presence only
+
+cost_escalation:
+  structured: true
+  name: Escalation with a stated rate
+  patterns: []
+  clause: Cost estimate checklist S11/S15/P8/Q4/N10; statement presence only
+
+material_cement:
+  structured: true
+  name: Cement quantity
+  patterns: []
+  clause: WM 3.10.1.2(r), printed p.36
+
+material_steel:
+  structured: true
+  name: Steel quantity
+  patterns: []
+  clause: WM 3.10.1.2(r), printed p.36
+
+material_bitumen:
+  structured: true
+  name: Bitumen quantity
+  patterns: []
+  clause: WM 3.10.1.2(r), printed p.36

@@ -16,6 +16,7 @@ from .parsers.excel_curves import parse_curve_report, parse_widening_ref
 from .parsers.alignment import parse_kmz_markers
 from .parsers.other import kmz_points, pptx_chunks
 from .parsers.summary import parse_cost_lines, parse_feature_counts
+from .parsers.cost_batch import (parse_cost_batch, parse_pptx_table_totals, parse_normative, parse_economic_cost)
 from .parsers.pdf_drawings import (parse_plan_profile, parse_pp_features, parse_pp_structures, parse_rf_facilities,
                                    parse_tcs_layers, parse_tcs_sections)
 from .parsers.pdf_tables import (parse_deviation_list, parse_facilities, parse_junction_counts, parse_junctions, parse_range_tables, parse_schedule_structures,
@@ -37,11 +38,12 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "35"  # KMZ chainage markers, IRC:37 binder requirements, railway crossings, P&P features
+CACHE_VERSION = "36"  # batch 5 cost estimate (merged onto KMZ markers, IRC:37, railway crossings, P&P features)
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
-    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi),
+    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi)
+                                     + parse_cost_batch(fi),
     DocType.tcs_schedule: lambda fi: _tcs_schedule(fi),
     DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_b: lambda fi: _counted(fi, parse_schedule_structures(fi) + parse_range_tables(fi)
@@ -50,12 +52,12 @@ PARSERS = {
     DocType.traffic_report: lambda fi: _traffic_report(fi),
     DocType.pavement_report: lambda fi: _pavement_report(fi),
     DocType.main_report: lambda fi: (parse_main_report_params(fi) + parse_code_citations(fi) + parse_junctions(fi)
-                                     + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_lines(fi)
-                                     + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
+                                     + parse_junction_counts(fi) + parse_feature_counts(fi) + parse_cost_batch(fi)
+                                     + parse_economic_cost(fi) + parse_table_totals(fi) + _project_facts(fi) + parse_existing_row_lengths(fi)
                                      + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
                                      + parse_rail_crossings(fi)),
-    DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_lines(fi) + _project_facts(fi)
-                                      + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
+    DocType.presentation: lambda fi: (parse_feature_counts(fi) + parse_cost_batch(fi) + _project_facts(fi)
+                                      + parse_pptx_table_totals(fi) + parse_normative(fi) + parse_base_traffic(fi) + parse_env_lengths(fi) + parse_la_notifications(fi)
                                       + parse_rail_crossings(fi)),
     DocType.alignment: parse_kmz_markers,
     DocType.road_furniture: lambda fi: _counted(fi, parse_plan_profile(fi) + parse_rf_facilities(fi)),

@@ -458,7 +458,7 @@
 - rule_id: PDF-TOTAL
   enabled: true
   check_type: threshold
-  title: Printed total does not match the sum of its column
+  title: Printed total does not match its components
   category: Cross-document
   severity: Minor
   params: {table: table_totals, field: diff, op: "<=", limit: 0.5}
@@ -2484,13 +2484,289 @@
   suggested_fix: "State that the paved shoulder carries the main carriageway crust, and show it on the TCS drawings."
   message_template: "{answer_words}: {reason} {evidence}"
 
+- rule_id: COST-MR-WORKBOOK
+  enabled: true
+  check_type: match
+  title: Cost differs between the Main Report and workbook
+  category: BOQ
+  severity: Major
+  params:
+    link_type: cost_line
+    doc_a: main_report
+    doc_b: cost_estimate
+    fields:
+    - amount_cr
+    tolerance: 0.006
+    require_all: true
+  clause: Cost abstract consistency, checklist S13; 0.006 Cr accommodates rounding to 0.01 Cr.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{label}: the Main Report gives {a} Cr, the workbook {b} Cr.'
+- rule_id: COST-PATSC-WORKBOOK
+  enabled: true
+  check_type: match
+  title: Cost differs between the presentation and workbook
+  category: BOQ
+  severity: Major
+  params:
+    link_type: cost_line
+    doc_a: presentation
+    doc_b: cost_estimate
+    fields:
+    - amount_cr
+    tolerance: 0.006
+    require_all: true
+  clause: Cost abstract consistency, checklist S13; 0.006 Cr accommodates rounding to 0.01 Cr.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{label}: the presentation gives {a} Cr, the workbook {b} Cr.'
+- rule_id: COST-RATE-MATCH
+  enabled: true
+  check_type: match
+  title: Stated centage rate or base differs across documents
+  category: BOQ
+  severity: Major
+  params:
+    link_type: cost_line
+    doc_a: '*'
+    doc_b: '*'
+    fields:
+    - rate_pct
+    - base
+    tolerance: 0
+    complete_fields: true
+    required_docs: [main_report, presentation, cost_estimate]
+  clause: DPR stated-rate/base consistency, checklist S11; does not establish rates in force.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{label}: {field_name} differs, {a} versus {b}.'
+- rule_id: COST-LABOUR-CESS
+  enabled: false
+  check_type: threshold
+  title: Labour cess rate needs confirmation
+  category: BOQ
+  severity: Major
+  params:
+    table: cost_lines
+    field: rate_pct
+    op: '='
+    limit: 1
+    conditions:
+    - field: head
+      op: '='
+      value: labour_cess
+  clause: 'limits to confirm: local references do not contain the Cess Act text or the applicable rate notification;
+    the proposed 1% is not an established limit.'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: Labour cess is stated at {value}%.
+- rule_id: COST-NORMATIVE-RANGE
+  enabled: true
+  check_type: threshold
+  title: Adopted normative provision is outside its stated range
+  category: BOQ
+  severity: Minor
+  params:
+    table: normative_costs
+    field: outside_pct
+    op: <=
+    limit: 0
+    required_docs:
+    - presentation
+    - cost_estimate
+  clause: DPR own normative provision range (not validation of the referenced circular), checklist S11.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: Normative provision adopted {adopted_pct}%; the DPR states {lower_pct}% to {upper_pct}%.
+- rule_id: COST-ESCALATION
+  enabled: true
+  check_type: required_item
+  title: Escalation with a rate is not stated
+  category: BOQ
+  severity: Major
+  params:
+    doc: main_report
+    docs:
+    - main_report
+    - presentation
+    - cost_estimate
+    kinds:
+    - cost_escalation
+    confidence_cap: orange
+    confidence_note: Presence in readable abstract cells only; scope and adequacy require officer review.
+  clause: 'RFP Appendix VII S2-13.2: Cost estimates — Escalation; checklist S15.'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COST-ESCALATION-ONE
+  enabled: true
+  check_type: threshold
+  title: Several nonzero escalation rates stated in one document
+  category: BOQ
+  severity: Minor
+  params:
+    table: escalation_summaries
+    field: distinct_rates
+    op: <=
+    limit: 1
+    confidence_cap: orange
+    confidence_note: Different periods or bases may justify distinct escalation rates; read the cited labels.
+  clause: DPR escalation statement consistency, checklist S15; zero-amount legacy rows excluded, no statutory rate
+    assumed.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: The document uses {value} distinct nonzero escalation rates; confirm the intended bases and
+    periods.
+- rule_id: COST-HAS-LA
+  enabled: true
+  check_type: required_item
+  title: Positive land acquisition cost not found
+  category: BOQ
+  severity: Major
+  params:
+    doc: main_report
+    docs:
+    - main_report
+    - presentation
+    kinds:
+    - cost_land
+    confidence_cap: orange
+    confidence_note: Presence in readable abstract cells only; scope and adequacy require officer review.
+  clause: 'Checklist P8: the cost is included in the project cost; presence of positive abstract line only.'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COST-HAS-UTILITY
+  enabled: true
+  check_type: required_item
+  title: Positive utility shifting cost not found
+  category: BOQ
+  severity: Major
+  params:
+    doc: main_report
+    docs:
+    - main_report
+    - presentation
+    kinds:
+    - cost_utility
+    confidence_cap: orange
+    confidence_note: Presence in readable abstract cells only; scope and adequacy require officer review.
+  clause: 'Checklist Q4: the cost is included in the project cost; presence of positive abstract line only.'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COST-HAS-ENV
+  enabled: true
+  check_type: required_item
+  title: Positive environment or afforestation cost not found
+  category: BOQ
+  severity: Major
+  params:
+    doc: main_report
+    docs:
+    - main_report
+    - presentation
+    kinds:
+    - cost_environment
+    confidence_cap: orange
+    confidence_note: Presence in readable abstract cells only; scope and adequacy require officer review.
+  clause: 'Checklist N10: the cost is included in the project cost; presence of positive abstract line only.'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: COST-SUBEST-MATCH
+  enabled: true
+  check_type: match
+  title: Supporting estimate total differs from the workbook abstract
+  category: BOQ
+  severity: Major
+  params:
+    link_type: cost_comparison
+    doc_a: cost_estimate
+    doc_b: cost_estimate
+    fields:
+    - amount_cr
+    tolerance: 0.006
+    required_heads:
+    - forest_clearance
+    - land_acquisition
+    - utility
+  clause: Workbook supporting totals vs abstract consistency; checklist P8/Q4/N10; 0.006 Cr rounding allowance.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: 'Supporting estimate and abstract for {cost_name} differ: {a} Cr versus {b} Cr.'
+- rule_id: LAND-WORKBOOK-MR
+  enabled: true
+  check_type: match
+  title: Priced land area differs from the Main Report
+  category: BOQ
+  severity: Major
+  params:
+    link_type: land
+    doc_a: main_report
+    doc_b: cost_estimate
+    fields:
+    - area_ha
+    tolerance: 0.001
+    confidence_cap: orange
+    confidence_note: Priced, acquired and diverted land may use different bases; confirm with the officer.
+  clause: DPR land consistency; checklist P2 and RFP Appendix VII S3-10.5; 0.001 ha rounding allowance.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name}: the Main Report gives {a} ha, the workbook {b} ha.'
+- rule_id: BOQ-MATERIALS
+  enabled: true
+  check_type: required_item
+  title: Principal material quantity not found
+  category: BOQ
+  severity: Major
+  params:
+    doc: cost_estimate
+    kinds:
+    - material_cement
+    - material_steel
+    - material_bitumen
+    confidence_cap: orange
+    confidence_note: A stated material work-item quantity does not establish an aggregate package quantity or price-adjustment
+      percentage.
+  clause: 'NHAI Works Manual 3.10.1.2(r), printed p.36: "Besides the quantities of various items of work, BOQ also
+    give the quantities of major materials like, cement, steel and bitumen likely to be required for the work in
+    order to arrive at their reliable percentages, required to be given in the Price Adjustment Formula."'
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: '{name} not found in the {doc_label}.'
+- rule_id: SUM-FEATURES-WORKBOOK
+  enabled: true
+  check_type: match
+  title: Workbook junction count differs from the Main Report
+  category: BOQ
+  severity: Major
+  params:
+    link_type: feature
+    doc_a: main_report
+    doc_b: cost_estimate
+    fields:
+    - count
+    tolerance: 0
+    confidence_cap: orange
+    confidence_note: The workbook sheet may use a different scope or be stale; confirm which junction list is priced.
+  clause: Junction count consistency, checklist F5; junction costs and list completeness remain manual.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: 'Number of {name}: the Main Report gives {a}, the workbook {b}.'
+- rule_id: ECON-COST
+  enabled: true
+  check_type: match
+  title: Analysis capital cost differs from the workbook estimate
+  category: BOQ
+  severity: Major
+  params:
+    link_type: economic_cost
+    doc_a: main_report
+    doc_b: cost_estimate
+    fields:
+    - amount_cr
+    tolerance: 0.006
+    confidence_cap: orange
+    confidence_note: Economic cost may legitimately differ from financial cost by a stated factor; aggregate cost
+      streams are not capital cost.
+  clause: Analysis vs cost-estimate consistency, checklist T3; economic/financial basis must be reviewed.
+  suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
+  message_template: Explicit analysis capital cost is {a} Cr; the workbook project cost is {b} Cr.
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual
   title: "Rates against the current schedule of rates"
   category: BOQ
   severity: Major
-  params: {what: "the unit rates in the cost estimate are taken from the current schedule of rates or are analysed", docs: [cost_estimate]}
+  params: {what: "the unit rates use the current schedule of rates or analysis, and contingency, supervision, escalation, O&M, IC and pre-operative, financing and IDC rates and computation bases follow the applicable circulars; document-stated rates are compared automatically but rates in force are not established", docs: [cost_estimate]}
   clause: "MoRTH / state SOR (to be confirmed)"
   suggested_fix: "Officer to check by hand; the tool will report this automatically once it reads these documents."
   message_template: "Not automated yet."

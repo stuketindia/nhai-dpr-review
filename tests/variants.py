@@ -49,6 +49,30 @@ def copy(src: Path, dst: Path) -> Path:
     return dst
 
 
+def rename_workbook_labels(src: Path, dst: Path, renames: dict[str, str]) -> Path:
+    """Change literal workbook labels without dropping cached formula results or formatting."""
+    from xml.sax.saxutils import escape
+    from html import unescape
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    changed = set()
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == 'xl/sharedStrings.xml' or re.fullmatch(r'xl/worksheets/sheet\d+\.xml',item.filename):
+                text = data.decode('utf-8')
+                for old,new in renames.items():
+                    def replace(m):
+                        if unescape(m[1]).replace('\r\n','\n').replace('\r','\n') == old:
+                            changed.add(old)
+                            return '>'+escape(new)+'<'
+                        return m[0]
+                    text = re.sub(r'>([^<>]*)<',replace,text)
+                data = text.encode('utf-8')
+            zout.writestr(item,data)
+    assert changed == set(renames), f'labels not found: {set(renames)-changed}'
+    return dst
+
+
 def rename_cell_texts(src: Path, dst: Path, renames: dict[str, str]) -> Path:
     """Change text cells (e.g. column headers) by editing xl/sharedStrings.xml only, so cached values survive."""
     import html
