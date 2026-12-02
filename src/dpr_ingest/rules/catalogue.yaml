@@ -2729,6 +2729,9 @@
     link_type: feature
     doc_a: main_report
     doc_b: cost_estimate
+    conditions:
+    - {field: kind, op: in, value: [major_junction, minor_junction]}
+    verified_only: true
     fields:
     - count
     tolerance: 0

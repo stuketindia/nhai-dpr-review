@@ -286,6 +286,33 @@ def _boq_facilities(fi: FileInfo, wb, facts: list[Fact]) -> list[Fact]:
     return out
 
 
+def tie_sheet_counts(facts: list[Fact]) -> list[Fact]:
+    """A count read from a workbook sheet (a total cell, e.g. 'Major 5') that also lists rows with chainages gets a
+    derived 'rows_in_project' fact over those rows' chainages: it is verified only when every row lies inside the
+    project's limits. A total over another project's list then stays unverified, and match rules with verified_only
+    leave it out."""
+    from .summary import _fact
+    rows: dict[str, list[Fact]] = {}
+    sheet_of: dict[str, str] = {}
+    for f in facts:
+        if f.record_type == "cost_list_item" and f.field == "sheet":
+            sheet_of[f.record_key] = str(f.value_norm)
+    for f in facts:
+        if f.record_type == "cost_list_item" and f.field == "ch_km" and f.record_key in sheet_of:
+            rows.setdefault(sheet_of[f.record_key], []).append(f)
+    out = []
+    for f in facts:
+        if f.record_type != "feature_count" or f.field != "count" or f.method == Method.derived:
+            continue
+        sheet = f.sources[0].sheet if f.sources else None
+        listed = rows.get(sheet or "")
+        if not listed:
+            continue
+        out.append(_fact("feature_count", f.record_key, "rows_in_project", f"{len(listed)} list rows on sheet {sheet}",
+                         len(listed), f.sources[0], Method.derived, [f"{r.record_key}|ch_km" for r in listed]))
+    return facts + out
+
+
 def parse_cost_estimate(fi: FileInfo) -> list[Fact]:
     from .counts import tcs_covered_length
     wb = open_wb(fi)

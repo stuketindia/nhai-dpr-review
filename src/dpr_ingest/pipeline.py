@@ -10,7 +10,7 @@ from .coverage import coverage, write_reports
 from .inventory import FileInfo, scan
 from .link import link_all
 from .models import Chunk, DocType, Fact, Method, Verification
-from .parsers.excel_cost import parse_cost_estimate
+from .parsers.excel_cost import parse_cost_estimate, tie_sheet_counts
 from .parsers.excel_measure import parse_layer_measures, parse_qty_traces
 from .parsers.excel_curves import parse_curve_report, parse_widening_ref
 from .parsers.alignment import parse_kmz_markers
@@ -38,12 +38,12 @@ from .parsers.pdf_traffic import (parse_code_citations, parse_main_report_params
 from .store import Store
 from .verify import VerifyContext, verify
 
-CACHE_VERSION = "39"  # a fresh number: v38 caches of the pre-merge branches hold other parser output
+CACHE_VERSION = "40"  # workbook counts tied to their sheet rows; AI checks read slides
 PARSERS = {
     DocType.curve_report: lambda fi: parse_curve_report(fi) + parse_widening_ref(fi),
     DocType.tcs_drawing: lambda fi: parse_tcs_sections(fi) + parse_tcs_layers(fi),
-    DocType.cost_estimate: lambda fi: parse_cost_estimate(fi) + parse_qty_traces(fi) + parse_layer_measures(fi)
-                                     + parse_cost_batch(fi),
+    DocType.cost_estimate: lambda fi: tie_sheet_counts(parse_cost_estimate(fi) + parse_qty_traces(fi)
+                                                       + parse_layer_measures(fi) + parse_cost_batch(fi)),
     DocType.tcs_schedule: lambda fi: _tcs_schedule(fi),
     DocType.schedule_a: lambda fi: parse_schedule_structures(fi) + parse_range_tables(fi) + parse_table_totals(fi),
     DocType.schedule_b: lambda fi: _counted(fi, parse_schedule_structures(fi) + parse_range_tables(fi)

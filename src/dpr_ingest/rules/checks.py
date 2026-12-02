@@ -286,6 +286,8 @@ def check_match(rule: Rule, st: Store, settings: dict) -> list[Hit]:
         ra, rb = rows.get(ka), rows.get(kb)
         if not ra or not rb:
             continue
+        if p.get("conditions") and not (_cond_ok(ra, p["conditions"], settings) and _cond_ok(rb, p["conditions"], settings)):
+            continue
         if p.get("verified_only") and not (ra.get("min_verification") == rb.get("min_verification") == "verified"):
             continue  # e.g. a count over list rows outside the project limits: not this project's list
         if p["doc_a"] != p["doc_b"] and ra["doc_type"] == p["doc_b"] and rb["doc_type"] == p["doc_a"]:

@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..store import Store
-from .checks import (LINK_TABLE, _num, _rows, declared_rows, declared_value, match_docs,
+from .checks import (LINK_TABLE, _cond_ok, _num, _rows, declared_rows, declared_value, match_docs,
                      param_names, required_item_data, templated)
 from .model import CheckType, Condition, Rule
 
@@ -345,6 +345,8 @@ def _match(rule, st, settings) -> Count:
         if not ra or not rb:
             continue
         if not (match_docs(p, ra, rb) or match_docs(p, rb, ra)):
+            continue
+        if p.get("conditions") and not (_cond_ok(ra, p["conditions"], settings) and _cond_ok(rb, p["conditions"], settings)):
             continue
         pairs += 1
         if p.get("verified_only") and "verified" != ra.get("min_verification") or (

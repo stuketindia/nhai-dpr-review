@@ -264,6 +264,45 @@ def _quote_box(page: pymupdf.Page, quote: str, clip) -> tuple | None:
     return None
 
 
+def slide_text(path, slide: int, cache: dict) -> str:
+    """All text on one slide of a deck (text frames and table cells), read again from the file. PyMuPDF numbers a
+    deck's pages differently from its slides, so a slide quote is never checked against a PDF page."""
+    key = ("pptx", str(path))
+    if key not in cache:
+        from pptx import Presentation
+        cache[key] = Presentation(str(path))
+    slides = cache[key].slides
+    if not 1 <= slide <= len(slides):
+        return ""
+    out = []
+    for sh in slides[slide - 1].shapes:
+        if getattr(sh, "has_text_frame", False) and sh.has_text_frame:
+            out.append(sh.text_frame.text)
+        if getattr(sh, "has_table", False) and sh.has_table:
+            out += [c.text for row in sh.table.rows for c in row.cells]
+    return " ".join(out)
+
+
+def is_deck(path) -> bool:
+    return str(path or "").lower().endswith(".pptx")
+
+
+def verify_any(ev, ps: dict[int, dict], docs: dict, paths: dict) -> tuple[dict | None, str]:
+    """_verify_quote for PDF passages; for a slide, the quote must be in the passage and in the slide's own text."""
+    n = _passage_no(ev)
+    p = ps.get(n) if n is not None else None
+    if p is None or not is_deck(paths.get(p["file_id"])):
+        return _verify_quote(ev, ps, docs)
+    if not isinstance(ev.get("quote"), str):
+        return None, "bad_evidence_shape"
+    quote = " ".join(ev["quote"].split())
+    if len(quote.split()) < MIN_QUOTE_WORDS or "..." in quote or "…" in quote:
+        return None, "quote_too_short_or_elided"
+    if _fold(quote) in _fold(p["text"]) and _fold(quote) in _fold(slide_text(paths[p["file_id"]], p["page"], docs)):
+        return {"quote": quote, "passage": p, "bbox": None}, ""
+    return None, "ai_quote_not_in_source"
+
+
 def _verify_quote(ev, ps: dict[int, dict], docs: dict) -> tuple[dict | None, str]:
     if not isinstance(ev, dict):
         return None, "bad_evidence_shape"
@@ -346,7 +385,8 @@ def run_ai_checks(st, llm, cache_dir: Path, rules=None, model_name: str = "") ->
         st.commit()
     finally:
         for d in docs.values():
-            d.close()
+            if hasattr(d, "close"):
+                d.close()
     return stats
 
 
@@ -379,13 +419,13 @@ def _one_rule(st, rule, llm, cache_dir: Path, model_name: str, files: dict, docs
         answer = str(reply.get("answer") or "").strip().lower()
         reason = " ".join(str(reply.get("reason") or "").split())[:600]
         for fid in {p["file_id"] for p in ps}:
-            if fid not in docs and fid in files:
+            if fid not in docs and fid in files and not is_deck(files[fid]):
                 docs[fid] = pymupdf.open(files[fid])
         byn = {p["n"]: p for p in ps}
         kept = []
         evidence = reply.get("evidence") if isinstance(reply.get("evidence"), list) else []
         for ev in evidence[:MAX_QUOTES]:
-            ok, why = _verify_quote(ev, byn, docs)
+            ok, why = verify_any(ev, byn, docs, files)
             if ok:
                 kept.append(ok)
                 continue
