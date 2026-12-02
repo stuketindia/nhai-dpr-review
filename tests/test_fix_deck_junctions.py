@@ -121,12 +121,24 @@ def _deck_xml(tmp_path, how):
         r.font._rPr.set("sz", "600")
     elif how == "nofill":
         etree.SubElement(r.font._rPr, qn("a:noFill"))
+    elif how == "zero_size":
+        r.font._rPr.set("sz", "0")
+    elif how in ("alpha_pct", "alpha_low"):
+        fill = etree.SubElement(r.font._rPr, qn("a:solidFill"))
+        clr = etree.SubElement(fill, qn("a:srgbClr"))
+        clr.set("val", "000000")
+        etree.SubElement(clr, qn("a:alpha")).set("val", "0%" if how == "alpha_pct" else "500")
+    elif how == "autofit_pct":
+        body = tb.text_frame._txBody.bodyPr
+        etree.SubElement(body, qn("a:normAutofit")).set("fontScale", "5%")
+        r.font._rPr.set("sz", "1800")
     path = tmp_path / "deck.pptx"
     prs.save(path)
     return path
 
 
-@pytest.mark.parametrize("how", ["para_size", "autofit", "nofill"])
+@pytest.mark.parametrize("how", ["para_size", "autofit", "nofill", "zero_size", "alpha_pct", "alpha_low",
+                                 "autofit_pct"])
 def test_slide_text_leaves_out_inherited_tiny_and_unfilled_text(tmp_path, how):
     from dpr_ingest.ai_review import slide_text
     assert EC not in slide_text(_deck_xml(tmp_path, how), 1, {})

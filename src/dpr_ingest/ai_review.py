@@ -282,9 +282,21 @@ A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 
 
 def _size_from(el) -> float | None:
-    """sz (hundredths of a point) on an rPr/defRPr element, in points."""
-    v = el.get("sz") if el is not None else None
-    return int(v) / 100 if v and v.isdigit() else None
+    """sz (hundredths of a point) on an rPr/defRPr element, in points; None when not set there."""
+    v = (el.get("sz") or "").strip() if el is not None else ""
+    return int(v) / 100 if v.isdigit() else None
+
+
+def _fraction(v: str | None, whole: int = 100000) -> float | None:
+    """An OOXML percentage: thousandths of a percent ('50000') or with a sign ('50%'), as a fraction of 1."""
+    v = (v or "").strip()
+    try:
+        return float(v[:-1]) / 100 if v.endswith("%") else int(v) / whole
+    except ValueError:
+        return None
+
+
+MIN_ALPHA = 0.1  # a fill less opaque than this is not meant to be read
 
 
 def _frame_text(tf) -> str:
@@ -295,8 +307,9 @@ def _frame_text(tf) -> str:
     body = tf._txBody
     scale = 1.0
     fit = body.find(f"{A_NS}bodyPr/{A_NS}normAutofit")
-    if fit is not None and (fit.get("fontScale") or "").isdigit():
-        scale = int(fit.get("fontScale")) / 100000
+    if fit is not None and fit.get("fontScale") is not None:
+        scale = _fraction(fit.get("fontScale"))
+        scale = 0.0 if scale is None else scale
     lst = body.find(f"{A_NS}lstStyle")
     out = []
     for para in tf.paragraphs:
@@ -307,11 +320,15 @@ def _frame_text(tf) -> str:
         keep = []
         for r in para.runs:
             rpr = r._r.find(f"{A_NS}rPr")
-            if rpr is not None and (rpr.find(f"{A_NS}noFill") is not None
-                                    or any(a.get("val") == "0" for a in rpr.iter(f"{A_NS}alpha"))):
-                continue
-            size = _size_from(rpr) or para_sz or lst_sz
-            if size is not None and size * scale < MIN_SLIDE_PT:
+            if rpr is not None:
+                if rpr.find(f"{A_NS}noFill") is not None:
+                    continue
+                alphas = [_fraction(a.get("val")) for tag in ("solidFill", "gradFill")
+                          for fill in rpr.findall(f"{A_NS}{tag}") for a in fill.iter(f"{A_NS}alpha")]
+                if any(a is None or a < MIN_ALPHA for a in alphas):
+                    continue
+            size = next((x for x in (_size_from(rpr), para_sz, lst_sz) if x is not None), None)
+            if size is not None and size * scale < MIN_SLIDE_PT:  # a zero size or scale is hidden too
                 continue
             keep.append(r.text)
         out.append("".join(keep))
