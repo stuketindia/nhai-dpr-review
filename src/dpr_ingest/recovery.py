@@ -29,9 +29,13 @@ class Expect:
     record_type: str
     key: str            # vocabulary key (names.py / vocab_names.yaml)
     parse: Callable[[FileInfo], list[Fact]]
+    field: str | None = None
+    value: str | None = None
 
 
 def expectations(doc_type: DocType) -> list[Expect]:
+    from .parsers.cost_batch import (parse_cost_batch, parse_materials, parse_workbook_features,
+                                    parse_normative, parse_economic_cost)
     from .parsers.excel_cost import parse_cost_estimate
     from .parsers.excel_curves import parse_curve_report, parse_widening_ref
     from .parsers.project_facts import parse_clearances
@@ -43,16 +47,51 @@ def expectations(doc_type: DocType) -> list[Expect]:
         DocType.curve_report: [Expect("h_curve", "sheet.curve_h", parse_curve_report),
                                Expect("v_curve", "sheet.curve_v", parse_curve_report),
                                Expect("widening_ref", "sheet.widening", parse_widening_ref)],
-        DocType.cost_estimate: [Expect("tcs_segment", "sheet.tcs_schedule", parse_cost_estimate)],
-        DocType.presentation: tables,
-        DocType.main_report: tables,
+        DocType.cost_estimate: [Expect("tcs_segment", "sheet.tcs_schedule", parse_cost_estimate),
+                               Expect("cost_line", "sheet.cost_recap", parse_cost_batch),
+                               Expect("escalation_statement", "sheet.cost_recap", parse_cost_batch),
+                               Expect("cost_line", "table.cost_amount_header", parse_cost_batch),
+                               Expect("cost_line", "table.cost_description", parse_cost_batch),
+                               Expect("cost_line", "table.cost_total_project", parse_cost_batch),
+                               Expect("cost_line", "table.cost_total_civil", parse_cost_batch),
+                               Expect("cost_line", "table.cost_labour", parse_cost_batch),
+                               Expect("cost_line", "table.cost_financing", parse_cost_batch),
+                               Expect("cost_subestimate", "sheet.cost_land", parse_cost_batch, "head", "land_acquisition"),
+                               Expect("cost_subestimate", "sheet.cost_land", parse_cost_batch, "head", "forest_clearance"),
+                               Expect("cost_subestimate", "sheet.cost_utility", parse_cost_batch, "head", "utility"),
+                               Expect("cost_subestimate", "table.cost_total_amount", parse_cost_batch),
+                               Expect("cost_subestimate", "table.cost_total", parse_cost_batch),
+                               Expect("cost_subestimate", "table.cost_amount_header", parse_cost_batch, "head", "utility"),
+                               Expect("cost_subestimate", "table.cost_total", parse_cost_batch, "head", "utility"),
+                               Expect("cost_subestimate", "table.cost_total_amount", parse_cost_batch, "head", "forest_clearance"),
+                               Expect("cost_subestimate", "table.cost_total_amount", parse_cost_batch, "head", "land_acquisition"),
+                               Expect("cost_subestimate", "table.cost_forest_title", parse_cost_batch, "head", "forest_clearance"),
+                               Expect("cost_subestimate", "table.cost_land_title", parse_cost_batch, "head", "land_acquisition"),
+                               Expect("land_area", "table.cost_area_ha", parse_cost_batch),
+                               Expect("land_area", "table.cost_land_reserved", parse_cost_batch, "kind", "forest_reserved"),
+                               Expect("land_area", "table.cost_land_protected", parse_cost_batch, "kind", "forest_protected"),
+                               Expect("land_area", "table.cost_land_private", parse_cost_batch, "kind", "private"),
+                               Expect("material_qty", "table.material_quantity", parse_materials),
+                               Expect("material_qty", "table.material_unit", parse_materials),
+                               Expect("material_qty", "table.material_cement", parse_materials, "material", "cement"),
+                               Expect("material_qty", "table.material_steel", parse_materials, "material", "steel"),
+                               Expect("material_qty", "table.material_bitumen", parse_materials, "material", "bitumen"),
+                               Expect("feature_count", "sheet.cost_junction", parse_workbook_features),
+                               Expect("feature_count", "table.cost_junction_count", parse_workbook_features),
+                               Expect("feature_count", "table.cost_junction_major", parse_workbook_features, "kind", "major_junction"),
+                               Expect("feature_count", "table.cost_junction_minor", parse_workbook_features, "kind", "minor_junction"),
+                               Expect("normative_cost", "sheet.cost_normative", parse_normative),
+                               Expect("normative_cost", "table.normative_adopted", parse_normative)],
+        DocType.presentation: tables + [Expect("normative_cost", "table.normative_adopted", parse_normative)],
+        DocType.main_report: tables + [Expect("economic_cost", "table.economic_capital", parse_economic_cost)],
     }.get(doc_type, [])
 
 
 def missing(fi: FileInfo, facts: list[Fact]) -> list[Expect]:
     """Expected record types this document produced none of."""
-    have = {f.record_type for f in facts}
-    return [e for e in expectations(fi.doc_type) if e.record_type not in have]
+    return [e for e in expectations(fi.doc_type) if not any(
+        f.record_type == e.record_type and (e.field is None or f.field == e.field and f.value_norm == e.value)
+        for f in facts)]
 
 
 # ---------------------------------------------------------------- candidates (code reads them from the document)
@@ -76,12 +115,29 @@ def candidates(fi: FileInfo, key: str) -> list[dict]:
                 for row in ws.iter_rows(min_row=1, max_row=12, max_col=12, values_only=True):
                     vals = [_clean(v) for v in row if _clean(v)]
                     if vals:
-                        first = " ; ".join(vals)[:160]
+                        first = " ; ".join(vals)[:60]
                         break
                 label = ws.title.strip()
                 if label and label.lower() not in seen:
                     seen.add(label.lower())
                     out.append({"label": label, "context": f"sheet; first row: {first or '(empty)'}"})
+        finally:
+            wb.close()
+    elif fi.path.suffix.lower() == '.xlsx':
+        from .parsers.excel_util import open_wb
+        wb = open_wb(fi)
+        try:
+            for ws in wb:
+                for row in ws.iter_rows(max_row=24, max_col=32, values_only=True):
+                    context = ' ; '.join(_clean(v) for v in row if v is not None)[:160]
+                    for value in row:
+                        if not isinstance(value,str):
+                            continue
+                        label = _clean(value)
+                        if not label or len(label)>80 or label.lower() in seen or label.startswith(('=','#')):
+                            continue
+                        seen.add(label.lower())
+                        out.append({'label':label,'context':f'{ws.title}; row: {context}'})
         finally:
             wb.close()
     else:
@@ -148,6 +204,9 @@ def recover(fi: FileInfo, facts: list[Fact], llm, ctx, cache_dir: Path) -> tuple
     new: list[Fact] = []
     suggestions: list[dict] = []
     for e in missing(fi, facts):
+        if any(f.record_type == e.record_type and (e.field is None or f.field == e.field and f.value_norm == e.value)
+               for f in new):
+            continue
         try:
             cands = candidates(fi, e.key)
         except Exception:
@@ -173,8 +232,21 @@ def recover(fi: FileInfo, facts: list[Fact], llm, ctx, cache_dir: Path) -> tuple
             continue
         label = cands[i - 1]["label"]
         with names.using({e.key: [label]}):
-            got = [f for f in e.parse(fi) if f.record_type == e.record_type]
-        kept = [f for f in verify_all(got, ctx) if f.verification != V.failed]
+            got = e.parse(fi)
+        verified = [f for f in verify_all(got, ctx) if f.verification != V.failed]
+        keys = {f.record_key for f in verified if f.record_type == e.record_type
+                and (e.field is None or f.field == e.field and f.value_norm == e.value)}
+        # Keep dependent presence/comparison records too, with their verified inputs.
+        refs = {f'{f.record_key}|{f.field}' for f in verified if f.record_key in keys}
+        while True:
+            dependent = {f.record_key for f in verified if f.method.value == 'derived' and f.inputs
+                         and all(r in refs for r in f.inputs)}
+            added = dependent - keys
+            if not added:
+                break
+            keys |= added
+            refs |= {f'{f.record_key}|{f.field}' for f in verified if f.record_key in added}
+        kept = [f for f in verified if f.record_key in keys]
         records = {f.record_key for f in kept}
         if not records:
             suggestions.append({**base, "label": label, "status": "rejected", "facts_found": 0})

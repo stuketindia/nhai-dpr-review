@@ -21,7 +21,7 @@ CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness",
               "Pavement", "Traffic", "Road furniture", "Design standards", "Environment")
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line", "land",
-              "length", "clearance", "project_limits")
+              "length", "clearance", "project_limits", "cost_comparison", "economic_cost")
 
 
 class CheckType(str, Enum):
@@ -152,7 +152,7 @@ class Rule(BaseModel):
                      "design_param": "design_params", "facility": "facilities",
                      "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
                      "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
-                     "project_limits": "project_limits"}.get(
+                     "project_limits": "project_limits", "cost_comparison": "cost_comparisons", "economic_cost": "economic_costs"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")
@@ -204,6 +204,9 @@ class Rule(BaseModel):
             from ..parsers.completeness import vocabulary
             if p.get("doc") not in {d.value for d in DocType} | {"package"}:
                 errs.append("doc: choose a known document type or package")
+            if p.get("docs") is not None and (not isinstance(p["docs"], list) or not p["docs"]
+                    or any(d not in {x.value for x in DocType} for d in p["docs"])):
+                errs.append("docs: name the document types to check independently")
             kinds = p.get("kinds")
             if not isinstance(kinds, list) or not kinds or any(not isinstance(k, str) or k not in vocabulary() for k in kinds):
                 errs.append("kinds: list at least one known item kind")

@@ -51,7 +51,7 @@ Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab
 
 ## Rules shipped (editable)
 
-133 checks: 89 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
+148 checks: 104 automated, 31 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** (not automated yet: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
 drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
@@ -66,13 +66,18 @@ BOQ arithmetic and spreadsheet errors, and package completeness.
 
 Batch 3 adds separate-report inventory, cited Main Report statements, title-range consistency,
 ROW-length arithmetic, drawing-title completeness, and plan/profile scales and PDF paper size.
-Missing statements or drawing titles require officer confirmation. Of the 89 deterministic definitions,
-`GEO-VC-MINLEN` and `PP-KM-PER-SHEET` remain disabled until their limits are confirmed; the TOR
-requires one km per sheet but does not support the proposed 1.1 km allowance.
+Missing statements or drawing titles require officer confirmation. Of the 104 deterministic definitions,
+`GEO-VC-MINLEN`, `PP-KM-PER-SHEET` and `COST-LABOUR-CESS` remain disabled until their limits are confirmed.
+The TOR does not support the proposed 1.1 km sheet allowance; the local references do not establish the cess rate.
+
+Batch 5 compares the workbook's final cost recap with the Main Report and deck, supporting utility/land/forest
+estimates, stated rates and bases, normative provision ranges, principal material quantities and junction counts.
+It also checks unambiguous PowerPoint table totals. Current statutory rates, economic conversion factors and
+aggregate price-adjustment material quantities still need officer review.
 
 ## On the NH-753B sample
 
-244 findings after the batch 3 rebuild, including:
+261 findings after the batch 5 rebuild, including:
 - 4 curves at **230 m radius**, below SP:84's 250 m absolute minimum. The curve report cites the two-lane SP:73 table.
 - 9 curves designed at 80 km/h **outside every 80 km/h section listed in Schedule D**.
 - **89 broken spreadsheet cells (`#REF!`)** across 43 BOQ lines.
@@ -81,6 +86,10 @@ requires one km per sheet but does not support the proposed 1.1 km allowance.
 - Four separate reports/appendices not supplied; plan provision, geology and wind not found in readable Main Report text.
 - Eight drawing kinds not found by title. P&P sheets state plan 1:2700, profile H 1:3000 / V 1:300, and are submitted as A3 PDFs; unreadable scales remain skipped.
 - Schedule D's printed deviation total (24,760 m) is 4 m more than its rows (24,756 m). Flagged by `PDF-TOTAL`.
+- Nine Main Report cost lines differ from the workbook; the deck matches the workbook within rounding.
+- Utility shifting is 10.00 Cr in its supporting estimate, versus 42.3729 Cr in the recap.
+- Priced forest/private areas and workbook junction counts differ from the Main Report. Cement and bitumen
+  material quantities were not found; stated steel work-item quantities do not establish a package-wide total.
 
 ## Layout
 

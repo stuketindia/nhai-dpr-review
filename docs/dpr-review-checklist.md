@@ -156,7 +156,7 @@
 | F2 | Junction list in Schedule B equals the Main Report's lists (chainage and type) | consistency | Auto `STR-JUNCTIONS`, `MR-JUNCTIONS-SCHB` | Yes |
 | F3 | Summary junction counts equal the lists | consistency | Auto `MR-JUNCTION-COUNT` | Yes |
 | F4 | Closely spaced cross roads examined: grade separation, service roads, closing some accesses | TOR 4.12.3 (7) | No | Judgement |
-| F5 | Junction counts and costs in the cost estimate and PATSC match the junction lists (NH-753B PATSC slide 33 says 49 minor; Schedule B lists 26) | PATSC slides 16, 33 | Partly auto `SUM-FEATURES`, `MR-JUNCTION-COUNT` (counts; costs not yet) | Yes |
+| F5 | Junction counts and costs in the cost estimate and PATSC match the junction lists (NH-753B PATSC slide 33 says 49 minor; Schedule B lists 26) | PATSC slides 16, 33 | Partly auto `SUM-FEATURES`, `MR-JUNCTION-COUNT`, `SUM-FEATURES-WORKBOOK` (counts; per-junction costs and stale list scope manual) | Yes |
 | F6 | Service roads in built-up areas and where local traffic needs segregation; effect on viability stated | TOR 4.4, 4.12.3 (10) | No | Partly |
 | F7 | Median openings located as per standards and shown on the linear chart | TOR 10.7 (3)(ix) | No | Partly |
 | F8 | Grade-separated pedestrian or animal crossings where cross traffic is large | TOR 4.12.3 (8) | No | Partly |
@@ -290,20 +290,20 @@
 | N7 | RAP based on a 25 % socio-economic survey and a 100 % census of affected people | TOR 4.13.2.3 | No | Needs doc |
 | N8 | Measures to minimise resettlement; implementation budget | S4-12.11, 12.13 | No | Needs doc |
 | N9 | Eco-sensitive zone, wildlife sanctuary and forest lengths stated consistently | PATSC slides 13, 39 | No | Yes |
-| N10 | Environmental mitigation cost in the project cost | PATSC slide 27 | No | Yes |
+| N10 | Environmental mitigation cost in the project cost | PATSC slide 27 | Auto `COST-HAS-ENV`, `COST-SUBEST-MATCH` | Yes |
 
 ## P. Land acquisition
 
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | P1 | Schedule of landholdings from revenue records, with costs from district authorities | TOR 10.5 (1); S3-10.1 | No | Needs doc |
-| P2 | Total land, land available, land to acquire (forest, private, government) stated and adding up | S3-10.5; PATSC slide 12 | Partly auto `LAND-MR-PATSC`, `LAND-MR` (figures consistent; PATSC table arithmetic not) | Yes (arithmetic on the PATSC/Main Report table) |
+| P2 | Total land, land available, land to acquire (forest, private, government) stated and adding up | S3-10.5; PATSC slide 12 | Partly auto `LAND-MR-PATSC`, `LAND-MR`, `LAND-WORKBOOK-MR`, `PDF-TOTAL` (figures and unambiguous table totals; merged district allocations and land bases manual) | Yes (arithmetic on the PATSC/Main Report table) |
 | P3 | LA plan on digital cadastral map | S3-10.6 | No | Needs doc |
 | P4 | 3a, 3A, 3D, 3G notification status and dates | TOR (p. 41); S3-10.7 to 10.12; S6-10 | No | Partly |
 | P5 | LA report in Hindi and English | TOR 10.5 (1) | No | Needs doc |
 | P6 | Compensatory afforestation plan, land and cost | TOR 10.5 (2) | No | Needs doc |
 | P7 | Kilometre-wise trees to be felled, by type and girth, valued at District Forest Office rates | TOR 10.4 (3)(iv); S3-3.3 | No | Needs doc |
-| P8 | LA cost in the project cost | PATSC slide 27 | No | Yes |
+| P8 | LA cost in the project cost | PATSC slide 27 | Auto `COST-HAS-LA`, `COST-SUBEST-MATCH` | Yes |
 
 ## Q. Utilities
 
@@ -312,7 +312,7 @@
 | Q1 | Overground and underground utilities identified (underground by GPR or equivalent) | TOR 4.11.2.2 (2); S3-5.1, 5.2 | No | Needs doc |
 | Q2 | Relocation plan made with the owning authorities, showing ROW and topography | WM (l); S3-5.4 | No | Needs doc |
 | Q3 | Shifting estimates from the authorities, at current SoR, approved | S3-5.5; S6-5.2, 5.3; TOR 10.10 (2) | No | Needs doc |
-| Q4 | Utility shifting cost in the project cost | PATSC slide 26 | No | Yes |
+| Q4 | Utility shifting cost in the project cost | PATSC slide 26 | Auto `COST-HAS-UTILITY`, `COST-SUBEST-MATCH` | Yes |
 
 ## R. Clearances
 
@@ -332,18 +332,18 @@
 | S1 | Cost estimates realistic: market, State PWD and similar project rates | WM (h) | Manual `COST-RATES` | Partly (needs the SoR) |
 | S2 | Rate analysis for every item, as per the latest SoR; material rates at source, carriage, labour, machinery shown | TOR 10.7 (3)(vi); S2-18.1; S4-14.1 | Manual `COST-RATES` | Needs doc (Rate Analysis volume) |
 | S3 | BOQ items consistent with drawings and specifications; unambiguous | WM (q), (u) | Partly: `XD-TCS-*`, `PAV-LAYERS-BOQ` | Partly |
-| S4 | BOQ gives quantities of cement, steel and bitumen for the price adjustment formula | WM (r) | No | Yes |
+| S4 | BOQ gives quantities of cement, steel and bitumen for the price adjustment formula | WM (r) | Partly auto `BOQ-MATERIALS` (material work-item quantities; aggregate quantities and price-adjustment percentages manual) | Yes |
 | S5 | Quantity × rate = amount | arithmetic | Auto `BOQ-ARITH` | Yes |
 | S6 | BOQ quantities equal their measurement sheets; not typed in; not taken from another item | arithmetic | Auto `BOQ-QTY-MISMATCH`, `BOQ-QTY-TYPED`, `BOQ-QTY-WRONG-ITEM` | Yes |
 | S7 | Measurement totals equal the sum of their lines | arithmetic | Auto `BOQ-MES-SUM` | Yes |
 | S8 | No spreadsheet error values | data | Auto `BOQ-INVALID` | Yes |
 | S9 | Sub-estimates add up to total civil cost | arithmetic | Auto `BOQ-RECAP` | Yes |
 | S10 | TCS sheet of the estimate covers every TCS segment with the same type | consistency | Auto `XD-TCS-COVER`, `XD-TCS-CODE` | Yes |
-| S11 | Centages (contingency, escalation, supervision, O&M, IDC, GST, labour cess) at the rates in force, computed on the right base | PATSC slide 26 | Partly auto `COST-ABSTRACT` (each line against its own label; rates in force not checked) | Yes |
+| S11 | Centages (contingency, escalation, supervision, O&M, IDC, GST, labour cess) at the rates in force, computed on the right base | PATSC slide 26 | Partly auto `COST-ABSTRACT`, `COST-RATE-MATCH`, `COST-NORMATIVE-RANGE` (stated arithmetic/rates/bases/range; current circulars manual, `COST-LABOUR-CESS` disabled: limits to confirm) | Yes |
 | S12 | Civil cost compared with MoRTH normative cost; differences explained | PATSC slides 28–35 | No | Partly (needs the normative cost figures) |
-| S13 | Cost abstract in the PATSC deck and Main Report equals the cost estimate workbook | consistency | Partly auto `COST-MR-PATSC` (PATSC vs Main Report; workbook not yet) | Yes |
+| S13 | Cost abstract in the PATSC deck and Main Report equals the cost estimate workbook | consistency | Auto `COST-MR-PATSC`, `COST-MR-WORKBOOK`, `COST-PATSC-WORKBOOK` | Yes |
 | S14 | Value engineering and costing done | TOR 4.1 (xv) | AI `AI-S14` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Judgement |
-| S15 | Escalation stated | S2-13.2 | No | Yes |
+| S15 | Escalation stated | S2-13.2 | Auto `COST-ESCALATION`, `COST-ESCALATION-ONE` | Yes |
 | S16 | Printed totals equal the sum of their columns (all PDFs) | arithmetic | Auto `PDF-TOTAL` | Yes |
 
 ## T. Economic and financial analysis
@@ -352,7 +352,7 @@
 |---|---|---|---|---|
 | T1 | Parameters match the implementation mode (EPC, HAM, BOT) | WM (i) | AI `AI-T1` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 | T2 | Cost, revenue, assumptions stated; EIRR, FIRR, sensitivity, viability | S2-14; S4-8; IRC:SP:30 | No | Needs doc |
-| T3 | Project cost used in the analysis equals the cost estimate | consistency | No | Yes, once the analysis is given |
+| T3 | Project cost used in the analysis equals the cost estimate | consistency | Partly auto `ECON-COST` (explicit capital cost only; economic conversion basis manual, missing analysis cost stays red) | Yes, once the analysis is given |
 | T4 | Contract packaging and implementation schedule | TOR 4.1 (xvii) | No | Partly |
 | T5 | Construction programme (working season, low-water periods) | SP19 App. 9 1.7 | AI `AI-T5` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
 
@@ -403,15 +403,15 @@
 | K Bridges and structures | 15 | 4 | 2 | 0 | 9 |
 | L Road safety, signs, markings, lighting | 9 | 1 | 2 | 3 | 3 |
 | M Wayside facilities | 11 | 4 | 2 | 3 | 2 |
-| N Environment and social | 10 | 0 | 0 | 0 | 10 |
-| P Land acquisition | 8 | 0 | 0 | 0 | 8 |
-| Q Utilities | 4 | 0 | 0 | 0 | 4 |
+| N Environment and social | 10 | 1 | 0 | 0 | 9 |
+| P Land acquisition | 8 | 1 | 0 | 0 | 7 |
+| Q Utilities | 4 | 1 | 0 | 0 | 3 |
 | R Clearances | 6 | 1 | 2 | 0 | 3 |
-| S Cost estimate, rates and BOQ | 16 | 7 | 1 | 2 | 6 |
+| S Cost estimate, rates and BOQ | 16 | 9 | 1 | 2 | 4 |
 | T Economic and financial analysis | 5 | 0 | 2 | 0 | 3 |
 | U Technical schedules (concession agreement) | 5 | 4 | 0 | 0 | 1 |
 | V Drawings | 8 | 1 | 0 | 0 | 7 |
 | W Technical specifications | 1 | 0 | 0 | 0 | 1 |
-| **Total** | **240** | **51** | **31** | **14** | **144** |
+| **Total** | **240** | **56** | **31** | **14** | **139** |
 
 Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).

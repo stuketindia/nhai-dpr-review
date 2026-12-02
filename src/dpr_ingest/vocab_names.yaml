@@ -51,3 +51,189 @@ table.cost_amount_header:
   patterns: ['\bamount\b']
   describe: "the heading of the money column in the cost abstract table (rupees, lakh or crore)"
   examples: ["Amount (Cr.)", "Amount (Rs.)", "Cost in Crore"]
+
+sheet.cost_recap:
+  kind: sheet
+  sheets: []
+  patterns: ['recap[ui]l?ation|recapitulation|abstract\s+of\s+cost']
+  describe: "the final project cost recapitulation sheet with civil sub-estimates, centages and total project cost"
+  examples: ["Recapitulation Sheet", "Abstract of Cost", "Project Cost Summary"]
+sheet.cost_land:
+  kind: sheet
+  sheets: []
+  patterns: ['cost\s+(?:for|of)\s+(?:forest\s+clearance|land\s+acquisition)']
+  describe: "the supporting estimate sheet for forest clearance, compensatory afforestation and land acquisition"
+  examples: ["Cost for Forest Clearance", "Land Acquisition Estimate", "Forest and Land Cost"]
+sheet.cost_utility:
+  kind: sheet
+  sheets: []
+  patterns: ['cost\s+of\s+utility\s+shifting|utility\s+shifting\s+estimate']
+  describe: "the detailed utility shifting sub-estimate sheet with a final total for all utilities"
+  examples: ["Cost of Utility Shifting", "Utilities Estimate", "Utility Relocation Cost"]
+sheet.cost_normative:
+  kind: sheet
+  sheets: []
+  patterns: ['normative\s+cost']
+  describe: "the normative cost comparison sheet or table that states the adopted miscellaneous provision and percentage range"
+  examples: ["Normative Cost Comparison", "Normative Costs: Detailed"]
+sheet.cost_junction:
+  kind: sheet
+  sheets: []
+  patterns: ['list\s+of\s+junctions|junction\s+(?:summary|schedule)']
+  describe: "the workbook junction list/summary giving major and minor junction counts, distinct from their lengths"
+  examples: ["List of Junctions", "Junction Summary", "Junction Schedule"]
+table.cost_previous:
+  kind: heading
+  patterns: ['\bold\b|\bdiff(?:erence)?\b|\bprevious\b']
+  describe: "an obsolete amount or difference column, which must not be used as the current amount"
+  examples: ["Old Amount", "Previous Cost", "Difference"]
+table.cost_description:
+  kind: heading
+  patterns: ['description|particulars|^item$']
+  describe: "the descriptive label column of a cost abstract"
+  examples: ["Description", "Particulars", "Item"]
+table.cost_total_project:
+  kind: heading
+  patterns: ['^total\s+project\s+cost\b']
+  describe: "the final overall total project cost row, after centages and preconstruction costs"
+  examples: ["Total Project Cost (B+C+D+E)", "Total Project Cost"]
+table.cost_total_civil:
+  kind: heading
+  patterns: ['^total\s+civil\s+cost\s*:?$']
+  describe: "the total of the civil works sub-estimates before cess, GST and utilities"
+  examples: ["Total Civil Cost", "Total Civil Cost:"]
+table.cost_forest_title:
+  kind: heading
+  patterns: ['^cost\s+(?:for|of)\s+forest\s+clearance']
+  describe: "the title of the forest clearance and compensatory afforestation sub-estimate"
+  examples: ["Cost for Forest Clearance and Compensatory Afforestation"]
+table.cost_land_title:
+  kind: heading
+  patterns: ['^cost\s+(?:for|of)\s+land\s+acquisition']
+  describe: "the title of the land acquisition sub-estimate"
+  examples: ["Cost for Land Acquisition"]
+table.cost_total_amount:
+  kind: heading
+  patterns: ['^total\s+(?:compensation\s+)?amount\b']
+  describe: "the full amount column of a supporting estimate, excluding component amounts and unit rates"
+  examples: ["Total Amount (Rs.)", "Total Compensation Amount (Rs.)"]
+table.cost_total:
+  kind: heading
+  patterns: ['^(?:grand\s+)?total\s*:?$', '^say\s*:?$', '^shifting\s+cost\s+of\s+all\s+utilities']
+  describe: "the final total or rounded Say row in a supporting sub-estimate"
+  examples: ["Grand Total", "Total", "Say", "Shifting Cost of All Utilities"]
+table.cost_area_ha:
+  kind: heading
+  patterns: ['(?:area|acquisition).*\b(?:ha|hect|hectare)\b']
+  describe: "the land area column expressed in hectares, excluding square metres and afforestation area"
+  examples: ["Area for acquisition (In Hect)", "Tentative Area (In Ha.)"]
+table.cost_junction_major:
+  kind: heading
+  patterns: ['^major(?:\s+junctions?)?$']
+  describe: "a major junction count summary label"
+  examples: ["Major", "Major Junctions"]
+table.cost_junction_minor:
+  kind: heading
+  patterns: ['^minor(?:\s+junctions?)?$']
+  describe: "a minor junction count summary label"
+  examples: ["Minor", "Minor Junctions"]
+table.cost_junction_count:
+  kind: heading
+  patterns: ['^(?:no\.?|nos\.?|number|count|quantity|qty\.?)$']
+  describe: "the junction count column, excluding design length or area"
+  examples: ["Count", "No.", "Number"]
+table.material_quantity:
+  kind: heading
+  patterns: ['^(?:qty\.?|quantity|total\s+quantity)$']
+  describe: "the material quantity column, excluding unit price, rates and amounts"
+  examples: ["Qty.", "Quantity", "Total Quantity"]
+table.material_unit:
+  kind: heading
+  patterns: ['^unit\.?$']
+  describe: "the unit of the stated material quantity"
+  examples: ["Unit", "Unit."]
+table.material_cement:
+  kind: heading
+  patterns: ['\bcement\b']
+  describe: "a cement material row, not a concrete work item"
+  examples: ["Cement", "Ordinary Portland Cement"]
+table.material_steel:
+  kind: heading
+  patterns: ['\bsteel\b|\bHYSD\b|TMT.*bar\s+reinforcement']
+  describe: "a steel or TMT/HYSD bar reinforcement material row, excluding GFRP or geogrid"
+  examples: ["Steel", "HYSD Steel", "TMT bar reinforcement"]
+table.material_bitumen:
+  kind: heading
+  patterns: ['\bbitumen\b']
+  describe: "a bitumen material row with a mass quantity, not a surfacing volume or an application rate"
+  examples: ["Bitumen", "Paving Bitumen VG-30"]
+table.material_excluded:
+  kind: heading
+  patterns: ['GFRP|geogrid|reinforced\s+cement|cement\s+concrete|roller']
+  describe: "a composite work item or nonsteel reinforcement that cannot stand in for a raw principal material quantity"
+  examples: ["GFRP reinforcement", "Cement concrete", "Geogrid"]
+table.cost_land_reserved:
+  kind: heading
+  patterns: ['reserved\s+forest']
+  describe: "the reserved forest land type in the land cost estimate"
+  examples: ["Reserved Forest"]
+table.cost_land_protected:
+  kind: heading
+  patterns: ['protected\s+forest']
+  describe: "the protected forest land type in the land cost estimate"
+  examples: ["Protected Forest"]
+table.cost_land_private:
+  kind: heading
+  patterns: ['^pvt\.?$|private\s+land']
+  describe: "private land in the land acquisition estimate"
+  examples: ["Pvt", "Private Land"]
+table.cost_head_land:
+  kind: heading
+  patterns: ['land\s+acquisition']
+  describe: "the land acquisition cost head of a project cost abstract"
+  examples: ["Cost of Land Acquisition"]
+table.cost_head_forest:
+  kind: heading
+  patterns: ['forest\s+clearance|compensatory\s+afforestation']
+  describe: "the forest clearance/compensatory afforestation head of a cost abstract"
+  examples: ["Cost of Forest Clearance and Compensatory Afforestation"]
+table.cost_head_environment:
+  kind: heading
+  patterns: ['environment(?:al)?\s+mitigation']
+  describe: "the environmental mitigation head of a project cost abstract"
+  examples: ["Cost for Environmental Mitigation Measures"]
+table.cost_escalation:
+  kind: heading
+  patterns: ['\bescalation\b']
+  describe: "a price escalation statement in a cost abstract"
+  examples: ["Price Escalation @ 2.5% p.a. on (A)"]
+table.cost_labour:
+  kind: heading
+  patterns: ['^labou?r\s+cess\b']
+  describe: "the labour cess line that starts the final centages layout"
+  examples: ["Labour Cess @ 1%"]
+table.cost_subtotal:
+  kind: heading
+  patterns: ['^total\b']
+  describe: "an aggregate cost row whose text mentions components but is not itself a component cost head"
+  examples: ["Total Civil Cost including utility shifting", "Total Centages"]
+table.cost_financing:
+  kind: heading
+  patterns: ['financing\s+cost']
+  describe: "a project-finance cost abstract with financing and debt expenses, distinguishing it from an alternative construction-only model"
+  examples: ["Financing Cost @ 1.5% on Debt"]
+table.normative_adopted:
+  kind: heading
+  patterns: ['normative\s+cost\s+has\s+been\s+considered|adopted\s+normative']
+  describe: "the statement specifying the adopted normative cost percentage"
+  examples: ["Normative Cost has been considered 10%", "Adopted normative provision 12%"]
+table.printed_total:
+  kind: heading
+  patterns: ['^(?:grand\s+)?total(?:\s+land\s+required|\s+ADT)?(?:\s*\(ha\))?\s*:?$']
+  describe: "a simple table total row or column, excluding cost abstract subtotals"
+  examples: ["Total", "Total Land Required (Ha)"]
+table.economic_capital:
+  kind: heading
+  patterns: ['(?:economic|financial|capital)\s+(?:construction\s+|project\s+)?cost(?:\s+used)?\s*[:=]']
+  describe: "an explicitly labelled capital or economic project cost used in the economic analysis, not aggregate discounted cost streams"
+  examples: ["Capital cost: 900 Cr", "Economic project cost used: 810 crore"]

@@ -181,10 +181,27 @@ def _kind_pairs(st: Store, table: str, link_type: str) -> int:
     return n
 
 
+def _cost_comparisons(st: Store) -> int:
+    n = 0
+    rows = st.query("SELECT * FROM cost_comparisons")
+    for a, b in combinations(rows, 2):
+        if a["head"] == b["head"] and a["role"] != b["role"]:
+            st.add_link("cost_comparison", a["record_key"], b["record_key"], 1.0, None,
+                        "same_head", "supporting total and abstract have the same cost head")
+            n += 1
+    rows = st.query("SELECT * FROM economic_costs")
+    for a, b in combinations(rows, 2):
+        if a["doc_type"] != b["doc_type"]:
+            st.add_link("economic_cost", a["record_key"], b["record_key"], 1.0, None,
+                        "capital_cost", "explicit analysis capital cost and workbook project total")
+            n += 1
+    return n
+
+
 def link_all(store: Store, tol_km: float = 0.050) -> int:
     store.db.execute("DELETE FROM links")
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
-         + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
+         + _cost_comparisons(store) + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
          + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
          + _kind_pairs(store, "clearances", "clearance"))
     limits = store.query("SELECT record_key FROM project_limits")
