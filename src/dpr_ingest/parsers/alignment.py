@@ -3,8 +3,8 @@ last labels give the design length the KMZ covers, and the distances between con
 length measured on the ground.
 
 Between consecutive markers the straight-line ground distance cannot exceed the chainage difference (a chord is shorter
-than its arc), so each pair also records its excess. On NH-753B the excess runs from -15 m to +13 m and cancels out
-over a few markers (the marker is the label's position, set off the centreline on curves), so a marker set off its
+than its arc), so each pair also records its excess. On the sample DPR the excess runs from -15 m to +13 m and cancels
+out over a few markers (the marker is the label's position, set off the centreline on curves), so a marker set off its
 chainage cannot be told from a label offset: the rule on it (KMZ-MARKERS) ships switched off, limits to confirm.
 
 The KML is untrusted input: only the first .kml entry is read, and only if its size is within MAX_KML_BYTES. It is

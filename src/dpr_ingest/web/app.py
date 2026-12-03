@@ -207,13 +207,13 @@ def create_dashboard(app_db: Path, out_dir: Path) -> FastAPI:
 
 
 def bootstrap(app_db: Path, out_dir: Path) -> None:
-    """First start: register the sample package (if built) as project NH-753B and run the rules."""
+    """First start: register the sample package (if built) as a project and run the rules."""
     app = AppDB(app_db)
     app.seed_rules(load_catalogue())
     changed = app.sync_catalogue(load_catalogue())
     pkg = Path(out_dir) / "nh753b.db"
     if not app.projects() and pkg.exists():
-        pid = app.add_project("NH-753B", Path(out_dir), pkg)
+        pid = app.add_project("Sample DPR package", Path(out_dir), pkg)
         run_rules(app, pid, "first start")
         return
     p = app.current_project()
