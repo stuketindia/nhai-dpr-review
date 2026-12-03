@@ -41,7 +41,7 @@ Speak slowly on numbers. Pause after each one.
 
 **12. Officer in control (30 s).** "A circular changes a limit? The officer edits the rule, gives a reason, and previews the effect before it goes live. No code, full history."
 
-**13. Ask the DPR (30 s).** "And if the officer has a question: one chat, tagged to a document, a check or a finding. Every sentence cites a page or cell; what it cannot prove, it does not say."
+**13. Ask the DPR (30 s).** "Yes, we have a chat too. It is the last layer, not the product: the 356 checks and 320 findings exist without it. Unlike a general chatbot, it must cite a page or cell for every sentence, or stay silent. Tag a question to a document, a check or a finding, or ask about the whole package."
 
 **14. Accuracy (40 s).**
 - "Two kinds of accuracy. Extraction: 98.1 % of values re-found at their source, measured on every value."
@@ -95,6 +95,8 @@ Speak slowly on numbers. Pause after each one.
 **"What if IRC codes or circulars change?"** "Limits are data, not code. The officer edits the rule, gives the reason, previews the effect. Every rule quotes its clause; where we could not confirm a limit from the code text, the rule ships switched off until it is confirmed."
 
 **"Does data leave NHAI?"** "No. It runs on a laptop, offline. The optional AI can be an on-premises model."
+
+**"You also have a chatbot; isn't that the same thing?"** "Our chat sits on top of the auditor and can only repeat what it can prove: every sentence cites a page, cell or finding, and anything it cannot back is removed before the officer sees it. A general chatbot has no such check."
 
 **"Why not just use ChatGPT on the PDFs?"** "Because it answers what you ask and sounds sure when it is wrong. We check everything, prove every finding, and say 'not checked' when we cannot."
 
