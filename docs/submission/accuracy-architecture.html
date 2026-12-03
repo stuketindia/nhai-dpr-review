@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How DPR Review earns trust: the accuracy architecture</title>
+<style>
+  :root {
+    --asphalt: #2E3338; --ink: #1F2328; --ink-2: #4E5660; --green: #0F6B45; --stone: #E8B82E;
+    --red: #B3261E; --amber: #A86400; --paper: #FFFFFF; --mist: #EEF2EF; --line: #D5DBD7;
+    --serif: "Charter", "Iowan Old Style", "Bookman Old Style", Georgia, serif;
+    --sans: -apple-system, "Segoe UI", system-ui, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
+  main { max-width: 1060px; margin: 0 auto; padding: 56px 28px 80px; }
+  h1, h2, h3 { font-family: var(--serif); color: var(--asphalt); line-height: 1.2; }
+  h1 { font-size: clamp(34px, 5vw, 52px); margin: 0 0 14px; letter-spacing: -0.01em; max-width: 18ch; }
+  h2 { font-size: 30px; margin: 72px 0 10px; }
+  h3 { font-size: 21px; margin: 28px 0 6px; }
+  p, li { max-width: 72ch; }
+  .lede { font-size: 20px; color: var(--ink-2); max-width: 60ch; margin: 0 0 8px; }
+  .measured { display: flex; flex-wrap: wrap; gap: 10px 34px; margin: 26px 0 8px; font-size: 16px; color: var(--ink-2); }
+  .measured b { font-family: var(--serif); font-size: 26px; color: var(--asphalt); margin-right: 6px; }
+  figure { margin: 34px 0 0; }
+  figcaption { font-size: 14px; color: var(--ink-2); margin-top: 8px; max-width: 80ch; }
+  svg { width: 100%; height: auto; display: block; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0 6px; font-size: 15.5px; }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; color: var(--asphalt); background: var(--mist); }
+  td:first-child { width: 26%; font-weight: 600; }
+  .verdict { white-space: nowrap; font-weight: 600; }
+  .v-fail { color: var(--red); } .v-flag { color: var(--amber); } .v-ok { color: var(--green); }
+  ol.steps { padding-left: 0; list-style: none; counter-reset: s; margin: 16px 0; }
+  ol.steps li { counter-increment: s; position: relative; padding: 4px 0 12px 52px; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 2px; width: 34px; height: 38px;
+    border: 1.5px solid var(--asphalt); border-top: 11px solid var(--stone); border-radius: 6px;
+    font: 700 16px/24px var(--serif); text-align: center; color: var(--asphalt); background: var(--paper); }
+  .example { background: var(--mist); border-radius: 8px; padding: 14px 18px; margin: 14px 0; max-width: 80ch; }
+  .example code { font-size: 15px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .target { border: 2px solid var(--green); border-radius: 10px; padding: 18px 22px; margin: 18px 0; max-width: 80ch; }
+  .target strong { font-family: var(--serif); font-size: 22px; color: var(--green); display: block; margin-bottom: 4px; }
+  .note { font-size: 14.5px; color: var(--ink-2); }
+  footer { margin-top: 70px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+  a { color: var(--green); }
+  a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } td:first-child { width: auto; } main { padding: 32px 18px 60px; } }
+  @media print {
+    body { font-size: 11pt; } main { padding: 0; max-width: none; } h2 { margin-top: 28px; break-after: avoid; }
+    section, figure, table, .target { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>How DPR Review earns trust</h1>
+  <p class="lede">The accuracy architecture of an AI auditor for National Highway DPRs: six layers, each built to catch a different kind of error, so that no finding reaches the officer without proof.</p>
+  <div class="measured" aria-label="Measured on the sample DPR, NH-753B">
+    <span><b>26,159</b>values read, each with its page or cell</span>
+    <span><b>98.1 %</b>re-found at source automatically</span>
+    <span><b>0</b>values stored after failing their source check</span>
+    <span><b>36 / 36</b>findings confirmed by hand</span>
+  </div>
+</header>
+
+<figure>
+  <svg viewBox="0 0 1000 430" role="img" aria-labelledby="xs-title xs-desc">
+    <title id="xs-title">The layers of defence, drawn as a pavement cross-section</title>
+    <desc id="xs-desc">From the subgrade up: extraction, verification at source, linking, rules with clauses, AI bounded by code, officer review. A coverage report runs down the side.</desc>
+    <!-- carriageway layers, crowned top -->
+    <path d="M40 70 Q500 46 960 70 L960 110 Q500 86 40 110 Z" fill="#1F2328"/>
+    <path d="M40 110 Q500 86 960 110 L960 160 Q500 136 40 160 Z" fill="#3A4046"/>
+    <path d="M40 160 Q500 136 960 160 L960 220 Q500 196 40 220 Z" fill="#6B7178"/>
+    <path d="M40 220 Q500 196 960 220 L960 285 Q500 261 40 285 Z" fill="#9AA0A6"/>
+    <path d="M40 285 Q500 261 960 285 L960 350 Q500 326 40 350 Z" fill="#C9C2AE"/>
+    <path d="M40 350 Q500 326 960 350 L960 410 L40 410 Z" fill="#E3D9BE"/>
+    <g font-family="-apple-system, Segoe UI, Arial, sans-serif" font-size="15">
+      <text x="64" y="96" fill="#FFFFFF" font-weight="700">Officer review</text>
+      <text x="230" y="96" fill="#E6E9EC">every finding accepted, edited or rejected by a named officer, with the evidence kept</text>
+      <text x="64" y="141" fill="#FFFFFF" font-weight="700">AI bounded by code</text>
+      <text x="230" y="141" fill="#E6E9EC">a quote counts only if its ink is visibly on the cited page; AI is never better than orange</text>
+      <text x="64" y="197" fill="#FFFFFF" font-weight="700">Rules with clauses</text>
+      <text x="230" y="197" fill="#F2F4F3">356 checks; every limit quotes IRC, TOR or the Works Manual; an unconfirmed limit ships off</text>
+      <text x="64" y="261" fill="#1F2328" font-weight="700">Linking</text>
+      <text x="230" y="261" fill="#1F2328">the same structure, curve, cost line or length matched across documents, by kind and chainage</text>
+      <text x="64" y="326" fill="#1F2328" font-weight="700">Verification</text>
+      <text x="230" y="326" fill="#1F2328">every value re-opened and re-found at its page box, cell, slide or placemark before it is stored</text>
+      <text x="64" y="388" fill="#1F2328" font-weight="700">Extraction</text>
+      <text x="230" y="388" fill="#1F2328">15 files and 650 pages read by document type; each value keeps its exact location</text>
+    </g>
+    <!-- the coverage report: the side drain that lets nothing pool silently -->
+    <rect x="964" y="70" width="26" height="340" rx="5" fill="#0F6B45"/>
+    <text x="977" y="240" transform="rotate(-90 977 240)" text-anchor="middle" font-family="-apple-system, Segoe UI, Arial, sans-serif" font-size="13" fill="#FFFFFF" font-weight="600">Coverage: every check green, orange or red</text>
+  </svg>
+  <figcaption>Like a pavement, each layer carries the one above it. A value that fails a lower layer never reaches the layers above. The coverage report at the side works like the drain: nothing is left to collect silently.</figcaption>
+</figure>
+
+<section>
+  <h2>What can go wrong, and which layer catches it</h2>
+  <p>Every kind of error a review tool can make, the layer that is there to catch it, and what happens when it does.</p>
+  <table>
+    <thead><tr><th>Error</th><th>Caught by</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>A value is misread from a page or cell</td><td>Verification at source: the raw text is looked for again inside the cited box or cell</td><td><span class="verdict v-fail">Never stored</span> if absent; <span class="verdict v-flag">flagged</span> if only nearby</td></tr>
+      <tr><td>A value is read correctly but cannot be right</td><td>Plausibility limits: chainage inside the DPR's own project limits, speeds and radii in a sane range</td><td><span class="verdict v-flag">Flagged for a person</span>, not used silently</td></tr>
+      <tr><td>A computed value rests on a weak input</td><td>Derived values are verified only when every input is verified</td><td><span class="verdict v-flag">Flagged</span> with "derived from unverified"</td></tr>
+      <tr><td>Two documents are paired wrongly</td><td>Linking by kind and chainage tolerance; counts from workbook sheets whose rows lie outside the project are left out</td><td><span class="verdict v-flag">Skipped and reported</span> in the check's outcome</td></tr>
+      <tr><td>A rule uses a wrong or invented limit</td><td>Every limit quotes its clause; limits not confirmed from the codes ship switched off; every edit is versioned and previewed</td><td><span class="verdict v-ok">Clause shown</span> on every finding</td></tr>
+      <tr><td>The AI makes something up</td><td>The quote must be found in the passage, on the page, and visibly printed (a render test)</td><td><span class="verdict v-fail">Dropped</span>; an answer with no quote left is "unsupported"</td></tr>
+      <tr><td>A check silently does nothing</td><td>Every rule reports an outcome on every run, with counts of what it could not check and why</td><td><span class="verdict v-fail">Red</span> with the reason, never a silent pass</td></tr>
+      <tr><td>A finding is right but not relevant</td><td>Officer review: accept, edit or reject, by name; decisions are kept against the evidence</td><td><span class="verdict v-ok">Officer decides</span>; changed evidence re-opens the decision</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>From a folder of files to an observation letter</h2>
+  <figure>
+    <svg viewBox="0 0 1000 150" role="img" aria-labelledby="pl-title">
+      <title id="pl-title">Pipeline: read, verify, store, link, check, judge, review, report</title>
+      <g font-family="-apple-system, Segoe UI, Arial, sans-serif">
+        <line x1="60" y1="58" x2="940" y2="58" stroke="#D5DBD7" stroke-width="4"/>
+        <g id="stones"></g>
+      </g>
+      <g font-family="-apple-system, Segoe UI, Arial, sans-serif" font-size="13" fill="#1F2328" text-anchor="middle">
+        <g transform="translate(60 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">1</text><text y="112" font-weight="600">Read</text><text y="130" fill="#4E5660">PDF, PPTX, XLSX, KMZ</text></g>
+        <g transform="translate(186 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">2</text><text y="112" font-weight="600">Verify</text><text y="130" fill="#4E5660">re-found at source</text></g>
+        <g transform="translate(312 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">3</text><text y="112" font-weight="600">Store</text><text y="130" fill="#4E5660">facts with sources</text></g>
+        <g transform="translate(438 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">4</text><text y="112" font-weight="600">Link</text><text y="130" fill="#4E5660">across documents</text></g>
+        <g transform="translate(564 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">5</text><text y="112" font-weight="600">Check</text><text y="130" fill="#4E5660">356 rules, clauses</text></g>
+        <g transform="translate(690 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">6</text><text y="112" font-weight="600">Judge</text><text y="130" fill="#4E5660">AI, quotes checked</text></g>
+        <g transform="translate(816 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">7</text><text y="112" font-weight="600">Review</text><text y="130" fill="#4E5660">officer decides</text></g>
+        <g transform="translate(940 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">8</text><text y="112" font-weight="600">Report</text><text y="130" fill="#4E5660">letter and register</text></g>
+      </g>
+    </svg>
+  </figure>
+  <p>About six minutes on a laptop for the 650-page sample package. The sources, the links and every check's outcome are kept in one SQLite store per DPR, so each finding can be traced back to the cell or the box it rests on.</p>
+</section>
+
+<section>
+  <h2>Verification at source</h2>
+  <p>Before any value is stored, the tool opens its source again and looks for the exact printed text where the parser said it was. This is the layer everything else stands on.</p>
+  <div class="two">
+    <div>
+      <h3>PDF pages</h3>
+      <p>The raw text must lie inside its bounding box: a word counts only if at least 60 % of its area is inside. Text found within 20 points of the box, but not inside it, is flagged as a near miss.</p>
+      <h3>Spreadsheets and decks</h3>
+      <p>An Excel value must equal the cited cell (formulas are re-read for formula facts). A deck value must be in the cited table cell or text box. A KMZ marker must carry its name in the cited placemark.</p>
+    </div>
+    <div>
+      <h3>Whole tokens only</h3>
+      <div class="example">
+        <code>10</code> is not found inside <code>100</code>.<br>
+        <code>130+250</code> is not found inside <code>130+2500</code>.<br>
+        <code>5.5</code> is not found inside <code>5.50</code>.
+      </div>
+      <h3>Derived values</h3>
+      <p>A computed value, such as a length from two chainages or a sum of land parts, is verified only when every input it used is verified. The inputs are recorded with it.</p>
+    </div>
+  </div>
+  <p class="note">On the sample: 25,662 of 26,159 values verified (98.1 %). The other 497 are flagged, mostly rows of cost workbook sheets whose chainages lie outside the project. A finding that rests on one of them is never shown green: it is orange, with the reason.</p>
+</section>
+
+<section>
+  <h2>The AI quote check</h2>
+  <p>The AI is used only where a check needs judgement. It never decides what is true; code checks every word it relies on.</p>
+  <ol class="steps">
+    <li><strong>Code picks the passages.</strong> They come from the documents the rule names, ranked by its keywords; contents pages are skipped. The model sees nothing else.</li>
+    <li><strong>The passages are fenced as data.</strong> They sit inside a block with a random marker, so a sentence inside a document cannot pose as an instruction.</li>
+    <li><strong>The answer must quote.</strong> It is yes, partly, no or not found, with at most three quotes of four words or more, copied exactly, with no ellipsis.</li>
+    <li><strong>The quote must be in the passage and on the page.</strong> Its words are located on the cited page, in reading order.</li>
+    <li><strong>The quote must be visibly printed.</strong> The page is rendered twice, with and without the quote's text. Every quoted letter must change the pixels in the middle of its own box. This catches white text, text under a cover, clipped or transparent text, and words below 4 points. On a slide, hidden shapes, off-slide shapes, tiny or unfilled text are left out.</li>
+    <li><strong>What fails is dropped.</strong> An answer left without a quote becomes "unsupported". Every AI result is capped at orange, and the officer decides.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Never a silent pass</h2>
+  <p>Every one of the 356 checks reports what it could check on this DPR, every run, before a single finding is shown.</p>
+  <table>
+    <thead><tr><th>Outcome</th><th>Meaning</th><th>Example on the sample</th></tr></thead>
+    <tbody>
+      <tr><td class="v-ok">Green</td><td>Every item the check applies to was checked, on verified values, by a plain rule.</td><td>4 curves below 250 m (IRC:SP:84 Table 2.6)</td></tr>
+      <tr><td class="v-flag">Orange</td><td>Checked in part (with counts of what was skipped and why), a judgement, or an AI suggestion.</td><td>Structure counts per workbook sheet; sheets outside the project left out</td></tr>
+      <tr><td class="v-fail">Red</td><td>Not checked: the document is missing, nothing of this kind was read, the layout was not recognised, or the rule is switched off.</td><td>Geotechnical volume not in the package</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Measured today</h2>
+  <table>
+    <thead><tr><th>Measure</th><th>Result on NH-753B</th><th>How it is measured</th></tr></thead>
+    <tbody>
+      <tr><td>Findings resting on a flagged value</td><td>never green</td><td>Shown orange, with the flag and its reason in the confidence line</td></tr>
+      <tr><td>Values verified at source</td><td>25,662 of 26,159 (98.1 %)</td><td>Automatically, on every value, every run</td></tr>
+      <tr><td>Values stored after failing verification</td><td>0</td><td>By construction: a value not found at its source is never stored</td></tr>
+      <tr><td>Findings confirmed by hand</td><td>36 of 36</td><td>Checked against the source pages across 10 rules: curve radii, sheets from another project, Main Report vs workbook, utility, forest area, cost labels, TCS length, surface binder, structure counts, P&amp;P features</td></tr>
+      <tr><td>False positives found and removed</td><td>4 kinds, each now a regression test</td><td>A proposed building read as surveyed; traffic sections read as pavement ones; another project's junction list compared; KMZ label offsets (rule off until a tolerance is confirmed)</td></tr>
+      <tr><td>Automated tests</td><td>632</td><td>Most on the real sample, with values checked by hand</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>The path to 99.9 %</h2>
+  <div class="target">
+    <strong>The bar: 99.9 % precision for a rule to report green</strong>
+    This is the target we set, not a result we claim today. A rule earns green only once engineers have measured it at or above this bar; until then its findings are shown orange, for the officer to weigh.
+  </div>
+  <ol class="steps">
+    <li><strong>Label.</strong> The tool writes a labelling sheet of its findings (<code>gold-template</code>). NHAI's engineers mark each one right or wrong.</li>
+    <li><strong>Score.</strong> The <code>score</code> command reports precision for every rule.</li>
+    <li><strong>Gate.</strong> A rule below the bar is shown orange, or switched off with its reason, until it is fixed. The coverage report already carries this state.</li>
+    <li><strong>Fix and lock.</strong> Each false positive becomes a regression test before the fix ships, as the four found during development did.</li>
+    <li><strong>Repeat per DPR.</strong> Every new DPR adds labelled findings, so precision is measured on more layouts and more consultants over time.</li>
+  </ol>
+  <p class="note">Extraction already has its own guarantee, independent of any percentage: a value that cannot be found again at its source is never stored, and a finding that rests on a merely flagged value is never green.</p>
+</section>
+
+<section>
+  <h2>What it does not do yet</h2>
+  <ul>
+    <li>The AI layer is built and tested, but has not yet been run with a live model on the sample. The 320 findings shown come from the code-based checks.</li>
+    <li>Drawings are read as text: labels, legends and title blocks. Symbols, hatching and GAD geometry need computer vision (Phase 3).</li>
+    <li>Some limits wait for code text not held locally (IRC:5, IRC:58, IRC:78, the IRC:SP:84 width tables). Those rules are off or left to the officer.</li>
+  </ul>
+</section>
+
+<footer>DPR Review · NHAI Innovation Hackathon 8.0 · Figures measured on the sample DPR supplied for the hackathon (NH-753B), December 2026.</footer>
+</main>
+</body>
+</html>
