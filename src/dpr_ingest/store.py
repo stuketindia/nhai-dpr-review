@@ -114,6 +114,7 @@ FLAT_TABLES: dict[str, tuple[str, dict[str, str]]] = {
     "material_quantities": ("material_qty", {"material": "material", "qty": "qty", "unit": "unit"}),
     "economic_costs": ("economic_cost", {"basis": "basis", "amount_cr": "amount_cr"}),
     "land_areas": ("land_area", {"kind": "kind", "name": "name", "area_ha": "area_ha"}),
+    "sign_counts": ("sign_count", {"kind": "kind", "name": "name", "count": "count", "unclassified": "unclassified"}),
     "project_lengths": ("project_length", {"kind": "kind", "name": "name", "length_km": "length_km"}),
     "toll_gaps": ("toll_gap", {"gap_km": "gap_km", "ref_km": "ref_km", "diff_km": "diff_km", "toll_a_km": "toll_a_km",
                                "toll_b_km": "toll_b_km", "primary": "primary"}),

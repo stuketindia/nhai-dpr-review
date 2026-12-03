@@ -43,6 +43,7 @@ class Method(str, Enum):
     llm_link = "llm_link"
     ocr = "ocr"
     vision = "vision"
+    symbol = "symbol"  # a sign found on a rendered drawing by shape and colour; re-detected by the verifier
     derived = "derived"
     joined = "joined"
 

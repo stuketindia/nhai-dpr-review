@@ -22,7 +22,7 @@ CATEGORIES = ("Geometry", "Structures", "Cross-document", "BOQ", "Completeness",
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "not in")
 LINK_TYPES = ("structure", "tcs_segment", "h_curve", "design_param", "facility", "junction", "feature", "cost_line", "land",
               "length", "clearance", "project_limits", "vdf_survey", "vdf_used",
-              "env_length", "cost_comparison", "economic_cost")
+              "env_length", "cost_comparison", "economic_cost", "sign_count")
 
 
 class CheckType(str, Enum):
@@ -155,7 +155,7 @@ class Rule(BaseModel):
                      "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
                      "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
                      "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths", "cost_comparison": "cost_comparisons",
-                     "economic_cost": "economic_costs"}.get(
+                     "economic_cost": "economic_costs", "sign_count": "sign_counts"}.get(
                 p.get("link_type"))
             for f in p.get("fields", []) or []:
                 field(cols.get(tname), f, "fields")

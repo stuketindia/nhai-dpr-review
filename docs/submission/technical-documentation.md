@@ -12,14 +12,15 @@ date: "December 2026"
  ① Inventory ─ classify each file by title and content (Main Report, Schedules A–D,
         │      P&P, TCS, curve report, cost workbook, PATSC deck, KMZ ...)
  ② Parsers ── one per document type; every value comes out as a Fact with its Source
-        │      (page + box, slide + table cell, sheet + cell, KML placemark)
+        │      (page + box, slide + table cell, sheet + cell, KML placemark);
+        │      computer vision finds the signs drawn on the road furniture sheets
  ③ Verify ─── each value is re-opened and re-found at its source; derived values are
         │      verified only if all their inputs are; failures are never stored
  ④ Store ──── SQLite per DPR: facts, sources, text chunks (FTS5), cross-document links,
         │      flat rule-ready tables
  ⑤ Link ───── the same structure / curve / cost line / length / land figure matched
         │      across documents
- ⑥ Rules ──── 356 checks from an editable, versioned YAML catalogue; every rule reports
+ ⑥ Rules ──── 357 checks from an editable, versioned YAML catalogue; every rule reports
         │      an outcome (green / orange / red) and its findings with evidence
  ⑦ AI layer ─ judgement checks, a naming-recovery agent and the officer assistant,
         │      all bounded by code-side quote verification
@@ -33,7 +34,7 @@ date: "December 2026"
 - FastAPI with server-rendered Jinja pages, which needs no internet or CDN;
 - Google Gemini (optional), behind a small `LLM` interface so that an on-premises model can replace it.
 
-**Runtime.** On a laptop, the 15-file, 650-page NH-753B package is read, verified, linked and checked in about 5–6 minutes. Parsed output is cached per file.
+**Runtime.** On a laptop, the 15-file, 650-page NH-753B package is read, verified, linked and checked in about 6 minutes. Parsed output is cached per file.
 
 # 2. Validation logic
 
@@ -68,7 +69,7 @@ Each rule has a check type, a severity, a category, the clause it rests on (with
 | in_set, invalid_value | value among a reference set; broken cells | `#REF!` in the BOQ |
 | required_document, required_item | a document or statement is present | reports listed in the TOR; "90 % reliability" (IRC:37 cl. 12.3) |
 | ai | a judgement question, answered from quoted passages | is an overlay designed per homogeneous section? |
-| manual | listed so the officer sees it, not automated yet | road signs drawn only as symbols |
+| manual | listed so the officer sees it, not automated yet | the type, size and placement of road signs |
 
 **Every rule reports an outcome, every run:**
 - **green:** checked fully.
@@ -113,20 +114,49 @@ The links built in step ⑤ make these checks possible:
 
 The officer accepts, edits or rejects each finding, and the decision is kept against the evidence. If the evidence changes in a later run, the decision is flagged for a second look. The **observation letter** lists accepted findings by severity, each with references, requirement and suggested action. The **findings register** lists every finding and every check's outcome.
 
+## 2.6 Computer vision on the drawings
+
+A road furniture drawing draws its signs as coloured shapes over a satellite photo. The text layer has the chainages and labels, but no word says "chevron". `parsers/symbols.py` reads the shapes. It uses numpy only, needs no AI key and runs offline.
+
+1. **Clean render.** Each sheet is copied, its raster images (the photo) are removed, and the vector drawing is rendered at 150 dpi.
+2. **Colour masks and components.** Yellow, red and black masks are made, and 8-connected components are found with a run-length union-find. Yellow parts within 1.45 pt are joined, so a chevron's two yellow halves form one board.
+3. **Shape measures that ignore rotation.** Signs are drawn turned to follow the road, so each kind is told apart by a measure that does not change with rotation:
+
+   | Kind | How it is told apart |
+   |---|---|
+   | Chevron | elongation (from the pixel covariance) 1.3 to 1.8, at least 18 % black |
+   | Hazard marker | elongation 3 or more |
+   | Red-bordered triangle | the outline's distance from its centre, taken in 72 directions, has 3 peaks |
+   | Red-ringed circle | that distance is the same all round |
+
+   All sizes are physical sizes in points, so the measures hold at any resolution. Anything else of sign size is counted as **unclassified**, never guessed.
+4. **Read twice.** A sign is kept only if the same kind is found at the same place in a second render at 200 dpi.
+5. **Counted once.** Neighbouring sheets overlap at their ends. Each sign's chainage is projected from the two nearest 100 m chainage labels, and the sign counts only on the sheet whose title range ("125+000 to 126+000") holds it.
+6. **Verified at source.** The verifier re-opens the PDF, renders the page afresh, and must find a sign of the cited kind inside the cited box. A sign cited on an empty area, or as the wrong kind, fails and is never stored (both are tested).
+7. **Checked against the cost.** The counts are compared with the totals of the workbook's sign schedule (`SIGN-DRAWN-PRICED`, orange: the officer judges what each schedule section includes).
+
+**On the sample:** 58 sheets were read in parallel.
+
+| What was measured | Result |
+|---|---|
+| Signs kept after both reads | 1,992 |
+| Counted once on their own sheets | 770 chevrons, 311 hazard markers, 338 triangles, 170 rings, plus 191 unclassified |
+| Hand check of one sheet (km 125–126) | all 29 chevrons, 3 triangles, 3 hazard markers and 4 speed rings found are real; the misses are chevrons touching a hazard bar, a triangle touching red text, and a sign cut by the sheet frame |
+
 # 3. Performance and accuracy assessment (NH-753B sample)
 
 | Measure | Result |
 |---|---|
 | Package read | 15 files, 650 pages: 11 PDFs, 1 PPTX, 2 XLSX, 1 KMZ |
-| Values extracted | 26,159 across 45 record types |
-| Re-found at the cited source (verified) | 25,662 (98.1 %) |
-| Flagged for checking (near miss or outside the project limits) | 497 (1.9 %); for example rows of workbook sheets from another project |
+| Values extracted | 28,179 across 54 record types |
+| Re-found at the cited source (verified) | 27,682 (98.2 %) |
+| Flagged for checking (near miss or outside the project limits) | 497 (1.8 %); for example rows of workbook sheets from another project |
 | Values stored after failing re-verification | 0 (by design) |
-| Cross-document links | 1,025 |
-| Checks run | 356 rules: 353 enabled (of which 157 AI and 13 manual), 3 switched off (limits to confirm) |
-| Findings | 320: 48 Critical, 134 Major, 34 Minor, 104 Advisory; confidence 137 green, 139 orange, 44 red (notices of pages that are pictures) |
+| Cross-document links | 1,029 |
+| Checks run | 357 rules: 354 enabled (of which 157 AI and 13 manual), 3 switched off (limits to confirm) |
+| Findings | 324: 48 Critical, 138 Major, 34 Minor, 104 Advisory; confidence 137 green, 143 orange, 44 red (notices of pages that are pictures) |
 | Automated tests | over 600 tests, most on the real sample with values checked by hand |
-| Processing time | about 5–6 minutes on a laptop |
+| Processing time | about 6 minutes on a laptop |
 
 **Findings checked by hand against the source documents** (development team, during build):
 
@@ -143,6 +173,7 @@ The officer accepts, edits or rejects each finding, and the decision is kept aga
 | SUM-FEATURES-CE: structure counts per workbook sheet | 5 | 5 |
 | DRAW-FEATURES: features not labelled on the P&P | 3 | 3 (orange: drawn symbols are not read) |
 | BOQ-INVALID: broken spreadsheet cells | 44 lines | 44 (each cell re-read) |
+| SIGN-DRAWN-PRICED: chevrons found by computer vision on one sheet | 29 | 29 (3 more chevrons touching a neighbour left unclassified) |
 
 **False positives found during development, and fixed before release:**
 - A toll plaza's proposed "ADMIN BUILDING" was counted as a surveyed building.
@@ -157,7 +188,7 @@ These cases are now covered by tests.
 # 4. Limitations
 
 - **AI is not yet run.** The AI checks (157) and the assistant's written answers have not been run against a live model on this sample. Without a key they report "not run" (red), or the assistant lists sources only.
-- **Drawings are read as text.** Labels, legends and title blocks are read; symbols, hatching and GAD geometry are not (no computer vision yet).
+- **Drawings are read as text, and their signs by computer vision.** Labels, legends and title blocks are read as text. On the road furniture drawings, four kinds of sign are recognised by shape and colour (chevron, hazard marker, red-bordered triangle, red-ringed circle). Which warning or which speed a sign shows, markings, hatching and GAD geometry are not read yet. Signs touching a neighbour (a chevron against a hazard bar) are left unclassified, so drawn counts are a floor.
 - **References not held locally.** IRC:5, IRC:58, IRC:78, IRC:SP:84 width tables and the EIA Notification are not in the local references. Limits from them are left to the AI and the officer, or ship switched off.
 - **Missing volumes.** Survey, geotechnical, hydrology, EIA/RAP and land acquisition volumes are not in the sample package. Checks that need them report "not found".
 - **Slide text.** Text coloured like the slide background is not detected without rendering the slide.
@@ -166,7 +197,7 @@ These cases are now covered by tests.
 # 5. Further development
 
 1. **Live AI run and expert audit.** Run the AI layer with a key, then have engineers score the findings with the gold template.
-2. **Computer vision for drawings.** Read symbols, GAD dimensions and hatching; compare drawn structures with Schedule B geometrically.
+2. **More computer vision on drawings.** Read the pictogram inside each sign, markings, GAD dimensions and hatching; place each sign by chainage against the sign schedule's locations; compare drawn structures with Schedule B geometrically.
 3. **Reference library.** Add the remaining IRC codes and MoRTH circulars, each limit tied to its clause and edition, with a register of changes as circulars are revised.
 4. **Meaning-based search for the assistant.** Embeddings on an on-premises model, so that no data leaves NHAI.
 5. **Scale.** One SQLite store per DPR and stateless workers, so many DPRs run in parallel. Rules and the naming vocabulary are shared and versioned across projects.
