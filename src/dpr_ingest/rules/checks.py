@@ -231,7 +231,8 @@ LINK_TABLE = {"structure": "structures", "tcs_segment": "tcs_segments", "h_curve
               "junction": "junctions", "feature": "feature_counts", "cost_line": "cost_lines",
               "land": "land_areas", "length": "project_lengths", "clearance": "clearances",
               "project_limits": "project_limits", "vdf_survey": "vdfs", "vdf_used": "vdfs", "env_length": "env_lengths",
-              "cost_comparison": "cost_comparisons", "economic_cost": "economic_costs"}
+              "cost_comparison": "cost_comparisons", "economic_cost": "economic_costs",
+              "sign_count": "sign_counts"}
 
 
 def in_set_rows(rule: Rule, st: Store) -> tuple[list[dict], list[float]]:

@@ -60,8 +60,8 @@
   <h1>How DPR Review earns trust</h1>
   <p class="lede">The accuracy architecture of an AI auditor for National Highway DPRs: six layers, each built to catch a different kind of error, so that no finding reaches the officer without proof.</p>
   <div class="measured" aria-label="Measured on the sample DPR, NH-753B">
-    <span><b>26,159</b>values read, each with its page or cell</span>
-    <span><b>98.1 %</b>re-found at source automatically</span>
+    <span><b>28,179</b>values read, each with its page or cell</span>
+    <span><b>98.2 %</b>re-found at source automatically</span>
     <span><b>0</b>values stored after failing their source check</span>
     <span><b>36 / 36</b>findings confirmed by hand</span>
   </div>
@@ -84,7 +84,7 @@
       <text x="64" y="141" fill="#FFFFFF" font-weight="700">AI bounded by code</text>
       <text x="230" y="141" fill="#E6E9EC">a quote counts only if its ink is visibly on the cited page; AI is never better than orange</text>
       <text x="64" y="197" fill="#FFFFFF" font-weight="700">Rules with clauses</text>
-      <text x="230" y="197" fill="#F2F4F3">356 checks; every limit quotes IRC, TOR or the Works Manual; an unconfirmed limit ships off</text>
+      <text x="230" y="197" fill="#F2F4F3">357 checks; every limit quotes IRC, TOR or the Works Manual; an unconfirmed limit ships off</text>
       <text x="64" y="261" fill="#1F2328" font-weight="700">Linking</text>
       <text x="230" y="261" fill="#1F2328">the same structure, curve, cost line or length matched across documents, by kind and chainage</text>
       <text x="64" y="326" fill="#1F2328" font-weight="700">Verification</text>
@@ -106,6 +106,7 @@
     <thead><tr><th>Error</th><th>Caught by</th><th>What happens</th></tr></thead>
     <tbody>
       <tr><td>A value is misread from a page or cell</td><td>Verification at source: the raw text is looked for again inside the cited box or cell</td><td><span class="verdict v-fail">Never stored</span> if absent; <span class="verdict v-flag">flagged</span> if only nearby</td></tr>
+      <tr><td>A sign on a drawing is misread by computer vision</td><td>Read twice, at 150 and 200 dpi; the verifier renders the page afresh and must find the same kind of sign inside the cited box</td><td><span class="verdict v-fail">Never stored</span>; symbols it cannot classify are counted apart, never guessed</td></tr>
       <tr><td>A value is read correctly but cannot be right</td><td>Plausibility limits: chainage inside the DPR's own project limits, speeds and radii in a sane range</td><td><span class="verdict v-flag">Flagged for a person</span>, not used silently</td></tr>
       <tr><td>A computed value rests on a weak input</td><td>Derived values are verified only when every input is verified</td><td><span class="verdict v-flag">Flagged</span> with "derived from unverified"</td></tr>
       <tr><td>Two documents are paired wrongly</td><td>Linking by kind and chainage tolerance; counts from workbook sheets whose rows lie outside the project are left out</td><td><span class="verdict v-flag">Skipped and reported</span> in the check's outcome</td></tr>
@@ -131,7 +132,7 @@
         <g transform="translate(186 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">2</text><text y="112" font-weight="600">Verify</text><text y="130" fill="#4E5660">re-found at source</text></g>
         <g transform="translate(312 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">3</text><text y="112" font-weight="600">Store</text><text y="130" fill="#4E5660">facts with sources</text></g>
         <g transform="translate(438 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">4</text><text y="112" font-weight="600">Link</text><text y="130" fill="#4E5660">across documents</text></g>
-        <g transform="translate(564 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">5</text><text y="112" font-weight="600">Check</text><text y="130" fill="#4E5660">356 rules, clauses</text></g>
+        <g transform="translate(564 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">5</text><text y="112" font-weight="600">Check</text><text y="130" fill="#4E5660">357 rules, clauses</text></g>
         <g transform="translate(690 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">6</text><text y="112" font-weight="600">Judge</text><text y="130" fill="#4E5660">AI, quotes checked</text></g>
         <g transform="translate(816 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">7</text><text y="112" font-weight="600">Review</text><text y="130" fill="#4E5660">officer decides</text></g>
         <g transform="translate(940 0)"><rect x="-26" y="26" width="52" height="62" rx="7" fill="#fff" stroke="#2E3338" stroke-width="1.5"/><rect x="-26" y="26" width="52" height="16" rx="7" fill="#E8B82E" stroke="#2E3338" stroke-width="1.5"/><text y="72" font-size="20" font-weight="700" font-family="Charter, Georgia, serif">8</text><text y="112" font-weight="600">Report</text><text y="130" fill="#4E5660">letter and register</text></g>
@@ -150,6 +151,8 @@
       <p>The raw text must lie inside its bounding box: a word counts only if at least 60 % of its area is inside. Text found within 20 points of the box, but not inside it, is flagged as a near miss.</p>
       <h3>Spreadsheets and decks</h3>
       <p>An Excel value must equal the cited cell (formulas are re-read for formula facts). A deck value must be in the cited table cell or text box. A KMZ marker must carry its name in the cited placemark.</p>
+      <h3>Signs on drawings</h3>
+      <p>Signs are found by computer vision: the page is rendered without its satellite photo, and each sign is told apart by colour and by shape measures that do not change with rotation. The verifier renders the page again and must find a sign of the same kind in the cited box. A sign cited on an empty area, or as the wrong kind, fails.</p>
     </div>
     <div>
       <h3>Whole tokens only</h3>
@@ -162,7 +165,7 @@
       <p>A computed value, such as a length from two chainages or a sum of land parts, is verified only when every input it used is verified. The inputs are recorded with it.</p>
     </div>
   </div>
-  <p class="note">On the sample: 25,662 of 26,159 values verified (98.1 %). The other 497 are flagged, mostly rows of cost workbook sheets whose chainages lie outside the project. A finding that rests on one of them is never shown green: it is orange, with the reason.</p>
+  <p class="note">On the sample: 27,682 of 28,179 values verified (98.2 %). The other 497 are flagged, mostly rows of cost workbook sheets whose chainages lie outside the project. A finding that rests on one of them is never shown green: it is orange, with the reason.</p>
 </section>
 
 <section>
@@ -180,7 +183,7 @@
 
 <section>
   <h2>Never a silent pass</h2>
-  <p>Every one of the 356 checks reports what it could check on this DPR, every run, before a single finding is shown.</p>
+  <p>Every one of the 357 checks reports what it could check on this DPR, every run, before a single finding is shown.</p>
   <table>
     <thead><tr><th>Outcome</th><th>Meaning</th><th>Example on the sample</th></tr></thead>
     <tbody>
@@ -197,11 +200,12 @@
     <thead><tr><th>Measure</th><th>Result on NH-753B</th><th>How it is measured</th></tr></thead>
     <tbody>
       <tr><td>Findings resting on a flagged value</td><td>never green</td><td>Shown orange, with the flag and its reason in the confidence line</td></tr>
-      <tr><td>Values verified at source</td><td>25,662 of 26,159 (98.1 %)</td><td>Automatically, on every value, every run</td></tr>
+      <tr><td>Values verified at source</td><td>27,682 of 28,179 (98.2 %)</td><td>Automatically, on every value, every run</td></tr>
       <tr><td>Values stored after failing verification</td><td>0</td><td>By construction: a value not found at its source is never stored</td></tr>
       <tr><td>Findings confirmed by hand</td><td>36 of 36</td><td>Checked against the source pages across 10 rules: curve radii, sheets from another project, Main Report vs workbook, utility, forest area, cost labels, TCS length, surface binder, structure counts, P&amp;P features</td></tr>
       <tr><td>False positives found and removed</td><td>4 kinds, each now a regression test</td><td>A proposed building read as surveyed; traffic sections read as pavement ones; another project's junction list compared; KMZ label offsets (rule off until a tolerance is confirmed)</td></tr>
       <tr><td>Automated tests</td><td>632</td><td>Most on the real sample, with values checked by hand</td></tr>
+          <tr><td>Signs found by computer vision, one sheet checked by eye</td><td>29 of 29 chevrons real</td><td>Every chevron, triangle, hazard marker and speed ring found on the sheet for km 125–126 compared with the drawing; the misses are counted as unclassified</td></tr>
     </tbody>
   </table>
 </section>
@@ -225,8 +229,8 @@
 <section>
   <h2>What it does not do yet</h2>
   <ul>
-    <li>The AI layer is built and tested, but has not yet been run with a live model on the sample. The 320 findings shown come from the code-based checks.</li>
-    <li>Drawings are read as text: labels, legends and title blocks. Symbols, hatching and GAD geometry need computer vision (Phase 3).</li>
+    <li>The AI layer is built and tested, but has not yet been run with a live model on the sample. The 324 findings shown come from the code-based checks.</li>
+    <li>Computer vision reads four kinds of sign on the road furniture drawings. It does not yet read which warning or speed a sign shows, nor markings, hatching or GAD geometry. Signs touching a neighbour are left unclassified, so drawn counts are a floor.</li>
     <li>Some limits wait for code text not held locally (IRC:5, IRC:58, IRC:78, the IRC:SP:84 width tables). Those rules are off or left to the officer.</li>
   </ul>
 </section>

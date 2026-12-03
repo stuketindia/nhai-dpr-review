@@ -16,7 +16,7 @@ from .model import SEVERITY_RANK, Rule
 from .outcome import outcome as rule_outcome
 
 PREFIX = "Machine-generated finding — for officer review. "
-AI_METHODS = {"llm_claim", "llm_map", "llm_link", "vision", "ocr"}
+AI_METHODS = {"llm_claim", "llm_map", "llm_link", "vision", "ocr", "symbol"}
 CONFIDENCE = ("green", "orange", "red")
 
 

@@ -233,7 +233,8 @@ def link_all(store: Store, tol_km: float = 0.050) -> int:
     n = (_structures(store, tol_km) + _tcs(store) + _curves(store, tol_km) + _design_params(store)
          + _cost_comparisons(store) + _facilities(store, tol_km) + _junctions(store, tol_km) + _features(store) + _cost_lines(store)
          + _kind_pairs(store, "land_areas", "land") + _kind_pairs(store, "project_lengths", "length")
-         + _kind_pairs(store, "clearances", "clearance") + _vdfs(store) + _env_lengths(store))
+         + _kind_pairs(store, "clearances", "clearance") + _vdfs(store) + _env_lengths(store)
+         + _kind_pairs(store, "sign_counts", "sign_count"))
     limits = store.query("SELECT record_key FROM project_limits")
     for a, b in combinations(limits, 2):
         store.add_link("project_limits", a["record_key"], b["record_key"], 1.0, None,

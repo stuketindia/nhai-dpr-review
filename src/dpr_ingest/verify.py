@@ -33,6 +33,15 @@ class VerifyContext:
     _wbf: dict = field(default_factory=dict, repr=False)
     _ppts: dict = field(default_factory=dict, repr=False)
     _kml: dict = field(default_factory=dict, repr=False)
+    _symbols: dict = field(default_factory=dict, repr=False)
+
+    def symbols(self, file_id: str, page: int) -> list:
+        """Signs on a page, detected afresh at the verifier's own resolution (not the parser's)."""
+        if (file_id, page) not in self._symbols:  # first sign of this file: detect every page at once, in parallel
+            from .parsers.symbols import VERIFY_DPI, detect_pages
+            found = detect_pages(self.paths[file_id], range(len(self.pdf(file_id))), VERIFY_DPI)
+            self._symbols.update({(file_id, p + 1): syms for p, syms in found.items()})
+        return self._symbols.get((file_id, page), [])
 
     def kml_names(self, file_id: str) -> list[str | None]:
         if file_id not in self._kml:
@@ -223,6 +232,11 @@ def verify(f: Fact, ctx: VerifyContext) -> Fact:
         statuses = [ctx.input_status.get(ref, V.needs_check) for ref in f.inputs]
         if not statuses or any(s != V.verified for s in statuses):
             return done(V.needs_check, "derived_from_unverified")
+    elif f.method == Method.symbol:
+        from .parsers.symbols import found_at
+        src = f.sources[0]
+        if not src.page or not src.bbox or not found_at(ctx.symbols(src.file_id, src.page), f.value_raw, src.bbox):
+            return done(V.failed, "symbol_not_found_again")
     elif f.method == Method.joined:
         parts = f.value_raw.split(" | ")
         if len(parts) != len(f.sources):

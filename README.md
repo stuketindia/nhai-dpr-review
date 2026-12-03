@@ -52,10 +52,10 @@ Sheet names and table headings the parsers look for are in `src/dpr_ingest/vocab
 
 ## Rules shipped (editable)
 
-356 checks: 183 automated, 157 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 3 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
+357 checks: 184 automated, 157 **AI checks** (run when `GEMINI_API_KEY` is set; answers kept only with quotes found on the page, always orange) and 13 listed as **manual** and 3 switched off until their limits are confirmed (manual: road signs, markings and crash barriers
 (drawn as symbols), rest of Schedule C, survey completeness). Pavement layers are checked across the Pavement Design Report, the TCS drawing labels
 and the BOQ measurement depths; land figures, design and existing length, toll plaza spacing (60 km) and clearance status are compared between the Main Report and the PATSC deck; junction lists are compared between Schedule B and the Main Report. Road furniture
-drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. The Main Report's declared design speed, pavement values
+drawings are checked for Schedule C bus shelters (chainage and side) and for curve data against the curve report. Their signs are read by **computer vision**: each sheet is rendered without its satellite photo, chevrons, hazard markers, red-bordered triangles and red-ringed circles are found by colour and shape (rotation-proof), each sign is found again at a second resolution before it is kept, counted once on the sheet whose chainage range holds it, and compared with the workbook's sign schedule (`SIGN-DRAWN-PRICED`). The Main Report's declared design speed, pavement values
 and code editions are checked against the curves, the Pavement Design Report and the codes the rules use. Pavement and traffic checks recompute the MSA table
 year by year (IRC:37-2018 eq. 4.5), the PCU projection, the 90th-percentile CBR, and check LDF, growth, design period
 and adopted design traffic against IRC:37-2018, and capacity against IRC:64-1990 (codes in `references/irc/`). Manual checks always show red with what the officer has to check and in

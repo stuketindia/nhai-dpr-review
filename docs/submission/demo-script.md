@@ -1,6 +1,6 @@
 ---
 title: "DPR Review — demonstration script"
-subtitle: "About 8 minutes, live or recorded"
+subtitle: "About 9 minutes, live or recorded"
 ---
 
 # Before you start
@@ -25,7 +25,7 @@ uv run python -m dpr_ingest dashboard --app-db out/demo-app.db --out out --port 
 # 2. Upload and read (30 s): Project screen
 
 1. Show the Project screen: one package, 15 files, 650 pages.
-2. Say: "Every value we read is re-found at its page or cell before it is used. 98 % of 26,000 values were verified at source; the rest are flagged, never silently used."
+2. Say: "Every value we read is re-found at its page or cell before it is used. 98 % of 28,000 values were verified at source; the rest are flagged, never silently used."
 
 # 3. The road at a glance (1 min): Overview
 
@@ -59,7 +59,16 @@ uv run python -m dpr_ingest dashboard --app-db out/demo-app.db --out out --port 
    - Schedule D deviations against the geometry findings;
    - the TCS schedule against the TCS drawings and the cost workbook.
 
-# 6. Costs: the strongest story (1.5 min): Findings
+# 6. Computer vision on the drawings (45 s): Findings
+
+1. Filter **SIGN-DRAWN-PRICED**. Open the **chevron signs** finding.
+2. **Say:** "No text on these drawings says 'chevron'. The tool reads the drawing itself: it removes the satellite photo and finds every sign by its colour and shape, even drawn turned along the road."
+3. **Show:**
+   - the drawing evidence, with the signs it found;
+   - the workbook's sign schedule cell (550), highlighted.
+4. **Say:** "770 chevrons drawn on 58 sheets, each counted once on its own sheet, and each found twice at two resolutions before it counts. The schedule prices 550. Orange, because the officer judges what each schedule section includes."
+
+# 7. Costs: the strongest story (1.5 min): Findings
 
 1. **COST-FOREIGN-CHAINAGE:**
    - Say: "Seven sheets of the cost workbook carry chainages from km 1 to 75. This project runs from km 116.67 to 172.90."
@@ -72,12 +81,12 @@ uv run python -m dpr_ingest dashboard --app-db out/demo-app.db --out out --port 
 4. **BOQ-INVALID:**
    - Say: "44 BOQ lines have broken spreadsheet formulas (#REF!)."
 
-# 7. Rules the officer can change (45 s): Rules
+# 8. Rules the officer can change (45 s): Rules
 
 1. **Open GEO-R-ABS:** the limit is 250 m, the clause quoted, version 1.
 2. **Say:** "When a circular changes a limit, the officer edits it here, with a reason. Every change is versioned, and can be previewed before saving: '4 findings → 0'. No code."
 
-# 8. Ask the DPR (1 min): Assistant
+# 9. Ask the DPR (1 min): Assistant
 
 1. **From the utility finding,** click "Ask the assistant about this finding".
 2. **Ask:** "Why does the utility shifting cost differ?"
@@ -86,11 +95,11 @@ uv run python -m dpr_ingest dashboard --app-db out/demo-app.db --out out --port 
    - "see source" opens it.
 4. **Say:** "A citation the tool cannot find on the page is removed. If nothing is left, it says 'not found in the documents'."
 
-# 9. The output (45 s): Export
+# 10. The output (45 s): Export
 
 1. **Download the observation letter (.docx).** Each accepted observation carries its page or cell reference, the requirement, the suggested action and the officer's note.
 2. **Download the findings register (.xlsx):** every finding, and every check's outcome.
 
-# 10. Close (30 s, on the deck)
+# 11. Close (30 s, on the deck)
 
 "Every observation linked to its evidence and its clause. Severity on every finding. Nothing unsupported, nothing silent. It assists the officer, never replaces them. And it is ready to run on the next DPR: rules, limits and document names change without code."

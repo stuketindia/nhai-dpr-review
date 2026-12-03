@@ -2760,6 +2760,18 @@
   suggested_fix: Reconcile the cited sources and state the cost basis; correct or explain the discrepancy.
   message_template: Explicit analysis capital cost is {a} Cr; the workbook project cost is {b} Cr.
 
+- rule_id: SIGN-DRAWN-PRICED
+  enabled: true
+  check_type: match
+  title: "Number of signs drawn on the road furniture drawings differs from the sign schedule"
+  category: Road furniture
+  severity: Major
+  params: {link_type: sign_count, doc_a: road_furniture, doc_b: cost_estimate, fields: [count], tolerance: 0,
+           confidence_cap: orange, confidence_note: "signs are read from the drawing by shape and colour (computer vision); a schedule section may count both directions or several sizes, and symbols the detector could not classify are listed apart, so the officer should compare the two"}
+  clause: "NHAI Works Manual 3.10.1.2 (q), (u): BOQ items consistent with the drawings (checklist S3, V7); TOR 4.12.8: signs as per IRC:67, with their locations given in the drawings (checklist L2, L5)"
+  suggested_fix: "Count the signs on the road furniture drawings and make the sign schedule (and the BOQ quantity it feeds) match, or say why they differ."
+  message_template: "{name}: the road furniture drawings show {a} (found by shape and colour; another {unclassified} sign-sized symbols could not be classified); the cost estimate's sign schedule prices {b}."
+
 - rule_id: COST-RATES
   enabled: true
   check_type: manual
