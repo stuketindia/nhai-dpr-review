@@ -2438,7 +2438,7 @@
   category: Cross-document
   severity: Minor
   params: {table: kmz_marker_pairs, field: excess_m, op: "<=", limit: 0, unit: m, group_all: true,
-           confidence_cap: orange, confidence_note: "limits to confirm: the marker is the label's position, which a CAD export may set off the centreline; on NH-753B the excess runs from -15 m to +13 m and cancels over a few markers"}
+           confidence_cap: orange, confidence_note: "limits to confirm: the marker is the label's position, which a CAD export may set off the centreline; on the sample DPR the excess runs from -15 m to +13 m and cancels over a few markers"}
   clause: "A straight line between two points of an alignment is never longer than the alignment between them (checklist D13); no code gives a tolerance for label offsets"
   suggested_fix: "Place each chainage marker on the centreline at its chainage, or correct its label."
   message_template: "{count} pair(s) of consecutive KMZ chainage markers are farther apart on the ground than their chainages allow, e.g. {from_km} to {to_km}: {ground_m} m apart ({value} m too far). All pairs are listed in the evidence."

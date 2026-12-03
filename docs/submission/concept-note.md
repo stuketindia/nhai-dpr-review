@@ -1,8 +1,12 @@
 ---
-title: "DPR Review: machine-assisted appraisal of highway DPRs"
+title: "DPR Review: no finding without proof"
 subtitle: "Concept note — NHAI Innovation Hackathon 8.0"
 date: "December 2026"
 ---
+
+# In one paragraph
+
+On the sample DPR, DPR Review found a **₹32 crore question in 6 minutes**: the utility shifting sheet of the cost workbook adds up to ₹10 Cr, while the project cost carries ₹42.37 Cr. It cited both cells. In the same run it read all 650 pages and traced 26,159 values to their page or cell. It ran 356 checks and raised 320 findings for the officer, each with its evidence and the clause applied. It is not a chatbot that answers what you ask. It is an auditor that checks everything and proves each finding, and it is ready to pilot on NHAI's next DPR.
 
 # The problem
 

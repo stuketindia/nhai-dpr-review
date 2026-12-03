@@ -8,7 +8,7 @@
   <section class="panel">
     <h2>Upload a package</h2>
     <form method="post" action="/project/upload" enctype="multipart/form-data">
-      <label for="pname">Project name</label><input id="pname" type="text" name="name" placeholder="e.g. NH-753B Sagbara–Netrang" style="width:100%" required>
+      <label for="pname">Project name</label><input id="pname" type="text" name="name" placeholder="e.g. NH-48 Km 10 to 65" style="width:100%" required>
       <label for="pfiles" style="display:block;margin-top:10px">Files: PDFs, Excel, PowerPoint, KMZ, or one .zip of everything</label>
       <input id="pfiles" type="file" name="files" multiple required accept=".pdf,.xlsx,.xlsm,.pptx,.kmz,.kml,.zip,.png,.jpg,.jpeg,.tif,.tiff">
       <label style="display:block;margin-top:8px"><input type="checkbox" name="use_ai"> Also read pages that are pictures with the AI model (sends those pages to Gemini; needs a key)</label>

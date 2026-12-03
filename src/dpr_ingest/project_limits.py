@@ -1,5 +1,5 @@
-"""The project's design chainage range, read from the DPR's own title lines ("Design Chainage km 116+670 to km 172+900",
-"Design Ch. 116+670 to Design Ch. 172+900"). It bounds the sanity check on design chainages; when no document states
+"""The project's design chainage range, read from the DPR's own title lines ("Design Chainage km 10+000 to km 65+500",
+"Design Ch. 10+000 to Design Ch. 65+500"). It bounds the sanity check on design chainages; when no document states
 it, that check is skipped rather than borrowing another project's range."""
 from __future__ import annotations
 
