@@ -252,7 +252,7 @@
 | # | Check | Source | Tool now | Can the tool do it? |
 |---|---|---|---|---|
 | L1 | Road safety requirements taken care of; road safety audit at design stage | WM (s); TOR (RSA checklists, p. 97–101) | AI `AI-L1` (with GEMINI_API_KEY; orange at best, quotes verified on the page) | Partly |
-| L2 | Signs as per IRC:67 | TOR 4.12.8 | Partly auto `SIGN-DRAWN-PRICED` (signs read from the drawings by shape and colour and counted against the sign schedule; type, size and placement stay with Manual `RF-SIGNS`) | Partly (drawn as symbols) |
+| L2 | Signs as per IRC:67 | TOR 4.12.8 | Manual `RF-SIGNS` (type, size and placement); Auto `SIGN-DRAWN-PRICED` (signs read from the drawings by shape and colour and counted against the sign schedule) | Partly (drawn as symbols) |
 | L3 | Markings as per IRC:35 | TOR 4.12.8 | Manual `RF-MARKINGS` | Partly |
 | L4 | Crash barriers where needed (high fills, bridges, medians) | TOR 4.12.8 | Manual `RF-BARRIERS` | Partly |
 | L5 | Locations of signals, signs, markings, overhead signs, barriers, delineators given in the reports and drawings | TOR 4.12.8 | AI `AI-L5` (with GEMINI_API_KEY; orange at best, quotes verified on the page); Auto `SIGN-DRAWN-PRICED` (signs located on the drawings by computer vision) | Partly |
@@ -401,7 +401,7 @@
 | H Materials, geotechnical and embankments | 13 | 0 | 13 | 0 | 0 |
 | J Hydrology and drainage | 12 | 0 | 12 | 0 | 0 |
 | K Bridges and structures | 15 | 5 | 10 | 0 | 0 |
-| L Road safety, signs, markings, lighting | 9 | 1 | 5 | 2 | 1 |
+| L Road safety, signs, markings, lighting | 9 | 1 | 5 | 3 | 0 |
 | M Wayside facilities | 11 | 5 | 3 | 3 | 0 |
 | N Environment and social | 10 | 2 | 8 | 0 | 0 |
 | P Land acquisition | 8 | 2 | 6 | 0 | 0 |
@@ -412,6 +412,6 @@
 | U Technical schedules (concession agreement) | 5 | 4 | 1 | 0 | 0 |
 | V Drawings | 8 | 4 | 4 | 0 | 0 |
 | W Technical specifications | 1 | 0 | 1 | 0 | 0 |
-| **Total** | **240** | **78** | **151** | **10** | **1** |
+| **Total** | **240** | **78** | **151** | **11** | **0** |
 
 Counted by `tools/checklist_counts.py` from the rows above (Manual includes switched-off checks), using the "Tool now" column: a row counts as Auto only when that column starts with Auto, and as AI when it starts with "AI" (answered by the AI with quotes the code verifies; always orange, never a plain pass).
